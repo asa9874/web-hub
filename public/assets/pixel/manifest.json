@@ -1,0 +1,115 @@
+{
+  "generator": "patch-gg/pixelfx + original source in assets/pixel-source",
+  "round": 3,
+  "pixelScale": 2,
+  "actors": {
+    "player": {
+      "cell": 64,
+      "frames": 24,
+      "pivot": [
+        32,
+        59
+      ]
+    },
+    "boss": {
+      "cell": 80,
+      "frames": 24,
+      "pivot": [
+        40,
+        40
+      ]
+    }
+  },
+  "sheets": {
+    "hit": {
+      "key": "pixel-hit",
+      "file": "hit.png",
+      "width": 136,
+      "height": 80,
+      "frames": 13,
+      "fps": 24,
+      "loop": false,
+      "pivot": [
+        44,
+        64
+      ],
+      "source": "impacts/hit-spark",
+      "scale": 0.55
+    },
+    "land": {
+      "key": "pixel-land",
+      "file": "land.png",
+      "width": 176,
+      "height": 80,
+      "frames": 39,
+      "fps": 24,
+      "loop": false,
+      "pivot": [
+        88,
+        60
+      ],
+      "source": "impacts/heavy-landing",
+      "scale": 0.75
+    },
+    "phase": {
+      "key": "pixel-phase",
+      "file": "phase.png",
+      "width": 160,
+      "height": 160,
+      "frames": 73,
+      "fps": 24,
+      "loop": false,
+      "pivot": [
+        80,
+        60
+      ],
+      "source": "holy/feather-burst",
+      "scale": 1.2
+    },
+    "defeat": {
+      "key": "pixel-defeat",
+      "file": "defeat.png",
+      "width": 112,
+      "height": 92,
+      "frames": 39,
+      "fps": 24,
+      "loop": false,
+      "pivot": [
+        56,
+        80
+      ],
+      "source": "spawn/poof",
+      "scale": 1
+    },
+    "slash": {
+      "key": "pixel-slash",
+      "file": "slash.png",
+      "width": 136,
+      "height": 104,
+      "frames": 19,
+      "fps": 24,
+      "loop": false,
+      "pivot": [
+        44,
+        92
+      ],
+      "source": "melee/sword-slash",
+      "scale": 1
+    },
+    "flame": {
+      "key": "pixel-flame",
+      "file": "flame.png",
+      "width": 80,
+      "height": 124,
+      "frames": 72,
+      "fps": 24,
+      "loop": true,
+      "pivot": [
+        40,
+        94
+      ],
+      "source": "fire/spirit-flame",
+      "scale": 0.7
+    }
+  }
+}

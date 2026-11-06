@@ -1,0 +1,9 @@
+* text=auto eol=lf
+# The authored actor source has a byte-for-byte preservation fixture.
+assets/pixel-source/actors.mjs -text
+*.cmd text eol=crlf
+*.png binary
+*.webp binary
+*.jpg binary
+*.webm binary
+*.woff2 binary
