@@ -1,0 +1,198 @@
+{
+  "house-home": {
+    "width": 352,
+    "height": 254,
+    "sourceCrop": [
+      0,
+      0,
+      742,
+      585
+    ],
+    "trim": [
+      15,
+      54,
+      720,
+      561
+    ]
+  },
+  "house-tea": {
+    "width": 244,
+    "height": 268,
+    "sourceCrop": [
+      742,
+      0,
+      1312,
+      585
+    ],
+    "trim": [
+      24,
+      24,
+      513,
+      561
+    ]
+  },
+  "house-merchant": {
+    "width": 344,
+    "height": 244,
+    "sourceCrop": [
+      0,
+      585,
+      742,
+      1199
+    ],
+    "trim": [
+      18,
+      72,
+      705,
+      561
+    ]
+  },
+  "house-gabled": {
+    "width": 270,
+    "height": 273,
+    "sourceCrop": [
+      742,
+      585,
+      1312,
+      1199
+    ],
+    "trim": [
+      0,
+      18,
+      540,
+      564
+    ]
+  },
+  "stall-food": {
+    "width": 138,
+    "height": 122,
+    "sourceCrop": [
+      0,
+      0,
+      768,
+      512
+    ],
+    "trim": [
+      105,
+      60,
+      597,
+      495
+    ]
+  },
+  "stall-produce": {
+    "width": 139,
+    "height": 122,
+    "sourceCrop": [
+      768,
+      0,
+      1536,
+      512
+    ],
+    "trim": [
+      78,
+      60,
+      573,
+      495
+    ]
+  },
+  "stall-tea": {
+    "width": 140,
+    "height": 123,
+    "sourceCrop": [
+      0,
+      512,
+      635,
+      1024
+    ],
+    "trim": [
+      93,
+      15,
+      594,
+      453
+    ]
+  },
+  "bridge": {
+    "width": 400,
+    "height": 146,
+    "sourceCrop": [
+      635,
+      512,
+      1536,
+      1024
+    ],
+    "trim": [
+      36,
+      159,
+      837,
+      450
+    ]
+  },
+  "npc-fox": {
+    "width": 33,
+    "height": 76,
+    "footY": 76,
+    "sourceCrop": [
+      0,
+      0,
+      622,
+      620
+    ],
+    "trim": [
+      231,
+      12,
+      480,
+      588
+    ]
+  },
+  "npc-cat": {
+    "width": 37,
+    "height": 76,
+    "footY": 76,
+    "sourceCrop": [
+      622,
+      0,
+      1244,
+      620
+    ],
+    "trim": [
+      96,
+      21,
+      369,
+      588
+    ]
+  },
+  "npc-rabbit": {
+    "width": 26,
+    "height": 76,
+    "footY": 76,
+    "sourceCrop": [
+      0,
+      620,
+      622,
+      1264
+    ],
+    "trim": [
+      264,
+      6,
+      480,
+      627
+    ]
+  },
+  "npc-tanuki": {
+    "width": 37,
+    "height": 76,
+    "footY": 76,
+    "sourceCrop": [
+      622,
+      620,
+      1244,
+      1264
+    ],
+    "trim": [
+      102,
+      42,
+      384,
+      627
+    ]
+  }
+}

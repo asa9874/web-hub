@@ -1,0 +1,71 @@
+{
+  "image": "slash-right-sheet.png",
+  "frameWidth": 96,
+  "frameHeight": 96,
+  "frameCount": 4,
+  "columns": 4,
+  "anchor": {
+    "x": 48,
+    "y": 92
+  },
+  "origin": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+  },
+  "loop": false,
+  "inPlace": true,
+  "phases": {
+    "strike": [
+      0,
+      1
+    ],
+    "followThrough": [
+      2
+    ],
+    "recovery": [
+      3
+    ]
+  },
+  "activeFrames": [
+    0,
+    1
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "sourceFrame": 3,
+      "x": 0,
+      "y": 0,
+      "width": 96,
+      "height": 96,
+      "duration": 50
+    },
+    {
+      "index": 1,
+      "sourceFrame": 4,
+      "x": 96,
+      "y": 0,
+      "width": 96,
+      "height": 96,
+      "duration": 50
+    },
+    {
+      "index": 2,
+      "sourceFrame": 5,
+      "x": 192,
+      "y": 0,
+      "width": 96,
+      "height": 96,
+      "duration": 250
+    },
+    {
+      "index": 3,
+      "sourceFrame": 8,
+      "x": 288,
+      "y": 0,
+      "width": 96,
+      "height": 96,
+      "duration": 100
+    }
+  ]
+}

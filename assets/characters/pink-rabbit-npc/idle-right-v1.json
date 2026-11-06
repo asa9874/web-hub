@@ -1,0 +1,34 @@
+{
+  "image": "idle-right-v1-64x96.png",
+  "frameWidth": 64,
+  "frameHeight": 96,
+  "frameCount": 1,
+  "facing": "right",
+  "animation": false,
+  "anchor": {
+    "x": 32,
+    "y": 92
+  },
+  "origin": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+  },
+  "visibleBounds": [
+    18,
+    30,
+    44,
+    92
+  ],
+  "visibleHeight": 62,
+  "playerVisibleHeight": 80,
+  "relativeHeight": 0.775,
+  "opaqueColors": 30,
+  "alpha": "binary",
+  "source": "idle-right-source-v1.png",
+  "sourceCrop": [
+    274,
+    414,
+    720,
+    1480
+  ]
+}

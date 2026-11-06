@@ -1,0 +1,73 @@
+# 현재 사용하는 에셋과 버전
+
+상대 경로는 프로젝트 루트 기준이다. **파일명에 v2가 있다고 무조건 최신 선택본은 아니다.** 최종 사용 여부는 이 목록과 코드 import를 함께 확인한다.
+
+## 설월
+
+토끼귀 이외에는 인간형인 여성 검객. 은빛·연보라 단발, 비대칭 토끼귀, 반쯤 감긴 보랏빛 눈, 무표정. 짙은 자두색 기모노·하카마, 주홍 허리 리본, 붉은 초승달 어깨천, 타비, 카타나를 유지한다. [선택 배경](DECISIONS.md)을 참고한다.
+
+| 용도 | 현재 파일 또는 폴더 | 규격 |
+| --- | --- | --- |
+| 설정화 | `assets/characters/rabbit-samurai-design-sheet.png` | 설정집 첫 원화 |
+| 전신 납도 자세 | `assets/characters/rabbit-samurai-full-body-sheathed.png` | 설정집 측면 패널 |
+| 초상화 | `assets/characters/rabbit-samurai-portrait.png` | 대화·설정집 |
+| 초기 전신 | `assets/characters/rabbit-samurai-full-body.png` | 설정집 보조 원화 |
+| 대기 | `assets/characters/seolwol-idle/idle-right-sheet.png`와 JSON | 64×96, 6장 |
+| 걷기 | `assets/characters/seolwol-walk/walk-right-sheet.png`와 JSON | 64×96, 8장 |
+| 달리기 | `assets/characters/seolwol-run/run-right-sheet.png`와 JSON | 64×96, 8장 |
+| 점프 | `assets/characters/seolwol-jump/jump-right-sheet.png`와 JSON | 64×96, 8장, 실제 접지 연동 |
+| 베기 | `assets/characters/seolwol-slash/slash-right-sheet.png`와 JSON | **96×96**, 4장, 앵커 (48,92) |
+| 투척 | `assets/characters/seolwol-throw/throw-right-sheet.png`와 JSON | 64×96, 6장, 표창 그림 미포함 |
+
+각 JSON은 같은 폴더에서 같은 접두사의 `.json`이다. 연결은 `src/game/assets.ts`, 3연격 시간·순서는 `combat.ts`가 관리한다. 원본 기준 설월의 실제 실루엣은 약 80px다. 반복 프레임 시간과 이동 기반 재생 시간을 구분한다.
+
+## 모모 — 선택된 원본
+
+폴더: `assets/characters/pink-rabbit-npc/`. 세부 설정은 [모모 문서](../characters/momo.md).
+
+| 용도 | 현재 선택 | 중요 사항 |
+| --- | --- | --- |
+| 기본 초상화 | `portrait-default-v1.png` | 순한 호박색 눈과 작은 미소 |
+| 웃음 초상화 | `portrait-v5.png` | 눈을 감고 환하게 웃음, 작은 덧니 |
+| 전신 | `standing-default-v1.png` | 설월보다 작은 꼬마 체형 |
+| 설정화 | `momo-design-sheet-v1.png` | 정면·측면·후면, 표정·소품·색상표 |
+| **기준 도트** | **`idle-right-v1-64x96.png`**와 `idle-right-v1.json` | 얼굴 수정 이전으로 롤백한 원본 |
+| 키 비교 | `idle-scale-comparison-v1.png` | 원본 실루엣 모모 62px / 설월 80px |
+| 대기 | `idle-v1/idle-right-sheet.png`와 JSON | 6장, 2.8초, 첫·끝은 기준 도트 |
+| **걷기** | **`walk-v2/walk-right-sheet.png`**와 JSON | 8장, 0.8초, 팔·손 흔들림 최소화 |
+| 달리기·점프 | 없음 | 설정집에서 준비 중 |
+
+모모는 귀 외에 인간형이며 무기·정확한 나이·가족은 정하지 않았다. 분홍 단발·호박색 눈, 산호색 하오리·상아색 기모노·청록 하카마·살구 목도리·방울 장식을 유지한다.
+
+공통 애니메이션 규격은 64×96, 앵커 (32,92), 팔레트 30색, 이진 알파다. JSON의 설계상 높이와 각 프레임 실제 불투명 바운드는 다를 수 있으므로 새 수정본은 이미지 바운드도 확인한다. `npcAssets.ts`를 통해 마을과 설정집이 같은 스트립을 사용한다. 내부 ID `pink-rabbit-child`, 대기 텍스처 키 `village-pink-rabbit-child`는 이름 확정 전부터 사용한 안정적인 식별자다.
+
+### 선택되지 않은 시안
+
+- `idle-right-v2-64x96.png`, 얼굴 수정용 소스·비교본: 사용자가 롤백했다. 기준 얼굴로 사용하지 않는다.
+- `walk-v1/`: 팔·손 움직임이 부자연스러워 `walk-v2/`로 교체했다. 덮어쓰거나 삭제하지 않고 기록으로 보관한다.
+- 초기 초상화 `portrait-v1`~`portrait-v4`: 순함·어린 인상·웃음 수정 전 이력이다. 기본·웃음 표정은 위 표대로 고른다.
+- 기록 영상 `pink-rabbit-village-v1.mp4`는 정적인 NPC였던 시점이다. 최신 자율 행동의 증거로 쓰지 않는다.
+
+## 마을
+
+`assets/environment/moon-market/`의 `house-home`, `house-tea`, `house-gabled`, `house-merchant`, `stall-food`, `stall-tea`, `stall-produce`, `bridge`, `npc-rabbit`, `npc-fox`, `npc-cat`, `npc-tanuki` 이미지를 사용한다.
+
+- `atlas.json`: 크기와 기준 정보.
+- `light-regions.json`: 발광 영역.
+- `*-emission.png`: 창문·등 발광 마스크. 모든 이미지에 존재하는 것은 아니다.
+- `*-occlusion.png`: 차폐용 실루엣. 실제 건물 레이 차폐는 아직 없다.
+- 배치와 충돌 지형은 이미지에 구워 넣지 않고 `villageData.ts`, `maps.ts`로 관리한다.
+
+## 영상과 제작 기록
+
+| 비교할 결과 | 권장 파일 |
+| --- | --- |
+| 현재 마을 자율 행동 | `recordings/momo-village-roam-v1.mp4` |
+| 팔을 줄인 걷기 자체 | `recordings/momo-walk-v2.mp4` |
+| 모모 대기 | `recordings/momo-idle-v1.mp4` |
+| 현재 하단/짧은 대화 배치 | `recordings/dialogue-layouts-comparison-v5.mp4` |
+| 마을 전체 분위기 | `recordings/moon-market-tour.mp4` |
+| 도트 광원·그림자 | `recordings/pixel-lighting-demo.mp4` |
+| 빠른 표창 | `recordings/seolwol-shuriken-fast.mp4` |
+
+세부 프롬프트는 각 에셋 폴더의 `generation-notes.md`, `*-notes.md`, 투척의 `generation-prompt.md`에 있다. 생성 당시의 사용자 홈 경로는 제작 이력이며 새 PC의 입력 경로가 아니다.

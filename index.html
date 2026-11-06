@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111520" />
+    <title>설월 — 달빛의 연무장</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23e6d8e8' d='M45 7a25 25 0 1 0 12 43A23 23 0 0 1 45 7'/%3E%3Ccircle fill='%23c76879' cx='47' cy='22' r='5'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="game-shell" aria-label="설월 횡스크롤 연무장">
+      <div id="game" tabindex="0" aria-label="게임 화면. 방향키 이동, 위쪽 방향키 점프, Shift 달리기, Z 공격, X 표창"></div>
+      <div class="loading" id="loading"><span class="moon-mark"></span><p>달빛을 불러오는 중</p></div>
+      <header class="hud">
+        <div class="identity">
+          <span class="moon-mark" aria-hidden="true"></span>
+          <div><h1>설월</h1><p id="map-title">달맞이 마을</p></div>
+          <span class="divider"></span><span id="action" class="action">대기</span>
+        </div>
+        <div class="hud-tools">
+          <span id="hits" class="hits" aria-live="polite"></span>
+          <select id="map-select" class="map-select" aria-label="맵 선택"><option value="village">달맞이 마을</option><option value="training">연무장</option></select>
+          <button id="codex-button" class="codex-button" aria-haspopup="dialog" aria-expanded="false"><span class="book-icon" aria-hidden="true"></span>설정집</button>
+          <button id="help-button" class="icon-button" aria-label="조작 안내" aria-expanded="false">?</button>
+          <button id="pause-button" class="icon-button" aria-label="일시정지"><span class="pause-icon" aria-hidden="true"></span></button>
+        </div>
+      </header>
+      <div class="location"><span></span><span id="location-label">등불 골목</span><span></span></div>
+      <div class="controls-hint" id="controls-hint">
+        <span><kbd>←</kbd><kbd>→</kbd> 이동</span>
+        <span><kbd>Shift</kbd> 달리기</span>
+        <span><kbd>↑</kbd> 점프 · 공중에서 한 번 더</span>
+        <span><kbd>Z</kbd> 연타로 3연격</span>
+        <span><kbd>X</kbd> 표창</span>
+      </div>
+      <p class="context-hint" id="context-hint">달빛이 닿는 곳까지, 가볍게 발을 옮겨보세요.</p>
+      <section class="help-panel" id="help-panel" hidden aria-label="조작 안내">
+        <h2>몸에 익히기</h2>
+        <dl>
+          <div><dt>← →</dt><dd>걷기</dd></div>
+          <div><dt>Shift + ← →</dt><dd>달리기</dd></div>
+          <div><dt>↑</dt><dd>길게 누르면 높은 점프. 공중에서 다시 누르면 이단점프</dd></div>
+          <div><dt>Z</dt><dd>연속으로 누르면 1격 → 2격 → 3격</dd></div>
+          <div><dt>X</dt><dd>표창을 꺼내 바라보는 방향으로 투척</dd></div>
+          <div><dt>E</dt><dd>마을 주민과 대화. 긴 대화는 Z·Enter, 짧은 대화는 자동 진행. Esc로 닫기</dd></div>
+          <div><dt>Esc</dt><dd>잠시 쉬기</dd></div>
+          <div><dt>R</dt><dd>처음 자리로</dd></div>
+        </dl>
+        <p>수련목을 베어 타격감을 확인할 수 있어요.</p>
+      </section>
+      <section class="pause-overlay" id="pause-overlay" hidden aria-label="일시정지">
+        <span class="pause-eyebrow" id="pause-map-title">달맞이 마을</span>
+        <h2>잠시 쉬어가기</h2>
+        <p>다시 칼을 들 준비가 되었다면.</p>
+        <button id="resume-button" class="resume-button">이어서 하기 <span>Esc</span></button>
+        <button id="pause-codex-button" class="reset-button">설정집 보기</button>
+        <button id="reset-button" class="reset-button">처음 자리로 돌아가기</button>
+      </section>
+      <div id="error" class="error" hidden role="alert"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

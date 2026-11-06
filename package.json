@@ -1,0 +1,28 @@
+{
+  "name": "seolwol-training-ground",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --experimental-strip-types --test tests/controller.test.ts tests/npcRoam.test.ts",
+    "test:browser": "node tests/browser-smoke.mjs",
+    "test:codex": "node tests/codex-smoke.mjs",
+    "test:throw": "node tests/throw-smoke.mjs",
+    "test:village": "node tests/village-smoke.mjs",
+    "test:lighting": "node tests/lighting-smoke.mjs",
+    "test:dialogue": "node tests/dialogue-smoke.mjs",
+    "test:momo": "node tests/momo-codex-smoke.mjs",
+    "test:roam": "node tests/momo-roam-smoke.mjs"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.6"
+  }
+}
