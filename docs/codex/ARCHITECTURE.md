@@ -15,10 +15,15 @@
 | `src/game/swingArc.ts` | 1·2·3격의 서로 다른 원호형 베기 효과 |
 | `src/game/groundDust.ts` | 달리기·점프·착지와 바닥 재질별 먼지 |
 | `src/game/world.ts`, `maps.ts` | 충돌면·재질·시작점·맵 선택 |
+| `src/game/mapTravel.ts` | 연결된 경계의 근접·바깥 방향 이동 판정 |
+| `src/game/plainScenery.ts` | 단차 없는 달빛 평원 배경 |
+| `src/main.ts`, `src/ui/mapTransition.ts` | 맵 이동 시 장면 수명·입력 차단·암전·도착 지역명 |
 | `src/game/scenery.ts` | 연무장 배경과 공통 텍스처 |
 | `src/game/villageData.ts` | 가옥·노점·주민·광원 입력, 모모 범위와 대기 시간 |
 | `src/game/villageAssets.ts` | 환경 이미지 주소·크기·발 위치 |
 | `src/game/villageScenery.ts` | 마을 시각 요소, 주민 배치, 자율 행동 상태를 이미지에 반영 |
+| `src/game/sacredSakura.ts` | 동쪽 광장 벚나무 한 그루·꽃 발광·분홍 광원·꽃잎 |
+| `src/game/sakuraMotion.ts` | 바람/관성/회전이 다른 독립 꽃잎의 순수 상태 |
 | `src/game/npcRoam.ts` | UI·Phaser와 독립된 모모 대기/걷기·목표·대화 정지 상태 |
 | `src/game/npcAssets.ts` | 모모 대기·현재 걷기 v2의 공통 리소스 |
 | `src/game/pixelLighting.ts` | 월드 조도 굽기, 발광, 인물 틴트·현재 프레임 바닥 그림자 |
@@ -54,6 +59,10 @@
 ## 조명에서 주의할 점
 
 정적 광원장은 월드 좌표에 한 번 굽는다. 카메라 이동마다 전체 광원장을 다시 계산하지 않는다. 그림자는 캐릭터의 현재 프레임 알파를 캐시하고, 발을 기준으로 바닥에 투영한다. 움직이는 모모의 위치·접지 그림자·차폐물 위치를 함께 갱신한다. 건물 차폐 마스크가 존재한다고 건물 레이 차폐 구현까지 끝난 것은 아니다.
+
+## 맵 이동
+
+맵 이동은 `maps.ts`의 출구·도착점과 `mapTravel.ts`의 순수 판정을 따른다. 기존 장면은 **stop 후 remove**하여 조명 SHUTDOWN 정리를 실행한다. 새 장면을 등록한 뒤 CREATE를 기다린다. 장면 등록 전에는 주입된 `scene.events`를 사용하지 않는다. 정적 생성 텍스처는 재사용한다. 상세는 [맵 이동](../map-travel.md)에 있다.
 
 ## 개발용 관측값
 

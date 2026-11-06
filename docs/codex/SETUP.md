@@ -54,6 +54,7 @@ Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령�
 
 - 기본: `/?map=village`
 - 전투 연무장: `/?map=training`
+- 달빛 평원: `/?map=plain` — 마을 왼쪽 끝과 평원 오른쪽 끝에서 왕복 가능
 - 하단 대화부터 확인: `/?map=village&dialogue=bottom`
 - 짧은 대화부터 확인: `/?map=village&dialogue=floating`
 
@@ -69,7 +70,7 @@ Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령�
 
 | 명령 | 포트 | 확인 내용 |
 | --- | --- | --- |
-| `npm test` | 없음 | 순수 상태 19개: 플레이어·투척·자율 행동 |
+| `npm test` | 없음 | 순수 상태 25개: 플레이어·투척·자율 행동·맵 이동·연출 걷기·꽃잎 |
 | `npm run build` | 없음 | 타입·프로덕션 빌드 |
 | `npm run test:browser` | 5174 | 연무장 이동·가변 점프·공격·기본 입력 |
 | `npm run test:codex` | 5176 | 설월 설정집·원화·동작·포커스·모바일 |
@@ -79,6 +80,10 @@ Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령�
 | `npm run test:dialogue` | 5184 | 두 대화창·초상화·입력·모바일 |
 | `npm run test:momo` | 5186 | 모모 원화·대기/걷기·마을·대화 이름 |
 | `npm run test:roam` | 5188 | 모모 자율 행동·대화 정지·일시정지·실제 영상 |
+| `npm run test:travel` | 5190 | 맵 왕복·목적지·암전·입력 격리·모바일·실제 DOM 포함 WebM |
+| `npm run test:sakura` | 5192 | 정적 벚나무·고정 접지/발광·낙화·정지·모바일·움직임 감소·녹화 |
+
+`test:travel`의 녹화에는 Playwright FFmpeg가 필요하다. 없으면 `npx playwright install ffmpeg`를 실행한다. 별도 `PLAYWRIGHT_BROWSERS_PATH`를 쓰는 환경은 설치와 실행에 같은 경로를 지정한다. 자세한 동작은 [맵 이동](../map-travel.md)을 참고한다.
 
 일반 변경은 관련 검사만 실행하고, 이미 통과한 전체 검사를 이유 없이 반복하지 않는다. 사용자에게 통과를 보고할 때는 실제 실행한 명령만 적는다. 빌드의 큰 Phaser 청크 경고는 알려진 상태이며 빌드 실패와 구분한다.
 

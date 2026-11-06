@@ -1,6 +1,6 @@
 export interface VillageLight {
   id: string; x: number; y: number; radius: number; color: number; intensity: number;
-  layer: 'buildings' | 'street' | 'bridge'; type: 'window' | 'lantern';
+  layer: 'buildings' | 'street' | 'bridge'; type: 'window' | 'lantern' | 'sakura';
   castsShadow?: boolean;
 }
 export interface VillageOccluder {
@@ -40,6 +40,7 @@ export const RESIDENTS = [
 ] as const;
 
 export const CANALS = [{ x: 1340, width: 400 }, { x: 3100, width: 400 }] as const;
+export const SACRED_SAKURA = { x: 4820, rootY: 324, soilY: 304, width: 560, height: 340, plazaFrom: 4480 } as const;
 // Named character preview: retain the approved v1 native scale and a fixed walking-plane root.
 export const NAMED_RESIDENTS = [
   { id: 'pink-rabbit-child', x: 405, asset: 'pink-rabbit-child', flip: false, roam: { radius: 30, idleMin: 1.5, idleMax: 3.2 } },

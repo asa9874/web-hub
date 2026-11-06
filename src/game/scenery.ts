@@ -25,6 +25,7 @@ export function pine(graphics: Phaser.GameObjects.Graphics, x: number, y: number
 }
 
 export function makeTextures(scene: Phaser.Scene): void {
+  if (scene.textures.exists('stone')) return;
   const random = randomSequence(42);
   const stone = scene.textures.createCanvas('stone', 40, 24)!;
   const context = stone.getContext();

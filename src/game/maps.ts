@@ -1,33 +1,54 @@
 import { SPAWN, SURFACES, TRAINING_TARGETS, WORLD_WIDTH } from './world.ts';
 import type { Surface } from './world.ts';
 
+export type MapId = 'village' | 'training' | 'plain';
+
+export interface MapExit {
+  side: 'left' | 'right'; destination: MapId;
+  arrival: { x: number; y: number; facing: 1 | -1 };
+}
+
 export interface GameMap {
-  id: 'village' | 'training'; name: string; width: number;
+  id: MapId; name: string; width: number;
   spawn: { x: number; y: number }; surfaces: readonly Surface[]; targets: readonly number[];
   zones: readonly { from: number; name: string }[];
+  exits: readonly MapExit[];
 }
 
 export const TRAINING_MAP: GameMap = {
   id: 'training', name: '달빛의 연무장', width: WORLD_WIDTH, spawn: SPAWN,
   surfaces: SURFACES, targets: TRAINING_TARGETS, zones: [{ from: 0, name: '하현의 뜰' }],
+  exits: [],
 };
 
 export const VILLAGE_MAP: GameMap = {
-  id: 'village', name: '달맞이 마을', width: 4640, spawn: { x: 190, y: 304 }, targets: [],
+  id: 'village', name: '달맞이 마을', width: 5200, spawn: { x: 190, y: 304 }, targets: [],
   surfaces: [
     { x: 0, y: 304, width: 1340, depth: 200, kind: 'ground', material: 'stone' },
     { x: 1340, y: 304, width: 400, depth: 14, kind: 'bridge', material: 'wood' },
     { x: 1740, y: 304, width: 1360, depth: 200, kind: 'ground', material: 'stone' },
     { x: 3100, y: 304, width: 400, depth: 14, kind: 'bridge', material: 'wood' },
-    { x: 3500, y: 304, width: 1140, depth: 200, kind: 'ground', material: 'stone' },
+    { x: 3500, y: 304, width: 1700, depth: 200, kind: 'ground', material: 'stone' },
   ],
   zones: [
     { from: 0, name: '등불 골목' }, { from: 880, name: '노점 거리' },
     { from: 1340, name: '달맞이 큰다리' }, { from: 1740, name: '강변 야시장' },
     { from: 3100, name: '반딧불 다리' }, { from: 3500, name: '달맞이 주택가' },
+    { from: 4480, name: '수호 벚나무 광장' },
   ],
+  exits: [{ side: 'left', destination: 'plain', arrival: { x: 1848, y: 304, facing: -1 } }],
 };
 
+export const PLAIN_MAP: GameMap = {
+  id: 'plain', name: '달빛 평원', width: 1920, spawn: { x: 1780, y: 304 }, targets: [],
+  surfaces: [{ x: 0, y: 304, width: 1920, depth: 200, kind: 'ground', material: 'earth' }],
+  zones: [{ from: 0, name: '달빛 평원' }],
+  exits: [{ side: 'right', destination: 'village', arrival: { x: 72, y: 304, facing: 1 } }],
+};
+
+export const MAPS: Record<MapId, GameMap> = { village: VILLAGE_MAP, training: TRAINING_MAP, plain: PLAIN_MAP };
+
 export function selectedMap(): GameMap {
-  return new URLSearchParams(window.location.search).get('map') === 'training' ? TRAINING_MAP : VILLAGE_MAP;
+  const id = new URLSearchParams(window.location.search).get('map');
+  return id === 'training' || id === 'plain' ? MAPS[id] : VILLAGE_MAP;
 }

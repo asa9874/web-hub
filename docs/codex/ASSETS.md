@@ -50,6 +50,12 @@
 
 ## 마을
 
+벚나무는 최신 요청에 따라 **최초 정적 이미지 `sacred-sakura-v1.png`**로 되돌렸다. 같은 크기의 `sacred-sakura-v1-emission.png`를 고정 밝기로 겹친다. 나무 프레임 교체·흔들림·밝기 맥동 없이 독립 꽃잎 낙화만 움직인다. `sacred-sakura/idle-v1/`의 3프레임 시트는 거절된 시안으로 보존하며 현재 import·프리로드에서 제외했다.
+
+벚나무의 현재 접지는 기본 이미지 하단 y=324, 보행 지면 y=304로 뿌리 20px를 지면 아래에 묻힌 배치다. 래스터 에셋을 다시 그리지 않고 배치·기존 지면 가림·접촉 그림자를 수정했다.
+
+현재 사용하는 정적 이미지·발광·차폐 입력은 `sacred-sakura-v1.png`·`sacred-sakura-v1-emission.png`·`sacred-sakura-v1-occlusion.png`다. 고해상도 최초 원본은 `sacred-sakura/source-v1.png`, 최초 프롬프트는 [정적 원본 제작 기록](../../assets/environment/moon-market/sacred-sakura/generation-notes.md)에 있다.
+
 `assets/environment/moon-market/`의 `house-home`, `house-tea`, `house-gabled`, `house-merchant`, `stall-food`, `stall-tea`, `stall-produce`, `bridge`, `npc-rabbit`, `npc-fox`, `npc-cat`, `npc-tanuki` 이미지를 사용한다.
 
 - `atlas.json`: 크기와 기준 정보.
@@ -62,6 +68,10 @@
 
 | 비교할 결과 | 권장 파일 |
 | --- | --- |
+| 현재 정적 나무·낙화만 유지 | `recordings/sacred-sakura-static-petals-v5.webm` |
+| 거절된 이미지 3장 대기 시안 | `recordings/sacred-sakura-idle-v4.webm` |
+| 거절된 띠 변형 연출 이력 | `recordings/sacred-sakura-wind-v3.webm` |
+| 거대 벚나무·분홍 발광 | `recordings/sacred-sakura-v1.webm` |
 | 현재 마을 자율 행동 | `recordings/momo-village-roam-v1.mp4` |
 | 팔을 줄인 걷기 자체 | `recordings/momo-walk-v2.mp4` |
 | 모모 대기 | `recordings/momo-idle-v1.mp4` |

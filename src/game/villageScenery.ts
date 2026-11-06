@@ -8,12 +8,14 @@ import { timedFrame } from './assets.ts';
 import { BRIDGE_DECK_Y, CANALS, HOUSES, NAMED_RESIDENTS, RESIDENTS, STALLS } from './villageData.ts';
 import type { VillageLight, VillageOccluder } from './villageData.ts';
 import windowRegions from '../../assets/environment/moon-market/light-regions.json';
+import { buildSacredSakura } from './sacredSakura.ts';
 
 export interface VillageView {
   lights: Phaser.GameObjects.Image[];
   lightSources: VillageLight[];
   occluders: VillageOccluder[];
   residents: { id: string; named: boolean; visibleHeight: number; sprite: Phaser.GameObjects.Image; footY: number; groundY: number; shadow: Phaser.GameObjects.Ellipse; roam?: NpcRoam; occluder: VillageOccluder }[];
+  sakura: ReturnType<typeof buildSacredSakura>;
   update(time: number, dt: number, conversation: { talking: boolean; playerX: number }): void;
 }
 
@@ -21,6 +23,7 @@ export function buildVillage(scene: Phaser.Scene): VillageView {
   makeTextures(scene);
   // A small stepped halo replaces the smooth radial-gradient texture used by the training map.
   for (const radius of [35,38,48]) {
+    if (scene.textures.exists(`village-pixel-glow-${radius}`)) continue;
     const pixelGlow = scene.textures.createCanvas(`village-pixel-glow-${radius}`, radius*2, radius*2)!;
     const glowContext = pixelGlow.getContext();
     for (let y=0;y<radius*2;y+=2) for (let x=0;x<radius*2;x+=2) {
@@ -69,17 +72,19 @@ export function buildVillage(scene: Phaser.Scene): VillageView {
     scene.add.image(index*174-60,266+(index%3)*8,`village-${asset}`).setOrigin(0,1).setScale(.63).setDepth(-55).setScrollFactor(.52,.24).setTint(0x79758e).setAlpha(.8);
   }
 
-  const bankTexture=scene.textures.createCanvas('village-paving',40,24)!;
-  const brick=bankTexture.getContext();
-  brick.fillStyle='#272837';brick.fillRect(0,0,40,24);
-  for(let row=0;row<2;row++) for(let column=-1;column<3;column++) {
-    const x=column*20+row*10,y=row*12;
-    brick.fillStyle=row?'#3c3545':'#484050';brick.fillRect(x+1,y+1,18,10);
-    brick.fillStyle='#655666';brick.fillRect(x+2,y+1,15,1);
-    brick.fillStyle='#2d2939';brick.fillRect(x+2,y+9,16,2);
-    brick.fillStyle='#514555';brick.fillRect(x+5,y+4,5,2);
+  if (!scene.textures.exists('village-paving')) {
+    const bankTexture=scene.textures.createCanvas('village-paving',40,24)!;
+    const brick=bankTexture.getContext();
+    brick.fillStyle='#272837';brick.fillRect(0,0,40,24);
+    for(let row=0;row<2;row++) for(let column=-1;column<3;column++) {
+      const x=column*20+row*10,y=row*12;
+      brick.fillStyle=row?'#3c3545':'#484050';brick.fillRect(x+1,y+1,18,10);
+      brick.fillStyle='#655666';brick.fillRect(x+2,y+1,15,1);
+      brick.fillStyle='#2d2939';brick.fillRect(x+2,y+9,16,2);
+      brick.fillStyle='#514555';brick.fillRect(x+5,y+4,5,2);
+    }
+    bankTexture.refresh();
   }
-  bankTexture.refresh();
   const water=scene.add.graphics().setDepth(-14);
   for(const canal of CANALS) {
     water.fillGradientStyle(0x232b44,0x232b44,0x1a2639,0x1a2639,1);
@@ -113,6 +118,7 @@ export function buildVillage(scene: Phaser.Scene): VillageView {
     return image;
   }
   for(const house of HOUSES) building(house.asset,house.x,300,-24,'buildings');
+  const sakura = buildSacredSakura(scene, lights, lightSources, occluders);
 
   // Feet stay on the collision baseline; lighting projects their alpha silhouettes separately.
   const residentDefinitions = [
@@ -194,8 +200,9 @@ export function buildVillage(scene: Phaser.Scene): VillageView {
   scene.add.image(0,0,'vignette').setOrigin(0).setScrollFactor(0).setDepth(100).setAlpha(.5);
 
   return {
-    lights, lightSources, occluders, residents,
+    lights, lightSources, occluders, residents, sakura,
     update(time:number, dt:number, conversation) {
+      sakura.update(time, dt);
       for (const resident of residents) {
         if (!resident.roam) continue;
         resident.roam.step(dt,conversation.talking,conversation.playerX);

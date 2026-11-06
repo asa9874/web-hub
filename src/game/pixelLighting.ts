@@ -13,6 +13,14 @@ const BANDS = 7;
 type LitSource = VillageLight & { reach: number; power: number };
 type Actor = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
 
+function illuminatedColor(warm: number, pink: number): readonly number[] {
+  const w = Math.min(BANDS, Math.round(warm * BANDS)) / BANDS;
+  const p = Math.min(BANDS, Math.round(pink * BANDS)) / BANDS;
+  return [Math.min(255, AMBIENT[0] + Math.round(w * 116 + p * 116)),
+    Math.min(255, AMBIENT[1] + Math.round(w * 83 + p * 28)),
+    Math.min(255, AMBIENT[2] + Math.round(w * 36 + p * 48))];
+}
+
 export class PixelLighting {
   private readonly lightTexture: Phaser.Textures.CanvasTexture;
   private readonly shadowTexture: Phaser.Textures.CanvasTexture;
@@ -24,6 +32,7 @@ export class PixelLighting {
   private renderedShadows = 0;
   private heroShadow = { direction: 0, alpha: 0, elevation: 0, groundY: 304 };
   private renderMs = 0;
+  private heroTint = 0xffffff;
 
   constructor(private readonly scene: Phaser.Scene, private readonly village: VillageView, worldWidth: number) {
     this.lightTexture = scene.textures.createCanvas('village-pixel-lightmap', Math.ceil(worldWidth / CELL), (LIGHT_BOTTOM - LIGHT_TOP) / CELL)!;
@@ -54,6 +63,7 @@ export class PixelLighting {
       enabled: this.enabled, dynamicShadows: true, cellSize: CELL, brightnessBands: BANDS,
       visibleSources: this.visible.length, renderedShadows: this.renderedShadows,
       heroShadow: { ...this.heroShadow }, renderMs: Math.round(this.renderMs * 100) / 100,
+      sakuraSources: this.village.lightSources.filter(light => light.type === 'sakura').length, heroTint: this.heroTint,
       shadowMode: 'foot-anchored silhouette projection',
     };
   }
@@ -64,9 +74,9 @@ export class PixelLighting {
   }
 
   private source(light: VillageLight, time = 0, index = 0): LitSource {
-    return { ...light, reach: light.radius * (light.type === 'window' ? 2.4 : 3.4),
+    return { ...light, reach: light.radius * (light.type === 'window' || light.type === 'sakura' ? 2.4 : 3.4),
       power: light.intensity * (light.type === 'window' ? 1.1 : 1.05)
-        * (.97 + .03 * Math.sin(time * 2.1 + index * 1.71)) };
+        * (light.type === 'sakura' ? 1 : .97 + .03 * Math.sin(time * 2.1 + index * 1.71)) };
   }
 
   private bakeLightmap(): void {
@@ -74,6 +84,7 @@ export class PixelLighting {
     // and moving silhouette projections update every frame; walking does not rerasterize the town.
     const cols = this.lightTexture.width, rows = this.lightTexture.height;
     const field = new Float32Array(cols * rows);
+    const pink = new Float32Array(cols * rows);
     for (const source of this.village.lightSources) {
       const light = this.source(source);
       const left = Math.max(0, Math.floor((light.x - light.reach) / CELL));
@@ -81,29 +92,28 @@ export class PixelLighting {
       const top = Math.max(0, Math.floor((light.y - light.reach / .86 - LIGHT_TOP) / CELL));
       const bottom = Math.min(rows, Math.ceil((light.y + light.reach / .86 - LIGHT_TOP) / CELL));
       for (let row = top; row < bottom; row++) for (let col = left; col < right; col++) {
-        field[row * cols + col] += this.strength(light, col * CELL + 1, LIGHT_TOP + row * CELL + 1);
+        (light.type === 'sakura' ? pink : field)[row * cols + col] += this.strength(light, col * CELL + 1, LIGHT_TOP + row * CELL + 1);
       }
     }
     const context = this.lightTexture.getContext();
     const image = context.createImageData(cols, rows), pixels = image.data;
     for (let index = 0; index < field.length; index++) {
-      const level = Math.min(BANDS, Math.round(field[index] * BANDS)) / BANDS;
+      const color = illuminatedColor(field[index], pink[index]);
       const p = index * 4;
-      pixels[p] = Math.min(255, AMBIENT[0] + Math.round(level * 116));
-      pixels[p + 1] = Math.min(255, AMBIENT[1] + Math.round(level * 83));
-      pixels[p + 2] = Math.min(255, AMBIENT[2] + Math.round(level * 36)); pixels[p + 3] = 255;
+      pixels[p] = color[0]; pixels[p + 1] = color[1]; pixels[p + 2] = color[2]; pixels[p + 3] = 255;
     }
     context.putImageData(image, 0, 0); this.lightTexture.refresh();
   }
 
   private tint(x: number, y: number): number {
     let strength = 0;
-    for (const light of this.visible) strength += this.strength(light, x, y);
-    const level = Math.min(BANDS, Math.round(strength * BANDS)) / BANDS;
+    let pink = 0;
+    for (const light of this.visible) {
+      if (light.type === 'sakura') pink += this.strength(light, x, y);
+      else strength += this.strength(light, x, y);
+    }
     // Cool shadows become warm ivory near lanterns, never a white bloom wash.
-    const r = Math.min(255, AMBIENT[0] + Math.round(level * 116));
-    const g = Math.min(255, AMBIENT[1] + Math.round(level * 83));
-    const b = Math.min(255, AMBIENT[2] + Math.round(level * 36));
+    const [r, g, b] = illuminatedColor(strength, pink);
     return r << 16 | g << 8 | b;
   }
 
@@ -171,6 +181,7 @@ export class PixelLighting {
       .filter(light => light.x + light.reach > ox && light.x - light.reach < ox + WIDTH
       && light.y + light.reach > oy && light.y - light.reach < oy + HEIGHT);
     this.lightActor(hero);
+    this.heroTint = hero.tintTopLeft;
     for (const resident of this.village.residents) this.lightActor(resident.sprite);
     if (!this.enabled) return;
     const ctx = this.shadowTexture.getContext(); ctx.clearRect(0, 0, WIDTH, HEIGHT); ctx.imageSmoothingEnabled = false;

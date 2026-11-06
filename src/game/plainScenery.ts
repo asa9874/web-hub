@@ -1,0 +1,37 @@
+import type Phaser from 'phaser';
+import { makeTextures } from './scenery.ts';
+
+// A continuous, empty walking surface. Decoration stays behind the player.
+export function buildPlain(scene: Phaser.Scene, width: number): { lights: Phaser.GameObjects.Image[] } {
+  makeTextures(scene);
+  const sky = scene.add.graphics().setScrollFactor(0).setDepth(-100);
+  sky.fillGradientStyle(0x171c32, 0x25223d, 0x51435a, 0x353348, 1);
+  sky.fillRect(0, 0, 640, 360);
+  sky.fillStyle(0xd3c5d2, 0.4);
+  for (let i = 0; i < 38; i++) sky.fillRect((i * 97 + 19) % 640, 12 + (i * 31) % 140, 1, 1);
+  sky.fillStyle(0xe5d8c7); sky.fillCircle(513, 53, 20);
+  sky.fillStyle(0x26233d); sky.fillCircle(520, 48, 18);
+  for (const [parallax, baseline, amplitude, color] of [
+    [0.12, 208, 21, 0x37384f], [0.28, 251, 12, 0x303749], [0.5, 286, 6, 0x2b3741],
+  ]) {
+    const hill = scene.add.graphics().setScrollFactor(parallax, 0.1).setDepth(-90 + parallax * 10);
+    const ridge = [{ x: -100, y: 400 }];
+    for (let x = -100; x <= width + 700; x += 16) ridge.push({ x, y: Math.round(baseline + Math.sin(x * 0.009 + parallax * 7) * amplitude) });
+    ridge.push({ x: width + 700, y: 400 });
+    hill.fillStyle(color); hill.fillPoints(ridge, true);
+  }
+  const ground = scene.add.graphics().setDepth(0);
+  ground.fillStyle(0x292e38); ground.fillRect(0, 304, width, 200);
+  ground.fillStyle(0x68736a); ground.fillRect(0, 304, width, 2);
+  ground.fillStyle(0x465647); ground.fillRect(0, 306, width, 4);
+  ground.fillStyle(0x363c3e); ground.fillRect(0, 310, width, 5);
+  for (let x = 7; x < width; x += 13) {
+    const seed = (x * 37) % 101;
+    ground.fillStyle(seed % 2 ? 0x536459 : 0x798070, 0.75);
+    ground.fillRect(x, 302 - seed % 3, 1, 3 + seed % 3);
+    ground.fillRect(x + 2, 302, 2, 2);
+    ground.fillStyle(0x59524d, 0.35); ground.fillRect(x + 5, 318 + seed % 32, 3, 1);
+  }
+  scene.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(100);
+  return { lights: [] };
+}

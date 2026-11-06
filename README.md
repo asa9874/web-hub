@@ -21,6 +21,10 @@ npm run dev
 
 ## 조작
 
+마을 동쪽 끝에는 부적 줄을 두른 거대한 **수호 벚나무 광장**이 있다. 분홍빛 꽃과 후광, 주변에 비치는 분홍 조명과 느린 낙화를 볼 수 있다.
+
+마을 왼쪽 끝으로 걸으면 **달빛 평원**으로 이동한다. 평원 오른쪽 끝에서 마을로 돌아온다. 연결된 끝에는 옅은 검은 음영이 있고 가까워지면 목적지 이름이 나타난다. 화면이 어두워졌다가 새 지역명과 함께 밝아진다. [맵 이동 상세](docs/map-travel.md).
+
 | 키 | 동작 |
 | --- | --- |
 | ← → | 걷기 |
@@ -63,6 +67,7 @@ npm run test:throw
 npm run test:village
 npm run test:lighting
 npm run test:dialogue
+npm run test:travel
 ```
 
 브라우저 검증은 로컬 Google Chrome을 사용한다. 실제 키보드 입력으로 이동, 점프 높이, 좌우 전환, 일시정지, 공격, 틈 넘기를 검사하고 `test-results/`에 스크린샷을 저장한다.

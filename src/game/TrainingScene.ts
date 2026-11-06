@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { CHARACTER, timedFrame } from './assets.ts';
-import { PlayerController } from './controller.ts';
+import { MOVEMENT, PlayerController } from './controller.ts';
 import type { PlayerEvent } from './controller.ts';
 import { COMBO } from './combat.ts';
 import type { ComboStep } from './combat.ts';
@@ -10,14 +10,17 @@ import { renderSwingArc } from './swingArc.ts';
 import { drawShuriken, ShurikenSystem } from './throwing.ts';
 import { buildScenery } from './scenery.ts';
 import { groundBelow } from './world.ts';
-import { selectedMap } from './maps.ts';
-import type { GameMap } from './maps.ts';
+import { MAPS, selectedMap } from './maps.ts';
+import type { GameMap, MapExit } from './maps.ts';
+import { BoundaryWalk, crossedExit, nearbyExit, WALK_OFFSCREEN_DISTANCE } from './mapTravel.ts';
+import { buildPlain } from './plainScenery.ts';
 import { VILLAGE_TEXTURES } from './villageAssets.ts';
 import { MOMO_ANIMATIONS } from './npcAssets.ts';
 import { buildVillage } from './villageScenery.ts';
 import type { VillageView } from './villageScenery.ts';
 import { PixelLighting } from './pixelLighting.ts';
 import type { DialogueContext } from './dialogue.ts';
+import { SACRED_SAKURA } from './villageData.ts';
 
 interface Hud {
   loading: HTMLElement;
@@ -55,6 +58,10 @@ export class TrainingScene extends Phaser.Scene {
   ready = false;
   dialogueActive = false;
   npcTalking = false;
+  traveling = false;
+  private exitHint?: HTMLDivElement;
+  private exitHintAlpha = 0;
+  private boundaryWalk?: { motion: BoundaryWalk; phase: 'out' | 'in'; finish: () => void };
   private readonly controls: GameInput;
   private readonly hud: Hud;
   private actor!: Phaser.GameObjects.Sprite;
@@ -93,23 +100,31 @@ export class TrainingScene extends Phaser.Scene {
   private currentAction: keyof typeof CHARACTER = 'idle';
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap()) {
+  constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap(), private readonly travel: {
+    arrival?: MapExit['arrival']; onExit?: (exit: MapExit) => void;
+  } = {}) {
     super('TrainingGround');
     this.map = map;
     this.player = new PlayerController(map.surfaces, map.width, map.spawn);
-    this.previousX = map.spawn.x; this.previousY = map.spawn.y;
+    if (travel.arrival) {
+      const { x, y, facing } = travel.arrival;
+      Object.assign(this.player.state, { x, y, facing, jumpOriginY: y, lastGroundY: y });
+    }
+    this.previousX = this.player.state.x; this.previousY = this.player.state.y;
+    this.cameraX = Phaser.Math.Clamp(this.previousX - 268, 0, map.width - 640);
     this.controls = controls;
     this.hud = hud;
   }
 
   preload(): void {
     if (this.map.id === 'village') {
-      for (const texture of VILLAGE_TEXTURES) this.load.image(texture.key, texture.url);
-      for (const asset of Object.values(MOMO_ANIMATIONS)) this.load.spritesheet(asset.key, asset.url, {
+      for (const texture of VILLAGE_TEXTURES) if (!this.textures.exists(texture.key)) this.load.image(texture.key, texture.url);
+      for (const asset of Object.values(MOMO_ANIMATIONS)) if (!this.textures.exists(asset.key)) this.load.spritesheet(asset.key, asset.url, {
         frameWidth: asset.data.frameWidth, frameHeight: asset.data.frameHeight,
       });
     }
     for (const [key, asset] of Object.entries(CHARACTER)) {
+      if (this.textures.exists(key)) continue;
       this.load.spritesheet(key, asset.url, { frameWidth: asset.data.frameWidth, frameHeight: asset.data.frameHeight });
     }
     this.load.on('loaderror', (file: { key: string }) => {
@@ -121,7 +136,7 @@ export class TrainingScene extends Phaser.Scene {
   create(): void {
     this.cameras.main.roundPixels = true;
     if (this.map.id === 'village') this.villageView = buildVillage(this);
-    this.lanternLights = this.villageView?.lights ?? buildScenery(this).lights;
+    this.lanternLights = this.villageView?.lights ?? (this.map.id === 'plain' ? buildPlain(this, this.map.width) : buildScenery(this)).lights;
     this.shadow = this.add.ellipse(this.map.spawn.x, this.map.spawn.y, 22, 5, 0x101827, 0.45).setDepth(4);
     this.actor = this.add.sprite(this.map.spawn.x, this.map.spawn.y, 'idle', 0).setOrigin(0.5, 92 / 96).setDepth(10);
     if (this.villageView) this.pixelLighting = new PixelLighting(this, this.villageView, this.map.width);
@@ -135,6 +150,10 @@ export class TrainingScene extends Phaser.Scene {
       this.add.ellipse(x, 304, 27, 6, 0x121b2c, 0.4).setDepth(2);
       return { x, sprite: this.add.image(x, 304, 'training-dummy').setOrigin(0.5, 1).setDepth(5), health: 4, reaction: 0, broken: 0, lastAttack: -1, direction: 1 };
     });
+    this.createExits();
+    this.cameras.main.setScroll(this.cameraX, 0);
+    this.renderPlayer(0);
+    this.pixelLighting?.update(0, this.actor, groundBelow(this.actor.x, this.actor.y, this.map.surfaces));
     this.ready = true;
     this.hud.loading.style.opacity = '0';
     window.setTimeout(() => { this.hud.loading.hidden = true; }, 350);
@@ -151,7 +170,7 @@ export class TrainingScene extends Phaser.Scene {
     const camera = this.cameras.main;
     const x = Math.floor(camera.scrollX), y = Math.floor(camera.scrollY);
     return {
-      canStart: !this.paused && state.grounded && !state.attack && !state.throwAction && Math.abs(state.x - child.sprite.x) <= 70,
+      canStart: !this.paused && !this.traveling && state.grounded && !state.attack && !state.throwAction && Math.abs(state.x - child.sprite.x) <= 70,
       paused: this.paused,
       player: { x: this.actor.x - x, top: this.actor.y - 80 - y },
       child: { x: child.sprite.x - x, top: child.groundY - child.visibleHeight - y },
@@ -181,11 +200,12 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   resetPlayer(): void {
+    if (this.traveling) return;
     this.player.reset();
     this.controls.clear();
     this.previousX = this.map.spawn.x;
     this.previousY = this.map.spawn.y;
-    this.cameraX = 0;
+    this.cameraX = Phaser.Math.Clamp(this.map.spawn.x - 268, 0, this.map.width - 640);
     this.cameraY = 0;
     this.lookAhead = 0;
     this.hitStop = 0;
@@ -211,6 +231,10 @@ export class TrainingScene extends Phaser.Scene {
     const state = this.player.state;
     return {
       mapId: this.map.id, mapWidth: this.map.width,
+      sakura: this.villageView?.sakura.snapshot() ?? null,
+      traveling: this.traveling,
+      travelWalk: this.boundaryWalk?.phase ?? null,
+      nearbyExit: nearbyExit(this.map, state.x)?.destination ?? null,
       residentFeet: this.villageView?.residents.map(item=>({id:item.id,x:item.sprite.x,feetY:item.sprite.y+item.footY-item.sprite.displayOriginY,groundY:item.groundY,shadowY:item.shadow.y}))??[],
       namedResidents: this.villageView?.residents.filter(item=>item.named).map(item=>({
         id:item.id,x:item.sprite.x,y:item.sprite.y,texture:item.sprite.texture.key,
@@ -226,7 +250,7 @@ export class TrainingScene extends Phaser.Scene {
       vx: state.vx, vy: state.vy, facing: state.facing, grounded: state.grounded,
       jumpHold: state.jumpHold, airJumpsRemaining: state.airJumpsRemaining,
       airTime: state.airTime, landTimer: state.landTimer,
-      renderY: this.actor?.y, animation: this.currentAction,
+      renderX: this.actor?.x, renderY: this.actor?.y, animation: this.currentAction,
       frame: Number(this.actor?.frame.name ?? 0), attackTime: state.attack?.time ?? null,
       attackId: state.attack?.id ?? null, comboStep: state.comboStep,
       attackStage: state.attack?.stage ?? null, queuedAttacks: state.attack?.queued ?? 0,
@@ -238,6 +262,89 @@ export class TrainingScene extends Phaser.Scene {
       impactSlashes: { emitted: this.impactSlashCount, active: this.impactSlashes.map(slash => ({ targetX: slash.target.x, direction: slash.direction, stage: slash.stage })) },
       targets: this.targets.map(target => ({ x: target.x, health: target.health })),
     };
+  }
+
+  private createExits(): void {
+    for (const exit of this.map.exits) {
+      const left = exit.side === 'left';
+      const edge = this.add.graphics().setDepth(110);
+      // A restrained black veil only along a connected map edge.
+      for (let offset = 0; offset < 72; offset += 2) {
+        edge.fillStyle(0x000000, 0.2 * (1 - offset / 72) ** 1.7);
+        edge.fillRect(left ? offset : this.map.width - offset - 2, -112, 2, 624);
+      }
+    }
+    if (!this.map.exits.length) return;
+    const hint = document.createElement('div');
+    hint.id = 'map-exit-hint'; hint.className = 'map-exit-hint'; hint.style.opacity = '0';
+    hint.setAttribute('role', 'status');
+    document.querySelector('.game-shell')!.append(hint);
+    this.exitHint = hint;
+    const remove = () => hint.remove();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, remove);
+    this.events.once(Phaser.Scenes.Events.DESTROY, remove);
+  }
+
+  private updateExits(dt: number): void {
+    if (!this.exitHint) return;
+    const exit = !this.npcTalking ? nearbyExit(this.map, this.player.state.x) : undefined;
+    this.exitHintAlpha = Phaser.Math.Linear(this.exitHintAlpha, exit ? 0.55 : 0, 1 - Math.exp(-dt * 9));
+    this.exitHint.style.opacity = String(this.exitHintAlpha < 0.01 ? 0 : this.exitHintAlpha);
+    if (exit) {
+      const destination = MAPS[exit.destination].name;
+      const suffix = (destination.charCodeAt(destination.length - 1) - 0xac00) % 28;
+      const caption = `${destination}${suffix === 0 || suffix === 8 ? '로' : '으로'} 이동`;
+      const left = exit.side === 'left';
+      this.exitHint.textContent = left ? `← ${caption}` : `${caption} →`;
+      this.exitHint.dataset.side = exit.side;
+      this.exitHint.style.left = `${((left ? 22 : this.map.width - 22) - this.cameras.main.scrollX) / 640 * 100}%`;
+      this.exitHint.style.top = `${(126 - this.cameras.main.scrollY) / 360 * 100}%`;
+    }
+  }
+
+  walkOut(side: MapExit['side']): Promise<void> {
+    const to = side === 'left' ? -WALK_OFFSCREEN_DISTANCE : this.map.width + WALK_OFFSCREEN_DISTANCE;
+    return this.startBoundaryWalk(this.player.state.x, to, 'out');
+  }
+
+  walkIn(arrival: MapExit['arrival']): Promise<void> {
+    const from = arrival.facing === 1 ? -WALK_OFFSCREEN_DISTANCE : this.map.width + WALK_OFFSCREEN_DISTANCE;
+    return this.startBoundaryWalk(from, arrival.x, 'in');
+  }
+
+  private startBoundaryWalk(from: number, to: number, phase: 'out' | 'in'): Promise<void> {
+    this.traveling = true;
+    this.controls.clear(); this.accumulator = 0;
+    this.hitStop = 0; this.shake = 0;
+    this.player.state.attack = null; this.player.state.throwAction = null;
+    this.player.state.comboStep = 0; this.player.state.comboTimer = 0;
+    this.player.state.jumpBuffer = 0; this.player.state.landTimer = 0;
+    this.shurikens.clear();
+    if (this.exitHint) this.exitHint.style.opacity = '0';
+    if (this.reducedMotion) return Promise.resolve();
+    const motion = new BoundaryWalk(from, to);
+    Object.assign(this.player.state, { x: from, vx: motion.facing * MOVEMENT.walkSpeed, vy: 0, grounded: true, facing: motion.facing });
+    this.previousX = from; this.previousY = this.player.state.y;
+    this.renderPlayer(0);
+    return new Promise(resolve => { this.boundaryWalk = { motion, phase, finish: resolve }; });
+  }
+
+  private updateBoundaryWalk(dt: number): void {
+    const walk = this.boundaryWalk;
+    if (!walk) return;
+    this.strideDistance += walk.motion.step(dt);
+    this.player.state.x = walk.motion.x;
+    this.previousX = walk.motion.x;
+    if (!this.paused) this.elapsed += dt;
+    this.renderPlayer(dt);
+    this.renderEffects(this.paused ? 0 : dt);
+    this.pixelLighting?.update(this.elapsed, this.actor, this.player.state.y);
+    this.hud.action.textContent = '걷기';
+    if (walk.motion.done) {
+      this.player.state.vx = 0;
+      this.boundaryWalk = undefined;
+      walk.finish();
+    }
   }
 
   private burst(x: number, y: number, count: number, hit = false): void {
@@ -358,7 +465,7 @@ export class TrainingScene extends Phaser.Scene {
     this.actor.setTexture(visual.key, visual.frame).setOrigin(0.5, 92 / 96);
     this.actor.setPosition(x, y).setFlipX((state.attack?.facing ?? state.facing) < 0);
     this.swingArc = renderSwingArc(this.swingEffects, state.attack, x, y);
-    const floor = groundBelow(x, y, this.map.surfaces);
+    const floor = this.traveling ? state.y : groundBelow(x, y, this.map.surfaces);
     const elevation = Math.max(0, floor - y);
     this.shadow.setPosition(x, floor + 1).setAlpha(Math.max(0.09, 0.4 - elevation * 0.003)).setScale(Math.max(0.5, 1 - elevation * 0.004), 1);
   }
@@ -469,8 +576,10 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    if (!this.ready || this.paused) return;
+    if (!this.ready) return;
     const dt = Math.min(delta / 1000, 0.05);
+    if (this.traveling) { this.updateBoundaryWalk(dt); return; }
+    if (this.paused) return;
     this.elapsed += dt;
     this.hitNotice = Math.max(0, this.hitNotice - dt);
     if (this.dialogueActive) {
@@ -483,7 +592,16 @@ export class TrainingScene extends Phaser.Scene {
       while (this.accumulator >= FIXED_STEP) {
         this.previousX = this.player.state.x;
         this.previousY = this.player.state.y;
-        this.handleEvents(this.player.step(this.controls.consume(), FIXED_STEP));
+        const input = this.controls.consume();
+        this.handleEvents(this.player.step(input, FIXED_STEP));
+        const exit = !this.npcTalking && this.player.state.grounded && crossedExit(this.map, this.player.state.x, input.axis);
+        if (exit && this.travel.onExit) {
+          this.traveling = true;
+          this.controls.clear(); this.accumulator = 0;
+          this.player.haltGroundMotion();
+          this.travel.onExit(exit);
+          return;
+        }
         const state = this.player.state;
         const distance = Math.abs(state.vx) * FIXED_STEP;
         this.strideDistance += distance;
@@ -507,10 +625,11 @@ export class TrainingScene extends Phaser.Scene {
     const state = this.player.state;
     if (!this.dialogueActive) {
       this.lookAhead = Phaser.Math.Linear(this.lookAhead, state.vx * 0.3, 1 - Math.exp(-dt * 3.5));
-      const targetX = Phaser.Math.Clamp(state.x - 268 + this.lookAhead, 0, this.map.width - 640);
+      const treeProximity = this.map.id === 'village' ? Math.max(0, 1 - Math.abs(state.x - SACRED_SAKURA.x) / 360) : 0;
+      const targetX = Phaser.Math.Clamp(state.x - 268 - treeProximity * 52 + this.lookAhead, 0, this.map.width - 640);
       const trackingY = state.y > state.lastGroundY + 75 ? state.y : state.lastGroundY;
       const nearCanal = this.map.id === 'village' && this.map.surfaces.some(surface => surface.kind === 'bridge' && state.x > surface.x - 100 && state.x < surface.x + surface.width + 100);
-      const targetY = Phaser.Math.Clamp(trackingY - (nearCanal ? 278 : 304), -110, 150);
+      const targetY = Phaser.Math.Clamp(trackingY - (nearCanal ? 278 : 304) - treeProximity * 28, -110, 150);
       this.cameraX = Phaser.Math.Linear(this.cameraX, targetX, 1 - Math.exp(-dt * 6));
       this.cameraY = Phaser.Math.Linear(this.cameraY, targetY, 1 - Math.exp(-dt * 4));
     }
@@ -520,6 +639,7 @@ export class TrainingScene extends Phaser.Scene {
     this.cameras.main.setScroll(this.cameraX + shakeX, this.cameraY + shakeY);
     // Update after camera movement so the world-space light grid and foot shadows never drift.
     this.pixelLighting?.update(this.elapsed, this.actor, groundBelow(this.actor.x, this.actor.y, this.map.surfaces));
+    this.updateExits(dt);
     this.hudClock += dt;
     if (this.hudClock > 0.08) {
       this.hudClock = 0;
