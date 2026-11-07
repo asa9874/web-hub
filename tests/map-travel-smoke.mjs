@@ -115,12 +115,13 @@ try {
   await page.waitForTimeout(450);
   assert.equal((await snapshot()).nearbyExit, 'village');
   assert.equal(await page.locator('#map-exit-hint').textContent(), '달맞이 마을로 이동 →');
+  const hpBeforeReturn = await hp.getAttribute('aria-valuenow');
   await page.screenshot({ path: 'test-results/map-travel/plain-exit.png' });
   await page.keyboard.down('ArrowRight');
   await arrived('village');
   await page.keyboard.up('ArrowRight');
   assert.equal(await healthTest.isVisible(), false);
-  assert.equal(await hp.getAttribute('aria-valuenow'), '90', 'test damage carries over to the village');
+  assert.equal(await hp.getAttribute('aria-valuenow'), hpBeforeReturn, 'current HP carries over to the village');
   const returned = await snapshot();
   assert.equal(returned.x, 72); assert.equal(returned.facing, 1);
   assert.equal(returned.namedResidents.length, 1);

@@ -17,6 +17,7 @@
 | `src/game/world.ts`, `maps.ts` | 충돌면·재질·시작점·맵 선택 |
 | `src/game/mapTravel.ts` | 연결된 경계의 근접·바깥 방향 이동 판정 |
 | `src/game/plainScenery.ts` | 단차 없는 테스트 맵 배경 |
+| `src/game/monsters.ts` | 몬스터 종류별 체력·접촉 피해·몸체·그림 설정 |
 | `src/game/testZones.ts` | 테스트 존 스탠드·이름표·카메라에 맞춘 클릭 영역과 정리 |
 | `src/ui/playerHealthHUD.ts` | 플레이어 체력선·숫자와 피격 잔상·회복 빛 |
 | `src/main.ts`, `src/ui/mapTransition.ts` | 맵 이동 시 장면 수명·입력 차단·암전·도착 지역명 |

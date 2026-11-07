@@ -1,5 +1,6 @@
 import { SPAWN, SURFACES, TRAINING_TARGETS, WORLD_WIDTH } from './world.ts';
 import type { Surface } from './world.ts';
+import type { MonsterSpawn } from './monsters.ts';
 
 export type MapId = 'village' | 'training' | 'plain';
 
@@ -11,6 +12,7 @@ export interface MapExit {
 export interface GameMap {
   id: MapId; name: string; width: number;
   spawn: { x: number; y: number }; surfaces: readonly Surface[]; targets: readonly number[];
+  monsters?: readonly MonsterSpawn[];
   zones: readonly { from: number; name: string }[];
   exits: readonly MapExit[];
 }
@@ -41,6 +43,7 @@ export const VILLAGE_MAP: GameMap = {
 
 export const PLAIN_MAP: GameMap = {
   id: 'plain', name: '테스트 맵', width: 1920, spawn: { x: 1780, y: 304 }, targets: [],
+  monsters: [{ kind: 'woodenDummy', x: 1350, y: 304 }],
   surfaces: [{ x: 0, y: 304, width: 1920, depth: 200, kind: 'ground', material: 'earth' }],
   zones: [{ from: 0, name: '테스트 맵' }],
   exits: [{ side: 'right', destination: 'village', arrival: { x: 72, y: 304, facing: 1 } }],

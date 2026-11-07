@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import { CHARACTER, timedFrame } from './assets.ts';
 import { MOVEMENT, PlayerController } from './controller.ts';
 import type { PlayerEvent } from './controller.ts';
-import { COMBO } from './combat.ts';
-import type { ComboStep } from './combat.ts';
+import { COMBO, SHURIKEN_DAMAGE, hitBoxesOverlap } from './combat.ts';
+import type { ComboStep, HitBounds } from './combat.ts';
 import { GameInput } from './input.ts';
 import { GroundDust } from './groundDust.ts';
 import { renderSwingArc } from './swingArc.ts';
@@ -15,6 +15,8 @@ import type { GameMap, MapExit } from './maps.ts';
 import { BoundaryWalk, crossedExit, nearbyExit, WALK_OFFSCREEN_DISTANCE } from './mapTravel.ts';
 import { buildPlain } from './plainScenery.ts';
 import { TestZoneStands } from './testZones.ts';
+import { MONSTERS } from './monsters.ts';
+import type { MonsterDefinition } from './monsters.ts';
 import { VILLAGE_TEXTURES } from './villageAssets.ts';
 import { MOMO_ANIMATIONS } from './npcAssets.ts';
 import { buildVillage } from './villageScenery.ts';
@@ -43,7 +45,8 @@ interface Particle {
 }
 
 interface Target {
-  x: number; sprite: Phaser.GameObjects.Image; health: number;
+  x: number; sprite: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; health: number;
+  bounds: HitBounds; monster?: MonsterDefinition;
   reaction: number; broken: number; lastAttack: number; direction: number;
 }
 
@@ -52,6 +55,7 @@ interface ImpactSlash {
 }
 
 const FIXED_STEP = 1 / 120;
+const DUMMY_HEALTH = 4;
 const ACTION_LABELS = { idle: '대기', walk: '걷기', run: '달리기', jump: '점프', slash: '베기', throw: '표창 투척' };
 
 export class TrainingScene extends Phaser.Scene {
@@ -150,10 +154,10 @@ export class TrainingScene extends Phaser.Scene {
     this.swingEffects = this.add.graphics().setDepth(12);
     this.groundEffects = this.add.graphics().setDepth(8);
     this.vitals = this.add.graphics().setDepth(15);
-    this.targets = this.map.targets.map(x => {
-      this.add.ellipse(x, 304, 27, 6, 0x121b2c, 0.4).setDepth(2);
-      return { x, sprite: this.add.image(x, 304, 'training-dummy').setOrigin(0.5, 1).setDepth(5), health: 4, reaction: 0, broken: 0, lastAttack: -1, direction: 1 };
-    });
+    this.targets = [
+      ...this.map.targets.map(x => this.addTarget(x, 304)),
+      ...(this.map.monsters ?? []).map(({ x, y, kind }) => this.addTarget(x, y, MONSTERS[kind])),
+    ];
     this.createExits();
     this.cameras.main.setScroll(this.cameraX, 0);
     if (this.map.id === 'plain') {
@@ -243,7 +247,8 @@ export class TrainingScene extends Phaser.Scene {
     this.swingArc = null;
     this.impactSlashCount = 0;
     for (const target of this.targets) {
-      target.health = 4; target.reaction = 0; target.broken = 0; target.lastAttack = -1;
+      target.health = target.monster?.maxHealth ?? DUMMY_HEALTH;
+      target.reaction = 0; target.broken = 0; target.lastAttack = -1;
     }
     this.setPaused(false);
   }
@@ -281,7 +286,10 @@ export class TrainingScene extends Phaser.Scene {
       hits: this.hitCount, cameraX: this.cameraX, cameraY: this.cameraY,
       groundParticles: { active: this.groundDust.particles.length, bursts: { ...this.groundDust.bursts } },
       impactSlashes: { emitted: this.impactSlashCount, active: this.impactSlashes.map(slash => ({ targetX: slash.target.x, direction: slash.direction, stage: slash.stage })) },
-      targets: this.targets.map(target => ({ x: target.x, health: target.health })),
+      playerHp: state.hp,
+      targets: this.targets.filter(target => !target.monster).map(target => ({ x: target.x, health: target.health })),
+      monsters: this.targets.flatMap(target => target.monster
+        ? [{ x: target.x, y: target.sprite.y, health: target.health, maxHealth: target.monster.maxHealth }] : []),
     };
   }
 
@@ -403,21 +411,45 @@ export class TrainingScene extends Phaser.Scene {
     }
   }
 
-  private damageTarget(target: Target, facing: number): void {
-    target.health--;
+  private addTarget(x: number, y: number, monster?: MonsterDefinition): Target {
+    const width = monster?.width ?? 26;
+    const height = monster?.height ?? 60;
+    return {
+      x, monster, bounds: { x: x - width / 2, y: y - height, width, height },
+      shadow: this.add.ellipse(x, y, 27, 6, 0x121b2c, 0.4).setDepth(2),
+      sprite: this.add.image(x, y, monster?.texture ?? 'training-dummy').setOrigin(0.5, 1).setDepth(5),
+      health: monster?.maxHealth ?? DUMMY_HEALTH, reaction: 0, broken: 0, lastAttack: -1, direction: 1,
+    };
+  }
+
+  private damageTarget(target: Target, facing: number, damage: number): void {
+    target.health = Math.max(0, target.health - (target.monster ? damage : 1));
     target.reaction = 0.24;
     target.direction = facing;
-    if (target.health === 0) target.broken = 0.8;
+    if (!target.monster && target.health === 0) target.broken = 0.8;
     this.hitCount++;
     this.hitNotice = 1.4;
   }
 
+  private checkMonsterContact(): void {
+    if (!this.map.monsters?.length) return;
+    const body = this.player.bodyBounds();
+    for (const target of this.targets) {
+      if (!target.monster || target.health === 0 || !hitBoxesOverlap(body, target.bounds)) continue;
+      if (this.player.takeDamage(target.monster.contactDamage)) {
+        this.hud.updateHealth(this.player.state.hp);
+        if (!this.reducedMotion) this.shake = Math.max(this.shake, 0.8);
+      }
+      return;
+    }
+  }
+
   private updateShurikens(): void {
-    const targets = this.targets.flatMap((target, id) => target.broken || !target.health ? [] : [{ id, x: target.x - 13, y: 244, width: 26, height: 60 }]);
+    const targets = this.targets.flatMap((target, id) => target.health > 0 ? [{ id, ...target.bounds }] : []);
     for (const impact of this.shurikens.step(FIXED_STEP, targets, this.map.surfaces)) {
-      if (impact.targetId !== null) {
+      if (impact.targetId !== null && this.targets[impact.targetId].health > 0) {
         const target = this.targets[impact.targetId];
-        this.damageTarget(target, target.x >= impact.x ? 1 : -1);
+        this.damageTarget(target, target.x >= impact.x ? 1 : -1, SHURIKEN_DAMAGE);
         this.hitStop = 0.025;
         this.shake = this.reducedMotion ? 0 : 0.5;
       }
@@ -430,20 +462,18 @@ export class TrainingScene extends Phaser.Scene {
     const bounds = this.player.attackBounds();
     if (!bounds || !state.attack) return;
     for (const target of this.targets) {
-      if (target.broken > 0 || target.lastAttack === state.attack.id) continue;
-      const overlap = bounds.x < target.x + 13 && bounds.x + bounds.width > target.x - 13 && bounds.y < 304 && bounds.y + bounds.height > 244;
-      if (!overlap) continue;
+      if (target.health === 0 || target.lastAttack === state.attack.id || !hitBoxesOverlap(bounds, target.bounds)) continue;
       target.lastAttack = state.attack.id;
-      this.damageTarget(target, state.attack.facing);
       const timing = COMBO[state.attack.stage];
+      this.damageTarget(target, state.attack.facing, timing.damage);
       this.hitStop = timing.hitStop;
       this.shake = this.reducedMotion ? 0 : timing.shake;
       this.impactSlashes.push({
-        target, localY: Phaser.Math.Clamp(state.y - 38, 250, 290) - target.sprite.y,
+        target, localY: Phaser.Math.Clamp(state.y - 38 - target.sprite.y, -54, -14),
         direction: state.attack.facing, life: 0.3, stage: state.attack.stage,
       });
       this.impactSlashCount++;
-      this.burst(target.x - 8 * state.attack.facing, Math.max(252, state.y - 43), state.attack.stage === 3 ? 20 : 13, true);
+      this.burst(target.x - 8 * state.attack.facing, Math.max(target.sprite.y - 52, state.y - 43), state.attack.stage === 3 ? 20 : 13, true);
     }
   }
 
@@ -579,13 +609,25 @@ export class TrainingScene extends Phaser.Scene {
     for (const target of this.targets) {
       target.reaction = Math.max(0, target.reaction - dt);
       target.broken = Math.max(0, target.broken - dt);
-      if (!target.health && !target.broken) target.health = 4;
+      if (target.monster) {
+        const alive = target.health > 0;
+        target.sprite.setVisible(alive);
+        target.shadow.setVisible(alive);
+        if (!alive) continue;
+        const left = target.x - 19;
+        const top = target.sprite.y + 6;
+        this.vitals.fillStyle(0x211b2b); this.vitals.fillRect(left, top, 38, 5);
+        this.vitals.fillStyle(0xd9849f); this.vitals.fillRect(left + 1, top + 1, Math.ceil(36 * target.health / target.monster.maxHealth), 3);
+      } else if (!target.health && !target.broken) {
+        target.health = DUMMY_HEALTH;
+      }
       target.sprite.setRotation(Math.sin(target.reaction * 38) * target.reaction * 0.5 * target.direction);
       target.sprite.setAlpha(target.broken ? 0.35 : 1);
       if (target.reaction > 0.18) target.sprite.setTintFill(0xffefd5);
+      else if (target.monster) target.sprite.clearTint().setTint(target.monster.tint);
       else target.sprite.clearTint();
-      if (target.health < 4 && !target.broken) {
-        for (let index = 0; index < 4; index++) {
+      if (!target.monster && target.health < DUMMY_HEALTH && !target.broken) {
+        for (let index = 0; index < DUMMY_HEALTH; index++) {
           this.vitals.fillStyle(index < target.health ? 0xdba4a1 : 0x3a3448, 0.8);
           this.vitals.fillRect(target.x - 9 + index * 5, 229, 3, 2);
         }
@@ -637,6 +679,7 @@ export class TrainingScene extends Phaser.Scene {
         } else this.stepDistance = 0;
         this.checkAttack();
         this.updateShurikens();
+        this.checkMonsterContact();
         this.accumulator = Math.max(0, this.accumulator - FIXED_STEP);
         if (this.hitStop > 0) break;
       }

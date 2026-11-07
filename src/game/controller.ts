@@ -1,6 +1,6 @@
 import type { Surface } from './world.ts';
 import { COMBO, COMBO_GRACE } from './combat.ts';
-import type { ComboStep } from './combat.ts';
+import type { ComboStep, HitBounds } from './combat.ts';
 import { THROW } from './throwing.ts';
 
 export const MOVEMENT = {
@@ -20,6 +20,7 @@ export const MOVEMENT = {
   coyoteTime: 0.11,
   jumpBufferTime: 0.14,
   bodyHalfWidth: 10,
+  bodyHeight: 52,
 } as const;
 
 export interface PlayerInput {
@@ -41,6 +42,7 @@ export interface Attack {
 }
 
 export const MAX_PLAYER_HP = 100;
+const PLAYER_HURT_COOLDOWN = 0.75;
 
 export interface PlayerState {
   hp: number;
@@ -79,6 +81,7 @@ function approach(value: number, target: number, change: number): number {
 export class PlayerController {
   state!: PlayerState;
   private attackSerial = 0;
+  private hurtCooldown = 0;
   private readonly surfaces: readonly Surface[];
   private readonly worldWidth: number;
   private readonly spawn: { x: number; y: number };
@@ -98,7 +101,15 @@ export class PlayerController {
     this.state.hp = Math.min(MAX_PLAYER_HP, Math.max(0, this.state.hp + amount));
   }
 
+  takeDamage(amount: number): boolean {
+    if (this.state.hp === 0 || this.hurtCooldown > 0 || amount <= 0) return false;
+    this.changeHealth(-amount);
+    this.hurtCooldown = PLAYER_HURT_COOLDOWN;
+    return true;
+  }
+
   reset(): void {
+    this.hurtCooldown = 0;
     this.state = {
       hp: MAX_PLAYER_HP,
       x: this.spawn.x, y: this.spawn.y, vx: 0, vy: 0, facing: 1,
@@ -137,6 +148,7 @@ export class PlayerController {
 
   step(input: PlayerInput, delta: number): PlayerEvent[] {
     const dt = Math.min(delta, 0.05);
+    this.hurtCooldown = Math.max(0, this.hurtCooldown - dt);
     const state = this.state;
     const events: PlayerEvent[] = [];
     state.landTimer = Math.max(0, state.landTimer - dt);
@@ -230,7 +242,16 @@ export class PlayerController {
     return events;
   }
 
-  attackBounds(): { x: number; y: number; width: number; height: number } | null {
+  bodyBounds(): HitBounds {
+    return {
+      x: this.state.x - MOVEMENT.bodyHalfWidth,
+      y: this.state.y - MOVEMENT.bodyHeight,
+      width: MOVEMENT.bodyHalfWidth * 2,
+      height: MOVEMENT.bodyHeight,
+    };
+  }
+
+  attackBounds(): HitBounds | null {
     const attack = this.state.attack;
     if (!attack || attack.time < COMBO[attack.stage].activeStart || attack.time >= COMBO[attack.stage].activeEnd) return null;
     return {

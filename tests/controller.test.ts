@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PlayerController, MOVEMENT } from '../src/game/controller.ts';
+import { hitBoxesOverlap } from '../src/game/combat.ts';
 import type { PlayerInput } from '../src/game/controller.ts';
 import type { Surface } from '../src/game/world.ts';
 import { ShurikenSystem, THROW } from '../src/game/throwing.ts';
@@ -24,6 +25,25 @@ test('player health changes within its bounds and refills on reset', () => {
   assert.equal(player.state.hp, 10);
   player.reset();
   assert.equal(player.state.hp, 100);
+});
+
+test('contact requires body overlap and player damage has a timed cooldown', () => {
+  const player = create();
+  const monster = { x: 180, y: 244, width: 26, height: 60 };
+  assert.equal(hitBoxesOverlap(player.bodyBounds(), monster), true);
+  player.state.y = monster.y;
+  assert.equal(hitBoxesOverlap(player.bodyBounds(), monster), false);
+  player.reset();
+  assert.equal(player.takeDamage(10), true);
+  for (let step = 0; step < 23; step++) player.step(empty, 1 / 32);
+  assert.equal(player.takeDamage(10), false);
+  assert.equal(player.state.hp, 90);
+  player.step(empty, 1 / 32);
+  assert.equal(player.takeDamage(10), true);
+  assert.equal(player.state.hp, 80);
+  player.reset();
+  assert.equal(player.takeDamage(110), true);
+  assert.equal(player.state.hp, 0);
 });
 
 test('walking, running, braking, and turning use bounded acceleration', () => {
