@@ -62,9 +62,24 @@
         <span class="pause-eyebrow" id="pause-map-title">달맞이 마을</span>
         <h2>잠시 쉬어가기</h2>
         <p>다시 칼을 들 준비가 되었다면.</p>
+        <fieldset class="pause-volume">
+          <legend>소리</legend>
+          <div class="pause-volume-row">
+            <label for="music-volume">배경음</label>
+            <input id="music-volume" type="range" min="0" max="100" value="18">
+            <output id="music-volume-value" for="music-volume" aria-hidden="true">18%</output>
+          </div>
+          <div class="pause-volume-row">
+            <label for="effects-volume">효과음</label>
+            <input id="effects-volume" type="range" min="0" max="100" value="30">
+            <output id="effects-volume-value" for="effects-volume" aria-hidden="true">30%</output>
+          </div>
+        </fieldset>
         <button id="resume-button" class="resume-button">이어서 하기 <span>Esc</span></button>
-        <button id="pause-codex-button" class="reset-button">설정집 보기</button>
-        <button id="reset-button" class="reset-button">처음 자리로 돌아가기</button>
+        <div class="pause-actions">
+          <button id="pause-codex-button" class="reset-button">설정집 보기</button>
+          <button id="reset-button" class="reset-button">처음 자리로 돌아가기</button>
+        </div>
       </section>
       <div id="error" class="error" hidden role="alert"></div>
     </main>

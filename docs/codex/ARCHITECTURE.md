@@ -18,6 +18,7 @@
 | `src/game/groundDust.ts` | 달리기·점프·착지와 바닥 재질별 먼지 |
 | `src/game/gameSfx.ts` | 효과음 로딩·재질별 발소리·재생 음량과 속도 |
 | `src/game/villageMusic.ts` | 마을 MP3 스트리밍·첫 입력 재생·맵 전환 페이드와 재생 위치 유지 |
+| `src/ui/pauseVolume.ts`, `src/main.ts` | 일시정지 소리 슬라이더·브라우저 저장·배경음과 Phaser 효과음 음량 연결 |
 | `src/game/world.ts`, `maps.ts` | 충돌면·재질·시작점·맵 선택 |
 | `src/game/mapTravel.ts` | 연결된 경계의 근접·바깥 방향 이동 판정 |
 | `src/game/plainScenery.ts` | 단차 없는 테스트 맵 배경 |

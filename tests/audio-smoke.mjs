@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 
@@ -15,6 +16,15 @@ try {
   await page.addInitScript(() => {
     window.audioCalls = [];
     window.audioStarts = [];
+    const tracks = [];
+    window.Audio = new Proxy(window.Audio, {
+      construct(target, args) {
+        const track = Reflect.construct(target, args);
+        tracks.push(track);
+        return track;
+      },
+    });
+    window.musicTrack = () => tracks.find(track => track.src.includes('moonlit-village'));
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       start.apply(this, args);
@@ -29,8 +39,9 @@ try {
       const { GameSfx } = await import('/src/game/gameSfx.ts');
       const play = GameSfx.prototype.play;
       GameSfx.prototype.play = function (cue, volume, rate) {
+        window.effectsManager = this.scene.sound;
         const started = play.call(this, cue, volume, rate);
-        window.audioCalls.push({ cue, volume, rate, started });
+        window.audioCalls.push({ cue, volume, rate, started, channelVolume: this.scene.sound.volume });
         return started;
       };
     });
@@ -49,6 +60,7 @@ try {
   await leftTo(1708);
   const walking = (await calls()).filter(sound => sound.cue === 'earth');
   assert.ok(walking.length >= 2 && walking.every(sound => sound.rate === 0.98), 'keyboard unlocks walking audio');
+  assert.ok(walking.every(sound => Math.abs(sound.channelVolume - 0.3) < 0.001), 'fresh sessions use the quieter effects volume');
   await page.keyboard.down('Shift');
   await leftTo(1600);
   await page.keyboard.up('Shift');
@@ -119,8 +131,45 @@ try {
   const village = await calls();
   assert.ok(village.some(sound => sound.cue === 'stone' && sound.started));
   assert.ok(village.some(sound => sound.cue === 'wood' && sound.started));
+
+  await page.waitForFunction(() => window.musicTrack()?.volume === 0.18 && !window.musicTrack().paused);
+  await page.keyboard.press('Escape');
+  const musicVolume = page.getByRole('slider', { name: '배경음' });
+  const effectsVolume = page.getByRole('slider', { name: '효과음' });
+  assert.equal(await musicVolume.inputValue(), '18');
+  assert.equal(await effectsVolume.inputValue(), '30');
+  await fs.mkdir('test-results/audio', { recursive: true });
+  await page.locator('.game-shell').screenshot({ path: 'test-results/audio/pause-volume.png' });
+  await musicVolume.press('ArrowLeft');
+  assert.equal(await musicVolume.inputValue(), '17');
+  assert.equal(await page.evaluate(() => window.musicTrack().volume), 0.17);
+  await musicVolume.press('Home');
+  assert.equal(await page.evaluate(() => window.musicTrack().volume), 0);
+  assert.equal(await page.evaluate(() => window.musicTrack().paused), false, 'muting preserves the running track');
+  for (let step = 0; step < 17; step++) await musicVolume.press('ArrowRight');
+  const beforeVolume = (await calls()).length;
+  await effectsVolume.press('ArrowLeft');
+  assert.equal(await effectsVolume.inputValue(), '29');
+  assert.equal(await effectsVolume.getAttribute('aria-valuetext'), '29%');
+  await waitForCue('ui', beforeVolume);
+  await page.waitForFunction(() => Math.abs(window.effectsManager.volume - 0.29) < 0.001);
+  await effectsVolume.press('Escape');
+  await page.waitForFunction(() => !window.__seolwol.snapshot().paused);
+
+  await enter('plain');
+  await page.keyboard.press('Escape');
+  assert.equal(await musicVolume.inputValue(), '17', 'music preference survives a reload');
+  assert.equal(await effectsVolume.inputValue(), '29', 'effects preference survives a reload');
+  await page.setViewportSize({ width: 320, height: 640 });
+  const bounds = await page.locator('.game-shell').boundingBox();
+  for (const control of [musicVolume, effectsVolume, page.locator('#resume-button'), page.locator('#reset-button')]) {
+    const box = await control.boundingBox();
+    assert.ok(box && bounds && box.x >= bounds.x && box.x + box.width <= bounds.x + bounds.width &&
+      box.y >= bounds.y && box.y + box.height <= bounds.y + bounds.height, 'pause controls fit on a narrow screen');
+  }
+  await page.locator('.game-shell').screenshot({ path: 'test-results/audio/pause-volume-mobile.png' });
   assert.deepEqual(errors, []);
-  console.log(`Verified ${starts.length} decoded sound starts, combo and projectile cues, UI, and all three surfaces.`);
+  console.log(`Verified ${starts.length} sound starts, both live volume controls, reload persistence, and mobile fit.`);
 } finally {
   await browser?.close();
   await server.close();

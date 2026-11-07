@@ -53,7 +53,7 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 106);
   await page.keyboard.up('ArrowLeft');
   await page.waitForTimeout(450);
-  await page.waitForFunction(() => window.villageTracks().some(track => !track.paused && track.currentTime > 0 && track.volume > 0.21));
+  await page.waitForFunction(() => window.villageTracks().some(track => !track.paused && track.currentTime > 0 && track.volume === 0.18));
   assert.equal((await snapshot()).nearbyExit, 'plain');
   assert.equal(await page.locator('#map-exit-hint').textContent(), '← 테스트 맵으로 이동');
   const hintStyle = await page.locator('#map-exit-hint').evaluate(node => ({ opacity: Number(getComputedStyle(node).opacity), top: node.style.top }));
@@ -73,7 +73,7 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('map'), id);
   };
   await page.keyboard.down('ArrowLeft');
-  await page.waitForFunction(() => window.villageTracks().some(track => !track.paused && track.volume > 0 && track.volume < 0.20));
+  await page.waitForFunction(() => window.villageTracks().some(track => !track.paused && track.volume > 0 && track.volume < 0.17));
   await page.waitForFunction(() => window.__seolwol.snapshot().travelWalk === 'out' && window.__seolwol.snapshot().x < 0);
   await page.screenshot({ path: 'test-results/map-travel/walking-out.png' });
   await page.waitForFunction(() => document.getElementById('map-transition').dataset.phase === 'leaving');
@@ -142,7 +142,7 @@ try {
   await page.keyboard.up('ArrowRight');
   await page.waitForFunction(time => {
     const tracks = window.villageTracks();
-    return tracks.length === 1 && !tracks[0].paused && tracks[0].volume > 0.21 && tracks[0].currentTime > time;
+    return tracks.length === 1 && !tracks[0].paused && tracks[0].volume === 0.18 && tracks[0].currentTime > time;
   }, stoppedAt.time);
   assert.equal(await healthTest.isVisible(), false);
   assert.equal(await hp.getAttribute('aria-valuenow'), hpBeforeReturn, 'current HP carries over to the village');

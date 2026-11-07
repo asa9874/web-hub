@@ -1,12 +1,12 @@
 import trackUrl from '../../assets/audio/music/moonlit-village.mp3?url';
 
-const VOLUME = 0.22;
 const FADE_MS = 550;
 
 export class VillageMusic {
   private readonly track = new Audio();
   private inVillage = false;
   private activated = false;
+  private volume = 0;
   private fadeFrame = 0;
   private fadeTarget?: number;
 
@@ -30,6 +30,14 @@ export class VillageMusic {
     this.sync();
   }
 
+  setVolume(volume: number): void {
+    this.volume = volume;
+    if (!this.inVillage || this.track.paused || document.hidden) return;
+    cancelAnimationFrame(this.fadeFrame);
+    this.fadeTarget = volume;
+    this.track.volume = volume;
+  }
+
   private sync(): void {
     if (document.hidden || (!this.inVillage && this.track.volume === 0)) {
       cancelAnimationFrame(this.fadeFrame);
@@ -47,7 +55,7 @@ export class VillageMusic {
       // Another user gesture can retry if browser playback permission was denied.
       void this.track.play().catch(() => {});
     } else if (this.track.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
-      this.fadeTo(VOLUME);
+      this.fadeTo(this.volume);
     }
   }
 
@@ -61,7 +69,7 @@ export class VillageMusic {
       const progress = Math.max(0, Math.min(1, (now - began) / FADE_MS));
       this.track.volume = progress === 1 ? target : start + (target - start) * progress;
       if (progress < 1) this.fadeFrame = requestAnimationFrame(step);
-      else if (target === 0) this.track.pause();
+      else if (!this.inVillage) this.track.pause();
     };
     this.fadeFrame = requestAnimationFrame(step);
   }

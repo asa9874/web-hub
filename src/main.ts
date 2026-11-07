@@ -6,6 +6,7 @@ import { CharacterCodex } from './ui/characterCodex.ts';
 import { DialogueUI } from './ui/dialogueUI.ts';
 import { MapTransition } from './ui/mapTransition.ts';
 import { PlayerHealthHUD } from './ui/playerHealthHUD.ts';
+import { bindPauseVolume } from './ui/pauseVolume.ts';
 import { VillageMusic } from './game/villageMusic.ts';
 import { MAPS, selectedMap } from './game/maps.ts';
 import type { GameMap, MapExit } from './game/maps.ts';
@@ -77,6 +78,21 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [scene],
   input: { keyboard: false },
+});
+bindPauseVolume(element<HTMLInputElement>('music-volume'), element<HTMLOutputElement>('music-volume-value'),
+  volume => music.setVolume(volume));
+const effectsVolume = element<HTMLInputElement>('effects-volume');
+bindPauseVolume(effectsVolume, element<HTMLOutputElement>('effects-volume-value'), volume => {
+  const sound = game.sound;
+  if (sound instanceof Phaser.Sound.WebAudioSoundManager) {
+    // Apply to the current audio clock, including after earlier sounds have played.
+    sound.masterVolumeNode.gain.setValueAtTime(volume, sound.context.currentTime);
+  } else sound.setVolume(volume);
+});
+let previewTimer = 0;
+effectsVolume.addEventListener('input', () => {
+  window.clearTimeout(previewTimer);
+  previewTimer = window.setTimeout(() => { if (scene.paused) scene.playUiSound(); }, 120);
 });
 
 async function travelTo(exit: MapExit): Promise<void> {
