@@ -6,6 +6,7 @@ const TITLE_HEIGHT = 100;
 const PALETTES = {
   jade: { side: 0x426f68, top: 0x91c9ad, light: 0xd7ffe4, ink: 0x345c53 },
   rose: { side: 0x864d63, top: 0xda8fa3, light: 0xffcfda, ink: 0x773e56 },
+  amber: { side: 0x846044, top: 0xe4b976, light: 0xffe6bc, ink: 0x73543f },
 } as const;
 
 interface Stand {
@@ -13,11 +14,12 @@ interface Stand {
   label: string;
   color: keyof typeof PALETTES;
   symbol?: '+' | '−';
+  available?: () => boolean;
   press: () => void;
 }
 
-interface Zone {
-  title: string;
+export interface TestZone {
+  title?: string;
   x: number;
   groundY: number;
   stands: readonly Stand[];
@@ -59,11 +61,12 @@ function drawStand(scene: Phaser.Scene, x: number, groundY: number, stand: Stand
 
 export class TestZoneStands {
   private readonly layer = document.createElement('div');
-  private readonly groups: { group: HTMLElement; title: Marker; stands: Marker[] }[];
+  private readonly groups: { group: HTMLElement; title?: Marker; stands: Marker[] }[];
+  private readonly refreshers: (() => void)[] = [];
   private scrollX = NaN;
   private scrollY = NaN;
 
-  constructor(scene: Phaser.Scene, host: HTMLElement, zones: readonly Zone[], canPress: () => boolean) {
+  constructor(scene: Phaser.Scene, host: HTMLElement, zones: readonly TestZone[], canPress: () => boolean) {
     this.layer.className = 'test-zone-layer';
     this.layer.style.setProperty('--stand-height', String(STAND_HEIGHT));
     this.layer.style.setProperty('--stand-label-height', String(LABEL_HEIGHT));
@@ -71,13 +74,17 @@ export class TestZoneStands {
     this.groups = zones.map(zone => {
       const group = document.createElement('div');
       group.className = 'test-zone';
-      group.setAttribute('role', 'group');
-      group.setAttribute('aria-label', zone.title);
-      const title = document.createElement('span');
-      title.className = 'test-zone-title';
-      title.textContent = zone.title;
-      title.setAttribute('aria-hidden', 'true');
-      group.append(title);
+      let title: Marker | undefined;
+      if (zone.title) {
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', zone.title);
+        const node = document.createElement('span');
+        node.className = 'test-zone-title';
+        node.textContent = zone.title;
+        node.setAttribute('aria-hidden', 'true');
+        group.append(node);
+        title = { node, x: zone.x, y: zone.groundY - TITLE_HEIGHT };
+      }
       const stands = zone.stands.map(stand => {
         const x = zone.x + stand.offsetX;
         const cap = drawStand(scene, x, zone.groundY, stand);
@@ -92,9 +99,18 @@ export class TestZoneStands {
         button.type = 'button';
         button.className = 'test-stand-button';
         button.setAttribute('aria-label', stand.label);
+        const refresh = () => {
+          const disabled = stand.available?.() === false;
+          if (button.disabled === disabled) return;
+          button.disabled = disabled;
+          node.classList.toggle('disabled', disabled);
+          cap.setAlpha(disabled ? 0.4 : 1);
+        };
+        if (stand.available) this.refreshers.push(refresh);
         button.addEventListener('click', () => {
-          if (!canPress()) return;
+          if (!canPress() || stand.available?.() === false) return;
           stand.press();
+          refresh();
           if (reducedMotion.matches) return;
           scene.tweens.killTweensOf(cap);
           const raisedY = zone.groundY - STAND_HEIGHT;
@@ -106,7 +122,7 @@ export class TestZoneStands {
         return { node, x, y: zone.groundY };
       });
       this.layer.append(group);
-      return { group, title: { node: title, x: zone.x, y: zone.groundY - TITLE_HEIGHT }, stands };
+      return { group, title, stands };
     });
     host.append(this.layer);
     scene.events.once('shutdown', () => this.layer.remove());
@@ -118,6 +134,7 @@ export class TestZoneStands {
   }
 
   sync(camera: Phaser.Cameras.Scene2D.Camera): void {
+    for (const refresh of this.refreshers) refresh();
     const scrollX = Math.round(camera.scrollX);
     const scrollY = Math.round(camera.scrollY);
     if (scrollX === this.scrollX && scrollY === this.scrollY) return;
@@ -131,9 +148,9 @@ export class TestZoneStands {
       node.style.top = `${top / camera.height * 100}%`;
     };
     for (const { group, title, stands } of this.groups) {
-      place(title);
+      if (title) place(title);
       for (const stand of stands) place(stand, LABEL_HEIGHT);
-      group.hidden = title.node.hidden && stands.every(stand => stand.node.hidden);
+      group.hidden = (!title || title.node.hidden) && stands.every(stand => stand.node.hidden);
     }
   }
 }

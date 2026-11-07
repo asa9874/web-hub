@@ -15,6 +15,7 @@ import type { GameMap, MapExit } from './maps.ts';
 import { BoundaryWalk, crossedExit, nearbyExit, WALK_OFFSCREEN_DISTANCE } from './mapTravel.ts';
 import { buildPlain } from './plainScenery.ts';
 import { TestZoneStands } from './testZones.ts';
+import type { TestZone } from './testZones.ts';
 import { MONSTERS } from './monsters.ts';
 import type { MonsterDefinition } from './monsters.ts';
 import { VILLAGE_TEXTURES } from './villageAssets.ts';
@@ -165,13 +166,25 @@ export class TrainingScene extends Phaser.Scene {
         this.player.changeHealth(amount);
         this.hud.updateHealth(this.player.state.hp);
       };
-      this.testZones = new TestZoneStands(this, this.hud.testZones, [{
+      const zones: TestZone[] = [{
         title: '체력 테스트', x: 1560, groundY: this.map.spawn.y,
         stands: [
           { offsetX: -58, label: '체력 +10', color: 'jade', symbol: '+', press: adjustHealth(10) },
           { offsetX: 58, label: '체력 −10', color: 'rose', symbol: '−', press: adjustHealth(-10) },
         ],
-      }], () => this.ready && !this.paused && !this.traveling);
+      }];
+      const dummy = this.targets.find(target => target.monster === MONSTERS.woodenDummy);
+      if (dummy) {
+        zones.push({
+          x: dummy.x + 31, groundY: dummy.sprite.y,
+          stands: [{
+            offsetX: 0, label: '허수아비 부활', color: 'amber', symbol: '+',
+            available: () => dummy.health === 0,
+            press: () => this.resetTarget(dummy, this.player.state.attack?.id),
+          }],
+        });
+      }
+      this.testZones = new TestZoneStands(this, this.hud.testZones, zones, () => this.ready && !this.paused && !this.traveling);
       this.testZones.sync(this.cameras.main);
     }
     this.renderPlayer(0);
@@ -246,10 +259,7 @@ export class TrainingScene extends Phaser.Scene {
     this.impactSlashes = [];
     this.swingArc = null;
     this.impactSlashCount = 0;
-    for (const target of this.targets) {
-      target.health = target.monster?.maxHealth ?? DUMMY_HEALTH;
-      target.reaction = 0; target.broken = 0; target.lastAttack = -1;
-    }
+    for (const target of this.targets) this.resetTarget(target);
     this.setPaused(false);
   }
 
@@ -420,6 +430,13 @@ export class TrainingScene extends Phaser.Scene {
       sprite: this.add.image(x, y, monster?.texture ?? 'training-dummy').setOrigin(0.5, 1).setDepth(5),
       health: monster?.maxHealth ?? DUMMY_HEALTH, reaction: 0, broken: 0, lastAttack: -1, direction: 1,
     };
+  }
+
+  private resetTarget(target: Target, lastAttack = -1): void {
+    target.health = target.monster?.maxHealth ?? DUMMY_HEALTH;
+    target.reaction = 0;
+    target.broken = 0;
+    target.lastAttack = lastAttack;
   }
 
   private damageTarget(target: Target, facing: number, damage: number): void {

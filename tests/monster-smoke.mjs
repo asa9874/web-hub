@@ -19,6 +19,7 @@ try {
   const snapshot = () => page.evaluate(() => window.__seolwol.snapshot());
   const waitForMonsterHp = health => page.waitForFunction(expected => window.__seolwol.snapshot().monsters[0].health === expected, health);
   const hp = page.getByRole('progressbar', { name: '플레이어 체력' });
+  const revive = page.getByRole('button', { name: '허수아비 부활' });
   const reset = async () => {
     await page.keyboard.press('r');
     await page.waitForFunction(() => {
@@ -30,6 +31,7 @@ try {
   const start = await snapshot();
   assert.equal(start.monsters.length, 1);
   assert.equal(start.monsters[0].maxHealth, 60);
+  assert.equal(await revive.isDisabled(), true);
   await waitForMonsterHp(60);
   await page.screenshot({ path: 'test-results/monster/full-health.png' });
 
@@ -38,6 +40,7 @@ try {
   await page.keyboard.up('ArrowLeft');
   await page.keyboard.press('x');
   await waitForMonsterHp(52);
+  assert.equal(await revive.isDisabled(), true, 'a wounded monster cannot be refilled by the revive stand');
   assert.equal((await snapshot()).playerHp, 100, 'a ranged hit does not require touching the monster');
   await reset();
 
@@ -64,12 +67,40 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().attackId === null);
   await page.keyboard.press('x');
   await waitForMonsterHp(0);
+  assert.equal(await revive.isEnabled(), true);
   await page.keyboard.down('ArrowLeft');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1354);
   await page.keyboard.up('ArrowLeft');
   await page.waitForTimeout(300);
   assert.equal(await hp.getAttribute('aria-valuenow'), '100', 'defeated monsters stop causing contact damage');
   assert.equal((await snapshot()).monsters[0].health, 0);
+  await page.keyboard.down('ArrowRight');
+  await page.waitForFunction(() => window.__seolwol.snapshot().x > 1415);
+  await page.keyboard.up('ArrowRight');
+  await page.waitForFunction(() => window.__seolwol.snapshot().vx === 0);
+  await page.getByRole('button', { name: '체력 −10' }).click();
+  const beforeRevive = await snapshot();
+  await page.screenshot({ path: 'test-results/monster/revive-ready.png' });
+  await page.setViewportSize({ width: 320, height: 640 });
+  const standLabel = button => button.evaluate(node => {
+    const { left, right } = node.previousElementSibling.getBoundingClientRect();
+    return { left, right };
+  });
+  const reviveLabel = await standLabel(revive);
+  const healLabel = await standLabel(page.getByRole('button', { name: '체력 +10' }));
+  await page.locator('.game-shell').screenshot({ path: 'test-results/monster/revive-mobile.png' });
+  assert.ok(reviveLabel.left >= 0 && reviveLabel.right <= healLabel.left,
+    `stand labels fit at 320px (${JSON.stringify({ reviveLabel, healLabel })})`);
+  await revive.click();
+  await waitForMonsterHp(60);
+  const afterRevive = await snapshot();
+  assert.equal(afterRevive.monsters.length, 1);
+  assert.equal(afterRevive.monsters[0].x, beforeRevive.monsters[0].x);
+  assert.equal(afterRevive.monsters[0].y, beforeRevive.monsters[0].y);
+  assert.equal(afterRevive.x, beforeRevive.x);
+  assert.equal(afterRevive.playerHp, 90);
+  assert.equal(await revive.isDisabled(), true);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await reset();
 
   await page.keyboard.down('Shift');
@@ -99,7 +130,7 @@ try {
   await reset();
   assert.equal(await hp.getAttribute('aria-valuenow'), '100');
   assert.deepEqual(errors, []);
-  console.log('Verified shuriken 8, combo 12/16/24, death, contact damage 10, cooldown, pause and reset.');
+  console.log('Verified attack damage, contact cooldown, reset and in-place monster revival at 320px.');
 } finally {
   await browser?.close();
   await server.close();

@@ -143,6 +143,8 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
   font-size: clamp(11px, 1.5cqw, 16px);
 }
 .test-stand[data-color='rose'] .test-stand-label { color: #f1c9d4; }
+.test-stand[data-color='amber'] .test-stand-label { color: #ffe1ab; }
+.test-stand.disabled .test-stand-label { opacity: 0.58; }
 .test-stand-button {
   left: 0;
   top: calc(-0.5 * var(--stand-height) * var(--world-pixel));
@@ -155,6 +157,7 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
   transform: translate(-50%, -50%);
   pointer-events: auto;
 }
+.test-stand-button:disabled { cursor: default; }
 .moon-mark { display: inline-block; width: 26px; height: 26px; border-radius: 50%; box-shadow: -8px 3px 0 0 #d6c4cd; transform: rotate(-25deg); margin-left: 7px; position: relative; }
 .moon-mark::after { content: ''; position: absolute; background: var(--accent); width: 6px; height: 6px; border-radius: 50%; left: 7px; top: 16px; }
 .hud-tools { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
