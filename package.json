@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --experimental-strip-types --test tests/controller.test.ts tests/npcRoam.test.ts tests/mapTravel.test.ts tests/sakuraMotion.test.ts",
+    "test": "node --experimental-strip-types --test tests/controller.test.ts tests/npcRoam.test.ts tests/mapTravel.test.ts tests/sakuraMotion.test.ts tests/monsterAttack.test.ts",
     "test:travel": "node tests/map-travel-smoke.mjs",
     "test:monster": "node tests/monster-smoke.mjs",
     "test:sakura": "node tests/sakura-smoke.mjs",

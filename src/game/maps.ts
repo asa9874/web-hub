@@ -43,9 +43,12 @@ export const VILLAGE_MAP: GameMap = {
 
 export const PLAIN_MAP: GameMap = {
   id: 'plain', name: '테스트 맵', width: 1920, spawn: { x: 1780, y: 304 }, targets: [],
-  monsters: [{ kind: 'woodenDummy', x: 1350, y: 304 }],
+  monsters: [
+    { kind: 'woodenDummy', x: 1350, y: 304 },
+    { kind: 'chopDummy', x: 1110, y: 304 },
+  ],
   surfaces: [{ x: 0, y: 304, width: 1920, depth: 200, kind: 'ground', material: 'earth' }],
-  zones: [{ from: 0, name: '테스트 맵' }],
+  zones: [{ from: 0, name: '전투 테스트' }, { from: 1240, name: '테스트 맵' }],
   exits: [{ side: 'right', destination: 'village', arrival: { x: 72, y: 304, facing: 1 } }],
 };
 

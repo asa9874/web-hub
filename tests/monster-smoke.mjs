@@ -43,7 +43,7 @@ try {
   };
 
   const start = await snapshot();
-  assert.equal(start.monsters.length, 1);
+  assert.equal(start.monsters.length, 2);
   assert.equal(start.monsters[0].maxHealth, 60);
   assert.equal(await revive.isDisabled(), true);
   await waitForMonsterHp(60);
@@ -126,7 +126,7 @@ try {
   await revive.click();
   await waitForMonsterHp(60);
   const afterRevive = await snapshot();
-  assert.equal(afterRevive.monsters.length, 1);
+  assert.equal(afterRevive.monsters.length, 2);
   assert.equal(afterRevive.monsters[0].x, beforeRevive.monsters[0].x);
   assert.equal(afterRevive.monsters[0].y, beforeRevive.monsters[0].y);
   assert.equal(afterRevive.x, beforeRevive.x);
@@ -208,6 +208,43 @@ try {
   await waitForMonsterHp(0);
   await expectDamage(4, 'shuriken');
 
+  const chop = () => page.evaluate(() => window.__seolwol.snapshot().monsters.find(monster => monster.kind === 'chopDummy'));
+  const waitForChop = phase => page.waitForFunction(expected =>
+    window.__seolwol.snapshot().monsters.some(monster => monster.kind === 'chopDummy' && monster.phase === expected), phase);
+  const approachChop = async () => {
+    await reset();
+    await page.keyboard.down('Shift');
+    await page.keyboard.down('ArrowLeft');
+    await waitForChop('windup');
+    assert.equal((await chop()).facing, 1);
+    assert.equal((await snapshot()).playerHp, 90, 'the contact tester is the only damage before the chop');
+  };
+  await approachChop();
+  assert.equal((await chop()).frame, 1);
+  await page.keyboard.up('Shift');
+  await page.waitForFunction(() => window.__seolwol.snapshot().x < 1155);
+  await page.keyboard.up('ArrowLeft');
+  await page.screenshot({ path: 'test-results/monster/chop-windup.png' });
+  await page.waitForFunction(() => window.__seolwol.snapshot().playerHp === 75);
+  await waitForChop('recovery');
+  assert.equal((await chop()).frame, 3);
+  await page.screenshot({ path: 'test-results/monster/chop-recovery.png' });
+  assert.equal((await snapshot()).playerHp, 75, 'one chop only deals 15 damage');
+  await page.keyboard.press('z');
+  await page.waitForFunction(() =>
+    window.__seolwol.snapshot().monsters.some(monster => monster.kind === 'chopDummy' && monster.health === 48 && monster.phase === 'recovery'));
+
+  await approachChop();
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.down('ArrowRight');
+  await waitForChop('strike');
+  assert.equal((await chop()).frame, 2);
+  await page.screenshot({ path: 'test-results/monster/chop-evade.png' });
+  await waitForChop('recovery');
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('Shift');
+  assert.equal((await snapshot()).playerHp, 90, 'running out of the warned area avoids the chop');
+
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await page.waitForFunction(() => window.__seolwol?.snapshot().ready);
@@ -230,7 +267,7 @@ try {
   assert.equal(reducedHurt.hurt.flash, 0);
   assert.equal(reducedHurt.hurt.offsetX, 0);
   assert.deepEqual(errors, []);
-  console.log('Verified damage numbers, monster controls, ground/air hurt, continuous movement and reduced motion.');
+  console.log('Verified monster controls, player hurt, chop phases, damage, and dodging outside its reach.');
 } finally {
   await browser?.close();
   await server.close();

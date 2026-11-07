@@ -19,7 +19,12 @@ import { buildPlain } from './plainScenery.ts';
 import { TestZoneStands } from './testZones.ts';
 import type { TestZone } from './testZones.ts';
 import { MONSTERS } from './monsters.ts';
-import type { MonsterDefinition } from './monsters.ts';
+import type { MonsterDefinition, MonsterKind } from './monsters.ts';
+import { monsterAttackPhase, stepMonsterAttack } from './monsterAttack.ts';
+import type { MonsterAttack } from './monsterAttack.ts';
+import { renderMonsterAttack } from './monsterAttackVisual.ts';
+import chopDummyUrl from '../../assets/enemies/seolwol-chop-dummy-v1/chop-right-sheet.png?url';
+import chopDummyArt from '../../assets/enemies/seolwol-chop-dummy-v1/chop-right.json';
 import { VILLAGE_TEXTURES } from './villageAssets.ts';
 import { MOMO_ANIMATIONS } from './npcAssets.ts';
 import { buildVillage } from './villageScenery.ts';
@@ -50,6 +55,8 @@ interface Particle {
 interface Target {
   x: number; sprite: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; health: number;
   bounds: HitBounds; monster?: MonsterDefinition;
+  kind?: MonsterKind;
+  attack: MonsterAttack | null;
   reaction: number; broken: number; lastAttack: number; direction: number;
 }
 
@@ -90,6 +97,7 @@ export class TrainingScene extends Phaser.Scene {
   private groundEffects!: Phaser.GameObjects.Graphics;
   private readonly groundDust = new GroundDust();
   private vitals!: Phaser.GameObjects.Graphics;
+  private monsterEffects!: Phaser.GameObjects.Graphics;
   private damageNumbers!: DamageNumbers;
   private lanternLights: Phaser.GameObjects.Image[] = [];
   private villageView?: VillageView;
@@ -131,6 +139,10 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   preload(): void {
+    const chopKey = MONSTERS.chopDummy.texture;
+    if (this.map.monsters?.some(spawn => spawn.kind === 'chopDummy') && !this.textures.exists(chopKey)) {
+      this.load.spritesheet(chopKey, chopDummyUrl, { frameWidth: chopDummyArt.frameWidth, frameHeight: chopDummyArt.frameHeight });
+    }
     if (this.map.id === 'village') {
       for (const texture of VILLAGE_TEXTURES) if (!this.textures.exists(texture.key)) this.load.image(texture.key, texture.url);
       for (const asset of Object.values(MOMO_ANIMATIONS)) if (!this.textures.exists(asset.key)) this.load.spritesheet(asset.key, asset.url, {
@@ -162,10 +174,11 @@ export class TrainingScene extends Phaser.Scene {
     this.swingEffects = this.add.graphics().setDepth(12);
     this.groundEffects = this.add.graphics().setDepth(8);
     this.vitals = this.add.graphics().setDepth(15);
+    this.monsterEffects = this.add.graphics().setDepth(16);
     this.damageNumbers = new DamageNumbers(this, this.reducedMotion);
     this.targets = [
       ...this.map.targets.map(x => this.addTarget(x, 304)),
-      ...(this.map.monsters ?? []).map(({ x, y, kind }) => this.addTarget(x, y, MONSTERS[kind])),
+      ...(this.map.monsters ?? []).map(({ x, y, kind }) => this.addTarget(x, y, kind)),
     ];
     this.createExits();
     this.cameras.main.setScroll(this.cameraX, 0);
@@ -311,8 +324,11 @@ export class TrainingScene extends Phaser.Scene {
       hurt: this.sampleHurt(),
       renderTexture: this.actor?.texture.key,
       targets: this.targets.filter(target => !target.monster).map(target => ({ x: target.x, health: target.health })),
-      monsters: this.targets.flatMap(target => target.monster
-        ? [{ x: target.x, y: target.sprite.y, health: target.health, maxHealth: target.monster.maxHealth }] : []),
+      monsters: this.targets.flatMap(({ x, sprite, health, monster, kind, attack }) => monster ? [{
+        kind, x, y: sprite.y, health, maxHealth: monster.maxHealth,
+        frame: Number(sprite.frame.name), facing: sprite.flipX ? -1 : 1,
+        phase: 'attack' in monster ? monsterAttackPhase(attack, monster.attack) : 'idle',
+      }] : []),
     };
   }
 
@@ -439,13 +455,16 @@ export class TrainingScene extends Phaser.Scene {
     }
   }
 
-  private addTarget(x: number, y: number, monster?: MonsterDefinition): Target {
+  private addTarget(x: number, y: number, kind?: MonsterKind): Target {
+    const monster = kind ? MONSTERS[kind] : undefined;
     const width = monster?.width ?? 26;
     const height = monster?.height ?? 60;
+    const origin = kind === 'chopDummy' ? chopDummyArt.origin : { x: 0.5, y: 1 };
+    const sprite = this.add.image(x, y, monster?.texture ?? 'training-dummy', kind === 'chopDummy' ? 0 : undefined);
     return {
-      x, monster, bounds: { x: x - width / 2, y: y - height, width, height },
+      x, kind, monster, attack: null, bounds: { x: x - width / 2, y: y - height, width, height },
       shadow: this.add.ellipse(x, y, 27, 6, 0x121b2c, 0.4).setDepth(2),
-      sprite: this.add.image(x, y, monster?.texture ?? 'training-dummy').setOrigin(0.5, 1).setDepth(5),
+      sprite: sprite.setOrigin(origin.x, origin.y).setDepth(5),
       health: monster?.maxHealth ?? DUMMY_HEALTH, reaction: 0, broken: 0, lastAttack: -1, direction: 1,
     };
   }
@@ -455,6 +474,8 @@ export class TrainingScene extends Phaser.Scene {
     target.reaction = 0;
     target.broken = 0;
     target.lastAttack = lastAttack;
+    target.attack = null;
+    target.sprite.setFlipX(false);
   }
 
   private damageTarget(target: Target, facing: number, damage: number): number {
@@ -462,26 +483,37 @@ export class TrainingScene extends Phaser.Scene {
     target.health -= applied;
     target.reaction = 0.24;
     target.direction = facing;
-    if (!target.monster && target.health === 0) target.broken = 0.8;
+    if (target.health === 0) {
+      target.attack = null;
+      if (!target.monster) target.broken = 0.8;
+    }
     this.hitCount++;
     this.hitNotice = 1.4;
     return applied;
   }
 
-  private checkMonsterContact(): void {
+  private receiveMonsterDamage(damage: number, direction: 1 | -1): void {
+    if (!this.player.takeDamage(damage)) return;
+    this.playerHurt = { at: this.elapsed, direction };
+    this.hud.updateHealth(this.player.state.hp);
+    if (!this.reducedMotion) this.shake = Math.max(this.shake, 0.8);
+  }
+
+  private updateMonsterCombat(): void {
     if (!this.map.monsters?.length) return;
     const body = this.player.bodyBounds();
     for (const target of this.targets) {
-      if (!target.monster || target.health === 0 || !hitBoxesOverlap(body, target.bounds)) continue;
-      if (this.player.takeDamage(target.monster.contactDamage)) {
+      const monster = target.monster;
+      if (!monster || target.health === 0) continue;
+      if ('attack' in monster) {
+        const result = stepMonsterAttack(target.attack, monster.attack, FIXED_STEP, target.x, target.sprite.y, body);
+        target.attack = result.state;
+        if (result.hit && result.state) this.receiveMonsterDamage(monster.attack.damage, result.state.facing);
+      } else if (hitBoxesOverlap(body, target.bounds)) {
         const state = this.player.state;
         const onLeft = state.x < target.x || (state.x === target.x && state.facing === 1);
-        const direction = onLeft ? -1 : 1;
-        this.playerHurt = { at: this.elapsed, direction };
-        this.hud.updateHealth(this.player.state.hp);
-        if (!this.reducedMotion) this.shake = Math.max(this.shake, 0.8);
+        this.receiveMonsterDamage(monster.contactDamage, onLeft ? -1 : 1);
       }
-      return;
     }
   }
 
@@ -672,6 +704,7 @@ export class TrainingScene extends Phaser.Scene {
       }
     }
     this.vitals.clear();
+    this.monsterEffects.clear();
     for (const target of this.targets) {
       target.reaction = Math.max(0, target.reaction - dt);
       target.broken = Math.max(0, target.broken - dt);
@@ -680,6 +713,9 @@ export class TrainingScene extends Phaser.Scene {
         target.sprite.setVisible(alive);
         target.shadow.setVisible(alive);
         if (!alive) continue;
+        if ('attack' in target.monster) {
+          renderMonsterAttack(target.sprite, this.monsterEffects, target.attack, target.monster.attack, this.reducedMotion);
+        }
         const left = target.x - 19;
         const top = target.sprite.y + 6;
         this.vitals.fillStyle(0x211b2b); this.vitals.fillRect(left, top, 38, 5);
@@ -745,7 +781,7 @@ export class TrainingScene extends Phaser.Scene {
         } else this.stepDistance = 0;
         this.checkAttack();
         this.updateShurikens();
-        this.checkMonsterContact();
+        this.updateMonsterCombat();
         this.accumulator = Math.max(0, this.accumulator - FIXED_STEP);
         if (this.hitStop > 0) break;
       }

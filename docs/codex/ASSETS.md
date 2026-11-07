@@ -83,6 +83,10 @@
 
 세부 프롬프트는 각 에셋 폴더의 `generation-notes.md`, `*-notes.md`, 투척의 `generation-prompt.md`에 있다. 생성 당시의 사용자 홈 경로는 제작 이력이며 새 PC의 입력 경로가 아니다.
 
+## 공격형 목인
+
+- [내려치기 시트](../../assets/enemies/seolwol-chop-dummy-v1/chop-right-sheet.png)는 96×96 전신 도트 4장이다. 접촉형과 구분되는 부적과 관절 팔을 쓰고, 앵커 (48,92)에 고정한다. [제작 기록과 프롬프트](../../assets/enemies/seolwol-chop-dummy-v1/generation-notes.md)
+
 ## 플레이어 HUD
 
 - 달의 인장 [초승달 장식](../../assets/ui/moon-jade-crest.webp)은 177×248 투명 WebP다. 옥빛 구름 문양, 자개 테두리, 벚꽃과 분홍 매듭을 담았다. [제작 기록과 프롬프트](../../assets/ui/moon-jade-crest-notes.md)
