@@ -91,6 +91,10 @@
 
 - Kenney의 RPG Audio·Impact Sounds·Interface Sounds에서 고른 14개 OGG를 사용한다. 파일별 이름과 배포 출처는 [효과음 출처](../../assets/audio/kenney/credits.md)에 기록했다.
 
+## 배경음악
+
+- 달맞이 마을에는 사용자가 제공한 Suno 곡 **夜晚的村庄**을 쓴다. [게임의 MP3](../../assets/audio/music/moonlit-village.mp3)는 이름만 바꾼 원본이다.
+
 ## 플레이어 HUD
 
 - 달의 인장 [초승달 장식](../../assets/ui/moon-jade-crest.webp)은 177×248 투명 WebP다. 옥빛 구름 문양, 자개 테두리, 벚꽃과 분홍 매듭을 담았다. [제작 기록과 프롬프트](../../assets/ui/moon-jade-crest-notes.md)

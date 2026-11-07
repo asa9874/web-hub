@@ -6,6 +6,7 @@ import { CharacterCodex } from './ui/characterCodex.ts';
 import { DialogueUI } from './ui/dialogueUI.ts';
 import { MapTransition } from './ui/mapTransition.ts';
 import { PlayerHealthHUD } from './ui/playerHealthHUD.ts';
+import { VillageMusic } from './game/villageMusic.ts';
 import { MAPS, selectedMap } from './game/maps.ts';
 import type { GameMap, MapExit } from './game/maps.ts';
 
@@ -20,6 +21,7 @@ let codex: CharacterCodex;
 let dialogue: DialogueUI | undefined;
 let pausedBeforeCodex = false;
 const transition = new MapTransition(document.querySelector<HTMLElement>('.game-shell')!);
+const music = new VillageMusic();
 function togglePause(): void { dialogue?.close(); scene?.setPaused(!scene.paused); }
 const controls = new GameInput({
   pause: togglePause,
@@ -43,6 +45,7 @@ function createScene(map: GameMap, arrival?: MapExit['arrival']): TrainingScene 
   return new TrainingScene(controls, hud, map, { arrival, onExit: exit => { void travelTo(exit); } });
 }
 function syncMapUI(): void {
+  music.setInVillage(scene.map.id === 'village');
   element('map-title').textContent = scene.map.name;
   element('pause-map-title').textContent = scene.map.name;
   element<HTMLSelectElement>('map-select').value = scene.map.id;
@@ -78,6 +81,7 @@ const game = new Phaser.Game({
 
 async function travelTo(exit: MapExit): Promise<void> {
   if (transition.active) return;
+  music.setInVillage(false);
   dialogue?.close();
   controls.clear();
   const hudElement = document.querySelector<HTMLElement>('.hud')!;
@@ -108,6 +112,7 @@ async function travelTo(exit: MapExit): Promise<void> {
     element('error').hidden = false;
     element('error').textContent = `맵을 이동하지 못했어요. 새로고침해 주세요. ${String(error)}`;
   } finally {
+    music.setInVillage(scene.map.id === 'village');
     scene.traveling = false;
     controls.clear();
     hudElement.inert = false;

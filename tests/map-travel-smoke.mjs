@@ -13,6 +13,17 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 },
     recordVideo: { dir: 'test-results/map-travel', size: { width: 1280, height: 720 } } });
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    const tracks = [];
+    window.Audio = new Proxy(window.Audio, {
+      construct(target, args) {
+        const track = Reflect.construct(target, args);
+        tracks.push(track);
+        return track;
+      },
+    });
+    window.villageTracks = () => tracks.filter(track => track.src.includes('moonlit-village'));
+  });
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error' || /already exists/i.test(message.text())) errors.push(message.text()); });
   page.on('response', response => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
@@ -36,10 +47,13 @@ try {
   });
   await page.waitForTimeout(500);
   assert.equal((await snapshot()).nearbyExit, null);
+  assert.deepEqual(await page.evaluate(() => window.villageTracks().map(track => [track.paused, track.currentTime])),
+    [[true, 0]], 'the village theme waits for a browser gesture');
   await page.keyboard.down('ArrowLeft');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 106);
   await page.keyboard.up('ArrowLeft');
   await page.waitForTimeout(450);
+  await page.waitForFunction(() => window.villageTracks().some(track => !track.paused && track.currentTime > 0 && track.volume > 0.21));
   assert.equal((await snapshot()).nearbyExit, 'plain');
   assert.equal(await page.locator('#map-exit-hint').textContent(), '← 테스트 맵으로 이동');
   const hintStyle = await page.locator('#map-exit-hint').evaluate(node => ({ opacity: Number(getComputedStyle(node).opacity), top: node.style.top }));
@@ -59,6 +73,7 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('map'), id);
   };
   await page.keyboard.down('ArrowLeft');
+  await page.waitForFunction(() => window.villageTracks().some(track => !track.paused && track.volume > 0 && track.volume < 0.20));
   await page.waitForFunction(() => window.__seolwol.snapshot().travelWalk === 'out' && window.__seolwol.snapshot().x < 0);
   await page.screenshot({ path: 'test-results/map-travel/walking-out.png' });
   await page.waitForFunction(() => document.getElementById('map-transition').dataset.phase === 'leaving');
@@ -76,6 +91,11 @@ try {
   await page.screenshot({ path: 'test-results/map-travel/walking-in.png' });
   await arrived('plain');
   await page.keyboard.up('ArrowLeft');
+  const stoppedAt = await page.evaluate(() => {
+    const [track] = window.villageTracks();
+    return { paused: track.paused, volume: track.volume, time: track.currentTime };
+  });
+  assert.ok(stoppedAt.paused && stoppedAt.volume === 0 && stoppedAt.time > 0);
   const firstArrival = await snapshot();
   assert.equal(firstArrival.x, 1848);
   assert.equal(firstArrival.facing, -1);
@@ -120,6 +140,10 @@ try {
   await page.keyboard.down('ArrowRight');
   await arrived('village');
   await page.keyboard.up('ArrowRight');
+  await page.waitForFunction(time => {
+    const tracks = window.villageTracks();
+    return tracks.length === 1 && !tracks[0].paused && tracks[0].volume > 0.21 && tracks[0].currentTime > time;
+  }, stoppedAt.time);
   assert.equal(await healthTest.isVisible(), false);
   assert.equal(await hp.getAttribute('aria-valuenow'), hpBeforeReturn, 'current HP carries over to the village');
   const returned = await snapshot();
@@ -141,6 +165,11 @@ try {
     assert.equal(new Set(samples.map(s => s.cameraX)).size, 1, 'camera stays at the boundary');
   }
   await page.waitForTimeout(850);
+  await page.evaluate(() => {
+    const [track] = window.villageTracks();
+    track.currentTime = track.duration - 0.25;
+  });
+  await page.waitForFunction(() => window.villageTracks().some(track => track.loop && !track.paused && track.currentTime < 2));
   await page.screenshot({ path: 'test-results/map-travel/village-return.png' });
   // Check scene/texture cleanup by repeating the trip, with pause and codex between trips.
   await page.keyboard.press('Escape');
@@ -199,7 +228,7 @@ try {
   assert.equal(await reduced.locator('#error').isVisible(), false);
   assert.deepEqual(errors, []);
   const result = { roundTrips: 3, walkingOutAndIn: true, elevatedTranslucentHint: true, sameDocument: true, inputIsolation: true, groundedArrival: true,
-    pauseAndCodex: true, lightingRestored: true, mobileTravel: true, reducedMotion: true, healthTestButtons: true, errors };
+    pauseAndCodex: true, lightingRestored: true, villageMusic: true, mobileTravel: true, reducedMotion: true, healthTestButtons: true, errors };
   await fs.writeFile('test-results/map-travel/result.json', JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result, null, 2));
 } catch (error) {
