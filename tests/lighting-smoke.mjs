@@ -76,7 +76,9 @@ try {
 
   await page.goto('http://127.0.0.1:5181/?map=plain');
   await page.waitForFunction(() => window.__seolwol?.snapshot().ready && document.getElementById('loading').hidden);
-  assert.deepEqual((await snapshot()).lightTest.feet, [255, 255, 255], 'baseline keeps the original brightness');
+  const baseline = await snapshot();
+  assert.deepEqual(baseline.lightTest.feet, [255, 255, 255], 'baseline keeps the original brightness');
+  assert.equal(baseline.lightTest.surface, null, 'baseline adds no directional shading');
   const walkLeft = async (x, sprint = false) => {
     if (sprint) await page.keyboard.down('Shift');
     await page.keyboard.down('ArrowLeft');
@@ -94,6 +96,18 @@ try {
   await page.screenshot({ path: 'test-results/lighting-test-occlusion.png' });
   const lampRight = await walkLeft(485);
   assert.ok(lampRight.lightTest.shadow.direction > 0.08, 'the lamp projects the current pose to its right');
+  assert.equal(lampRight.facing, -1);
+  assert.ok(lampRight.lightTest.surface.directionX < -0.25 && lampRight.lightTest.surface.directionY < 0,
+    'above-left light shades the current pose');
+  await page.keyboard.down('ArrowRight');
+  await page.waitForFunction(() => window.__seolwol.snapshot().facing === 1);
+  await page.keyboard.up('ArrowRight');
+  await page.waitForTimeout(200);
+  const turned = await snapshot();
+  assert.ok(Math.abs(turned.x - lampRight.x) < 10, 'the player turns on the same side of the lamp');
+  assert.ok(turned.lightTest.surface.directionX < -0.25 && turned.lightTest.surface.directionY < 0,
+    'mirroring the sprite keeps its lit side in world orientation');
+  await page.screenshot({ path: 'test-results/lighting-test-directional.png' });
   const amber = await walkLeft(455);
   assert.ok(amber.lightTest.beam > 0.95 && amber.lightTest.head[0] > 225);
   await page.screenshot({ path: 'test-results/lighting-test-prop-shadows.png' });
@@ -101,6 +115,7 @@ try {
   const amberOn = await canvas.screenshot();
   await page.evaluate(() => window.__seolwol.setLighting(false));
   assert.equal((await snapshot()).lightTest.enabled, false);
+  assert.equal((await snapshot()).lightTest.surface, null);
   const amberOff = await canvas.screenshot();
   await page.evaluate(() => window.__seolwol.setLighting(true));
   const props = await page.evaluate(async ({ on, off, cameraX }) => {
@@ -137,6 +152,7 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
   const lampLeft = await walkLeft(420);
   assert.ok(lampLeft.lightTest.shadow.direction < -0.1, 'the projection changes direction across the lamp');
+  assert.ok(lampLeft.lightTest.surface.directionX > 0.35, 'the opposite side of the lamp lights the right of the sprite');
   const jade = await walkLeft(174, true);
   assert.ok(jade.lightTest.feet[1] > jade.lightTest.feet[0] + 35, 'the low lantern casts jade-colored light');
   await page.screenshot({ path: 'test-results/lighting-test-jade.png' });

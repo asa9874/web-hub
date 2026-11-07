@@ -3,6 +3,7 @@ import { sampleLightField } from './lightField.ts';
 import { buildLightTestScenery, LIGHT_TEST } from './lightTestScenery.ts';
 import { FootProjection } from './footProjection.ts';
 import type { ShadowActor } from './footProjection.ts';
+import { ActorSurfaceLight } from './actorSurfaceLight.ts';
 
 const CELL = 2;
 const TOP = -112;
@@ -19,6 +20,7 @@ export class LightTest {
   private readonly air: Phaser.GameObjects.Image;
   private readonly flame: Phaser.GameObjects.Graphics;
   private readonly motes: Phaser.GameObjects.Graphics;
+  private readonly surfaceLight: ActorSurfaceLight;
   private readonly projection = new FootProjection();
   private readonly shadowTexture: Phaser.Textures.CanvasTexture;
   private readonly shadow: Phaser.GameObjects.Image;
@@ -27,6 +29,7 @@ export class LightTest {
 
   constructor(scene: Phaser.Scene, private readonly reducedMotion: boolean) {
     this.flame = buildLightTestScenery(scene);
+    this.surfaceLight = new ActorSurfaceLight(scene);
     const cols = baselineFrom / CELL;
     const rows = (BOTTOM - TOP) / CELL;
     const filter = scene.textures.createCanvas(FILTER_KEY, cols, rows)!;
@@ -83,16 +86,16 @@ export class LightTest {
     this.air.setVisible(enabled);
     this.flame.setVisible(enabled);
     this.motes.setVisible(enabled);
-    if (!enabled) this.shadow.setVisible(false);
+    if (!enabled) {
+      this.surfaceLight.hide();
+      this.shadow.setVisible(false);
+    }
   }
 
-  private projectHero(hero: ShadowActor): void {
-    const { beam, pool } = sampleLightField(LIGHT_TEST, hero.x, hero.y - 31);
-    const light = beam >= pool ? cone : point;
+  private projectHero(hero: ShadowActor, light: { x: number; y: number }, strength: number): void {
     const elevation = Math.max(0, cone.floor - hero.y);
-    const strength = Math.max(beam, pool);
     this.shadowDirection = strength > 0.025 ? Phaser.Math.Clamp((hero.x - light.x) / (cone.floor - light.y), -1.1, 1.1) : 0;
-    this.shadowAlpha = strength * 0.58 * Math.exp(-elevation / 88);
+    this.shadowAlpha = strength * 0.46 * Math.exp(-elevation / 88);
     this.shadow.setVisible(this.shadowAlpha > 0.015);
     if (!this.shadow.visible) return;
     const x = SHADOW_WIDTH / 2;
@@ -101,7 +104,7 @@ export class LightTest {
     ctx.clearRect(0, 0, SHADOW_WIDTH, SHADOW_HEIGHT);
     ctx.imageSmoothingEnabled = false;
     this.projection.draw(ctx, hero, {
-      x, y: 1, spread: this.shadowDirection * 1.16, flatten: 0.12,
+      x, y: 1, spread: this.shadowDirection * 0.92, flatten: 0.10,
       scale: 1 / (1 + elevation * 0.005), alpha: this.shadowAlpha,
     });
     this.shadow.setPosition(Math.round(hero.x + offset) - x, cone.floor);
@@ -110,7 +113,12 @@ export class LightTest {
 
   update(time: number, hero: ShadowActor): void {
     if (!this.filter.visible) return;
-    this.projectHero(hero);
+    const { beam, pool } = sampleLightField(LIGHT_TEST, hero.x, hero.y - 31);
+    const warm = beam >= pool;
+    const light = warm ? cone : point;
+    const strength = warm ? beam : pool;
+    this.surfaceLight.update(hero, light, strength, warm);
+    this.projectHero(hero, light, strength);
     if (this.reducedMotion || this.motes.scene.cameras.main.scrollX > cone.x + 138) return;
     this.motes.clear();
     for (let i = 0; i < 23; i++) {
@@ -128,6 +136,7 @@ export class LightTest {
     const feet = sampleLightField(LIGHT_TEST, x, y - 5);
     return {
       enabled: this.filter.visible, head: head.rgb, feet: feet.rgb, beam: feet.beam,
+      surface: this.surfaceLight.snapshot(),
       shadow: { direction: this.shadowDirection, alpha: this.shadow.visible ? this.shadowAlpha : 0 },
     };
   }
