@@ -66,7 +66,7 @@ export class TestZoneStands {
   private scrollX = NaN;
   private scrollY = NaN;
 
-  constructor(scene: Phaser.Scene, host: HTMLElement, zones: readonly TestZone[], canPress: () => boolean) {
+  constructor(scene: Phaser.Scene, host: HTMLElement, zones: readonly TestZone[], canPress: () => boolean, onPress: () => void) {
     this.layer.className = 'test-zone-layer';
     this.layer.style.setProperty('--stand-height', String(STAND_HEIGHT));
     this.layer.style.setProperty('--stand-label-height', String(LABEL_HEIGHT));
@@ -109,6 +109,7 @@ export class TestZoneStands {
         if (stand.available) this.refreshers.push(refresh);
         button.addEventListener('click', () => {
           if (!canPress() || stand.available?.() === false) return;
+          onPress();
           stand.press();
           refresh();
           if (reducedMotion.matches) return;

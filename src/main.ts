@@ -73,7 +73,6 @@ const game = new Phaser.Game({
   banner: false,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [scene],
-  audio: { noAudio: true },
   input: { keyboard: false },
 });
 
@@ -127,16 +126,19 @@ dialogue = new DialogueUI({
   setTalking: value => { scene.npcTalking = value; },
   available: () => !transition.active && !codex.isOpen && !document.hidden,
 });
-element('codex-button').addEventListener('click', () => codex.open());
-element('pause-codex-button').addEventListener('click', () => codex.open());
+function onUiClick(id: string, action: () => void): void {
+  element(id).addEventListener('click', () => { scene.playUiSound(); action(); });
+}
+onUiClick('codex-button', () => codex.open());
+onUiClick('pause-codex-button', () => codex.open());
 
-helpButton.addEventListener('click', () => {
+onUiClick('help-button', () => {
   help.hidden = !help.hidden;
   helpButton.setAttribute('aria-expanded', String(!help.hidden));
 });
-element('pause-button').addEventListener('click', togglePause);
-element('resume-button').addEventListener('click', () => scene.setPaused(false));
-element('reset-button').addEventListener('click', () => scene.resetPlayer());
+onUiClick('pause-button', togglePause);
+onUiClick('resume-button', () => scene.setPaused(false));
+onUiClick('reset-button', () => scene.resetPlayer());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { dialogue?.close(); scene.setPaused(true); } });
 window.addEventListener('error', event => {
   const error = element('error');

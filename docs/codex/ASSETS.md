@@ -87,6 +87,10 @@
 
 - [내려치기 시트](../../assets/enemies/seolwol-chop-dummy-v1/chop-right-sheet.png)는 96×96 전신 도트 4장이다. 접촉형과 구분되는 부적과 관절 팔을 쓰고, 앵커 (48,92)에 고정한다. [제작 기록과 프롬프트](../../assets/enemies/seolwol-chop-dummy-v1/generation-notes.md)
 
+## 효과음
+
+- Kenney의 RPG Audio·Impact Sounds·Interface Sounds에서 고른 14개 OGG를 사용한다. 파일별 이름과 배포 출처는 [효과음 출처](../../assets/audio/kenney/credits.md)에 기록했다.
+
 ## 플레이어 HUD
 
 - 달의 인장 [초승달 장식](../../assets/ui/moon-jade-crest.webp)은 177×248 투명 WebP다. 옥빛 구름 문양, 자개 테두리, 벚꽃과 분홍 매듭을 담았다. [제작 기록과 프롬프트](../../assets/ui/moon-jade-crest-notes.md)

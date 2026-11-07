@@ -6,12 +6,13 @@ import { COMBO, SHURIKEN_DAMAGE, hitBoxesOverlap } from './combat.ts';
 import type { ComboStep, HitBounds } from './combat.ts';
 import { GameInput } from './input.ts';
 import { GroundDust } from './groundDust.ts';
+import { GameSfx } from './gameSfx.ts';
 import { DamageNumbers } from './damageNumbers.ts';
 import { samplePlayerHurt } from './playerHurt.ts';
 import { renderSwingArc } from './swingArc.ts';
 import { drawShuriken, ShurikenSystem } from './throwing.ts';
 import { buildScenery } from './scenery.ts';
-import { groundBelow } from './world.ts';
+import { groundBelow, surfaceAtFeet } from './world.ts';
 import { MAPS, selectedMap } from './maps.ts';
 import type { GameMap, MapExit } from './maps.ts';
 import { BoundaryWalk, crossedExit, nearbyExit, WALK_OFFSCREEN_DISTANCE } from './mapTravel.ts';
@@ -97,6 +98,7 @@ export class TrainingScene extends Phaser.Scene {
   private impactSlashCount = 0;
   private groundEffects!: Phaser.GameObjects.Graphics;
   private readonly groundDust = new GroundDust();
+  private readonly sfx = new GameSfx(this);
   private vitals!: Phaser.GameObjects.Graphics;
   private monsterEffects!: Phaser.GameObjects.Graphics;
   private damageNumbers!: DamageNumbers;
@@ -116,6 +118,7 @@ export class TrainingScene extends Phaser.Scene {
   private idleTime = 0;
   private strideDistance = 0;
   private stepDistance = 0;
+  private lastSwingSound = -1;
   private hitStop = 0;
   private shake = 0;
   private hitCount = 0;
@@ -141,6 +144,7 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   preload(): void {
+    this.sfx.preload();
     const chopKey = MONSTERS.chopDummy.texture;
     if (this.map.monsters?.some(spawn => spawn.kind === 'chopDummy') && !this.textures.exists(chopKey)) {
       this.load.spritesheet(chopKey, chopDummyUrl, { frameWidth: chopDummyArt.frameWidth, frameHeight: chopDummyArt.frameHeight });
@@ -155,7 +159,8 @@ export class TrainingScene extends Phaser.Scene {
       if (this.textures.exists(key)) continue;
       this.load.spritesheet(key, asset.url, { frameWidth: asset.data.frameWidth, frameHeight: asset.data.frameHeight });
     }
-    this.load.on('loaderror', (file: { key: string }) => {
+    this.load.on('loaderror', (file: { key: string; type: string }) => {
+      if (file.type === 'audio') return;
       this.hud.error.hidden = false;
       this.hud.error.textContent = `캐릭터 에셋을 불러오지 못했어요. 새로고침해 주세요. (${file.key})`;
     });
@@ -209,7 +214,8 @@ export class TrainingScene extends Phaser.Scene {
           }],
         });
       }
-      this.testZones = new TestZoneStands(this, this.hud.testZones, zones, () => this.ready && !this.paused && !this.traveling);
+      this.testZones = new TestZoneStands(this, this.hud.testZones, zones,
+        () => this.ready && !this.paused && !this.traveling, () => this.playUiSound());
       this.testZones.sync(this.cameras.main);
     }
     this.renderPlayer(0);
@@ -262,6 +268,10 @@ export class TrainingScene extends Phaser.Scene {
     this.hud.help.hidden = true;
     this.hud.helpButton.setAttribute('aria-expanded', 'false');
     this.hud.pauseButton.setAttribute('aria-label', value ? '이어서 하기' : '일시정지');
+  }
+
+  playUiSound(): void {
+    if (this.ready) this.sfx.play('ui', 0.22);
   }
 
   resetPlayer(): void {
@@ -441,12 +451,16 @@ export class TrainingScene extends Phaser.Scene {
   private handleEvents(events: PlayerEvent[]): void {
     const state = this.player.state;
     for (const event of events) {
-      if (event.type === 'throwRelease') this.shurikens.spawn(event.x, event.y, event.facing);
+      if (event.type === 'throwRelease') {
+        this.sfx.play('throw', 0.24, 1.38);
+        this.shurikens.spawn(event.x, event.y, event.facing);
+      }
       if (event.type === 'jump' && !event.airborne) {
         this.groundDust.emit(this.map.surfaces, 'jump', state.x, state.jumpOriginY, state.facing, state.vx);
         this.stepDistance = 0;
       }
       if (event.type === 'land') {
+        this.sfx.footstep(surfaceAtFeet(this.map.surfaces, state.x, state.y), 'land', event.impact);
         this.groundDust.emit(this.map.surfaces, 'land', state.x, state.y, state.facing, state.vx, event.impact);
         if (event.impact > 360) this.shake = Math.max(this.shake, 0.45);
       }
@@ -502,6 +516,7 @@ export class TrainingScene extends Phaser.Scene {
 
   private receiveMonsterDamage(damage: number, direction: 1 | -1): void {
     if (!this.player.takeDamage(damage)) return;
+    this.sfx.play('hurt', 0.36);
     this.playerHurt = { at: this.elapsed, direction };
     this.hud.updateHealth(this.player.state.hp);
     if (!this.reducedMotion) this.shake = Math.max(this.shake, 0.8);
@@ -514,8 +529,12 @@ export class TrainingScene extends Phaser.Scene {
       const monster = target.monster;
       if (!monster || target.health === 0) continue;
       if ('attack' in monster) {
-        const result = stepMonsterAttack(target.attack, monster.attack, FIXED_STEP, target.x, target.sprite.y, body);
+        const previous = target.attack;
+        const result = stepMonsterAttack(previous, monster.attack, FIXED_STEP, target.x, target.sprite.y, body);
         target.attack = result.state;
+        if (previous && previous.elapsed < monster.attack.windup && result.state && result.state.elapsed >= monster.attack.windup) {
+          this.sfx.play('chop', 0.19, 0.75);
+        }
         if (result.hit && result.state) this.receiveMonsterDamage(monster.attack.damage, result.state.facing);
       } else if (hitBoxesOverlap(body, target.bounds)) {
         const state = this.player.state;
@@ -531,6 +550,7 @@ export class TrainingScene extends Phaser.Scene {
       if (impact.targetId !== null && this.targets[impact.targetId].health > 0) {
         const target = this.targets[impact.targetId];
         const applied = this.damageTarget(target, target.x >= impact.x ? 1 : -1, SHURIKEN_DAMAGE);
+        this.sfx.play('shurikenHit', 0.20);
         this.damageNumbers.show(applied, impact.x, impact.y, impact.facing, 'shuriken');
         this.hitStop = 0.025;
         this.shake = this.reducedMotion ? 0 : 0.5;
@@ -543,11 +563,17 @@ export class TrainingScene extends Phaser.Scene {
     const state = this.player.state;
     const bounds = this.player.attackBounds();
     if (!bounds || !state.attack) return;
+    if (state.attack.id !== this.lastSwingSound) {
+      this.lastSwingSound = state.attack.id;
+      this.sfx.play('slash', state.attack.stage === 3 ? 0.34 : 0.25, state.attack.stage === 3 ? 0.85 : 1);
+    }
     for (const target of this.targets) {
       if (target.health === 0 || target.lastAttack === state.attack.id || !hitBoxesOverlap(bounds, target.bounds)) continue;
       target.lastAttack = state.attack.id;
       const timing = COMBO[state.attack.stage];
       const applied = this.damageTarget(target, state.attack.facing, timing.damage);
+      if (state.attack.stage === 3) this.sfx.play('finisher', 0.47);
+      else this.sfx.play('hit', 0.36, state.attack.stage === 2 ? 1.06 : 1);
       const hitLeft = Math.max(bounds.x, target.bounds.x);
       const hitRight = Math.min(bounds.x + bounds.width, target.bounds.x + target.bounds.width);
       const hitTop = Math.max(bounds.y, target.bounds.y);
@@ -785,6 +811,7 @@ export class TrainingScene extends Phaser.Scene {
           const stepLength = running ? 52 : 32;
           if (this.stepDistance >= stepLength) {
             this.stepDistance %= stepLength;
+            this.sfx.footstep(surfaceAtFeet(this.map.surfaces, state.x, state.y), running ? 'run' : 'walk');
             this.groundDust.emit(this.map.surfaces, running ? 'run' : 'walk', state.x, state.y, Math.sign(state.vx), state.vx);
           }
         } else this.stepDistance = 0;

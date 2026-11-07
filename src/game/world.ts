@@ -24,6 +24,10 @@ export const SURFACES: readonly Surface[] = [
 
 export const TRAINING_TARGETS = [810, 1760, 2860];
 
+export function surfaceAtFeet(surfaces: readonly Surface[], x: number, y: number): Surface | undefined {
+  return surfaces.find(surface => Math.abs(surface.y - y) < 0.5 && x + 10 > surface.x && x - 10 < surface.x + surface.width);
+}
+
 export function groundBelow(x: number, y: number, surfaces: readonly Surface[] = SURFACES): number {
   let result = 500;
   for (const surface of surfaces) {

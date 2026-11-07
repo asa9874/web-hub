@@ -1,4 +1,5 @@
 import type { Surface } from './world.ts';
+import { surfaceAtFeet } from './world.ts';
 
 type Contact = 'walk' | 'run' | 'jump' | 'land';
 
@@ -22,7 +23,7 @@ export class GroundDust {
   }
 
   emit(surfaces: readonly Surface[], contact: Contact, x: number, y: number, direction: number, speed: number, impact = 300): void {
-    const surface = surfaces.find(item => Math.abs(item.y - y) < 0.5 && x + 10 > item.x && x - 10 < item.x + item.width);
+    const surface = surfaceAtFeet(surfaces, x, y);
     if (!surface) return;
     const powder = surface.material === 'wood' ? [0x9e858c, 0xb69c96, 0x806d80] : POWDER;
     const grains = surface.material === 'wood' ? [0x8f6d72, 0xc29a85, 0x71505f] : STONE;
