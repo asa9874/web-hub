@@ -48,7 +48,15 @@ export const PLAIN_MAP: GameMap = {
     { kind: 'chopDummy', x: 1110, y: 304 },
   ],
   surfaces: [{ x: 0, y: 304, width: 1920, depth: 200, kind: 'ground', material: 'earth' }],
-  zones: [{ from: 0, name: '전투 테스트' }, { from: 1240, name: '테스트 맵' }],
+  zones: [
+    { from: 0, name: '조명 테스트 · 그늘' },
+    { from: 75, name: '조명 테스트 · 청옥등' },
+    { from: 280, name: '조명 테스트 · 금빛 종이등' },
+    { from: 630, name: '조명 테스트 · 그늘' },
+    { from: 940, name: '조명 테스트 · 기준광' },
+    { from: 1030, name: '전투 테스트' },
+    { from: 1240, name: '테스트 맵' },
+  ],
   exits: [{ side: 'right', destination: 'village', arrival: { x: 72, y: 304, facing: 1 } }],
 };
 

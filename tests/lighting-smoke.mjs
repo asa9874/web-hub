@@ -73,9 +73,69 @@ try {
   const paused = await snapshot(); await page.waitForTimeout(150);
   assert.equal((await snapshot()).lighting.heroShadow.direction, paused.lighting.heroShadow.direction);
   await page.keyboard.press('Escape');
+
+  await page.goto('http://127.0.0.1:5181/?map=plain');
+  await page.waitForFunction(() => window.__seolwol?.snapshot().ready && document.getElementById('loading').hidden);
+  assert.deepEqual((await snapshot()).lightTest.feet, [255, 255, 255], 'baseline keeps the original brightness');
+  const walkLeft = async (x, sprint = false) => {
+    if (sprint) await page.keyboard.down('Shift');
+    await page.keyboard.down('ArrowLeft');
+    await page.waitForFunction(limit => window.__seolwol.snapshot().x < limit, x);
+    await page.keyboard.up('ArrowLeft');
+    if (sprint) await page.keyboard.up('Shift');
+    await page.waitForTimeout(430);
+    return snapshot();
+  };
+  const shade = await walkLeft(650, true);
+  assert.ok(shade.lightTest.head[0] < 100, 'the whole actor is in cool ambient shade outside the beam');
+  const split = await walkLeft(535);
+  assert.ok(split.lightTest.head[0] > 180 && split.lightTest.feet[0] < 140,
+    'the stone blocks the lower beam while the upper beam still reaches the player');
+  await page.screenshot({ path: 'test-results/lighting-test-occlusion.png' });
+  const lampRight = await walkLeft(485);
+  assert.ok(lampRight.lightTest.shadow.direction > 0.08, 'the lamp projects the current pose to its right');
+  const amber = await walkLeft(455);
+  assert.ok(amber.lightTest.beam > 0.95 && amber.lightTest.head[0] > 225);
+  await page.screenshot({ path: 'test-results/lighting-test-amber.png' });
+  const canvas = page.locator('#game canvas');
+  const amberOn = await canvas.screenshot();
+  await page.evaluate(() => window.__seolwol.setLighting(false));
+  assert.equal((await snapshot()).lightTest.enabled, false);
+  const amberOff = await canvas.screenshot();
+  await page.evaluate(() => window.__seolwol.setLighting(true));
+  const props = await page.evaluate(async ({ on, off, cameraX }) => {
+    const sample = async encoded => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${encoded}`;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 640; canvas.height = 360;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, 0, 0, 640, 360);
+      return [403, 634].map(x => ctx.getImageData(x - Math.floor(cameraX), 284, 1, 1).data[0]);
+    };
+    return { on: await sample(on), off: await sample(off) };
+  }, { on: amberOn.toString('base64'), off: amberOff.toString('base64'), cameraX: amber.cameraX });
+  assert.ok(props.on[0] >= props.off[0] * 0.85, 'the cone illuminates the crate under it');
+  assert.ok(props.on[1] < props.off[1] * 0.6, 'the same crate in shadow is rendered darker');
+  await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(() => window.__seolwol.snapshot().y < 245);
+  const coneJump = await snapshot();
+  assert.ok(coneJump.lightTest.shadow.alpha < amber.lightTest.shadow.alpha * 0.65,
+    'jumping through the cone fades the grounded projection');
+  await page.keyboard.up('ArrowUp');
+  await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
+  const lampLeft = await walkLeft(420);
+  assert.ok(lampLeft.lightTest.shadow.direction < -0.1, 'the projection changes direction across the lamp');
+  const jade = await walkLeft(174, true);
+  assert.ok(jade.lightTest.feet[1] > jade.lightTest.feet[0] + 35, 'the low lantern casts jade-colored light');
+  await page.screenshot({ path: 'test-results/lighting-test-jade.png' });
+
   assert.deepEqual(errors, []);
   const result = { difference, ground: start.lighting.heroShadow, opposite: otherSide.lighting.heroShadow,
-    airborne: airborne.lighting.heroShadow, renderMs: { median: costs[40], p95: costs[76] }, errors };
+    airborne: airborne.lighting.heroShadow, renderMs: { median: costs[40], p95: costs[76] },
+    lightTest: { shade: shade.lightTest, split: split.lightTest, amber: amber.lightTest, jade: jade.lightTest, props }, errors };
   await fs.writeFile('test-results/lighting.json', JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result, null, 2));
 } finally { await browser?.close(); await server.close(); }

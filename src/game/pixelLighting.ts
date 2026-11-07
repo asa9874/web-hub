@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import type { VillageView } from './villageScenery.ts';
 import type { VillageLight } from './villageData.ts';
+import { FootProjection } from './footProjection.ts';
+import type { ShadowActor } from './footProjection.ts';
 
 // Lighting samples stay on the world grid, even while the camera eases between pixels.
 const CELL = 2;
@@ -11,7 +13,6 @@ const LIGHT_BOTTOM = 512;
 const AMBIENT = [161, 164, 203] as const;
 const BANDS = 7;
 type LitSource = VillageLight & { reach: number; power: number };
-type Actor = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
 
 function illuminatedColor(warm: number, pink: number): readonly number[] {
   const w = Math.min(BANDS, Math.round(warm * BANDS)) / BANDS;
@@ -26,7 +27,7 @@ export class PixelLighting {
   private readonly shadowTexture: Phaser.Textures.CanvasTexture;
   private readonly lightImage: Phaser.GameObjects.Image;
   private readonly shadowImage: Phaser.GameObjects.Image;
-  private readonly masks = new Map<string, HTMLCanvasElement>();
+  private readonly projection = new FootProjection();
   private visible: LitSource[] = [];
   private enabled = true;
   private renderedShadows = 0;
@@ -45,7 +46,7 @@ export class PixelLighting {
       .setScrollFactor(0).setDepth(3.4);
     this.bakeLightmap();
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.masks.clear();
+      this.projection.clear();
       scene.textures.remove('village-pixel-lightmap');
       scene.textures.remove('village-pixel-shadows');
     });
@@ -117,7 +118,7 @@ export class PixelLighting {
     return r << 16 | g << 8 | b;
   }
 
-  private lightActor(actor: Actor): void {
+  private lightActor(actor: ShadowActor): void {
     if (!this.enabled) { actor.clearTint(); return; }
     const left = actor.x - actor.displayWidth / 2;
     const right = actor.x + actor.displayWidth / 2;
@@ -126,23 +127,7 @@ export class PixelLighting {
       this.tint(left, actor.y - 7), this.tint(right, actor.y - 7));
   }
 
-  private silhouette(actor: Actor): HTMLCanvasElement {
-    const frame = actor.frame;
-    const key = `${actor.texture.key}:${frame.name}`;
-    let mask = this.masks.get(key);
-    if (!mask) {
-      mask = document.createElement('canvas'); mask.width = frame.cutWidth; mask.height = frame.cutHeight;
-      const ctx = mask.getContext('2d')!;
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(frame.source.image as CanvasImageSource, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight,
-        0, 0, mask.width, mask.height);
-      ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = '#161225'; ctx.fillRect(0, 0, mask.width, mask.height);
-      this.masks.set(key, mask);
-    }
-    return mask;
-  }
-
-  private cast(actor: Actor, groundY: number, ox: number, oy: number, hero = false): void {
+  private cast(actor: ShadowActor, groundY: number, ox: number, oy: number, hero = false): void {
     const elevation = Math.max(0, groundY - actor.y);
     // Blend the two strongest street lamps rather than abruptly flipping at a nearest-lamp boundary.
     const candidates = this.visible.filter(light => light.castsShadow && light.y < groundY - 12)
@@ -157,21 +142,16 @@ export class PixelLighting {
     const scale = 1 / (1 + elevation * .006);
     const alpha = Math.max(.035, (.3 + Math.min(.1, total * 2)) * Math.exp(-elevation / 110));
     if (hero) this.heroShadow = { direction, alpha, elevation, groundY };
-    const ctx = this.shadowTexture.getContext();
-    const mask = this.silhouette(actor);
-    const foot = actor.displayOriginY;
     const spread = direction * .58;
     const offset = Phaser.Math.Clamp(direction * elevation * .2, -15, 15);
-    ctx.save(); ctx.globalAlpha = alpha;
     // Flatten the actual current frame onto the walking plane. The transform leaves the sole fixed.
-    ctx.translate(Math.round(actor.x + offset - ox), Math.round(groundY + 1 - oy));
-    ctx.transform(.88 * scale, 0, -spread * scale, -.085 * scale, 0, 0);
-    if (actor.flipX) ctx.scale(-1, 1);
-    ctx.drawImage(mask, -actor.displayOriginX, -foot);
-    ctx.restore(); this.renderedShadows++;
+    this.projection.draw(this.shadowTexture.getContext(), actor, {
+      x: actor.x + offset - ox, y: groundY + 1 - oy, alpha, scale, spread, flatten: .085,
+    });
+    this.renderedShadows++;
   }
 
-  update(time: number, hero: Actor, groundY: number): void {
+  update(time: number, hero: ShadowActor, groundY: number): void {
     const started = performance.now();
     const camera = this.scene.cameras.main;
     const scrollX = Math.floor(camera.scrollX), scrollY = Math.floor(camera.scrollY);

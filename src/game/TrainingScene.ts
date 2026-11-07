@@ -30,6 +30,7 @@ import { MOMO_ANIMATIONS } from './npcAssets.ts';
 import { buildVillage } from './villageScenery.ts';
 import type { VillageView } from './villageScenery.ts';
 import { PixelLighting } from './pixelLighting.ts';
+import { LightTest } from './lightTest.ts';
 import type { DialogueContext } from './dialogue.ts';
 import { SACRED_SAKURA } from './villageData.ts';
 
@@ -102,6 +103,7 @@ export class TrainingScene extends Phaser.Scene {
   private lanternLights: Phaser.GameObjects.Image[] = [];
   private villageView?: VillageView;
   private pixelLighting?: PixelLighting;
+  private lightTest?: LightTest;
   private targets: Target[] = [];
   private particles: Particle[] = [];
   private accumulator = 0;
@@ -163,6 +165,7 @@ export class TrainingScene extends Phaser.Scene {
     this.cameras.main.roundPixels = true;
     if (this.map.id === 'village') this.villageView = buildVillage(this);
     this.lanternLights = this.villageView?.lights ?? (this.map.id === 'plain' ? buildPlain(this, this.map.width) : buildScenery(this)).lights;
+    if (this.map.id === 'plain') this.lightTest = new LightTest(this, this.reducedMotion);
     this.shadow = this.add.ellipse(this.map.spawn.x, this.map.spawn.y, 22, 5, 0x101827, 0.45).setDepth(4);
     this.actor = this.add.sprite(this.map.spawn.x, this.map.spawn.y, 'idle', 0).setOrigin(0.5, 92 / 96).setDepth(10);
     this.hurtFlash = this.add.sprite(0, 0, 'idle').setDepth(11).setTintFill(0xf5f2ff).setVisible(false);
@@ -194,6 +197,7 @@ export class TrainingScene extends Phaser.Scene {
           { offsetX: 58, label: '체력 −10', color: 'rose', symbol: '−', press: adjustHealth(-10) },
         ],
       }];
+      zones.push({ title: '조명 테스트', x: 826, groundY: this.map.spawn.y, stands: [] });
       const dummy = this.targets.find(target => target.monster === MONSTERS.woodenDummy);
       if (dummy) {
         zones.push({
@@ -216,7 +220,10 @@ export class TrainingScene extends Phaser.Scene {
     window.setTimeout(() => { this.hud.loading.hidden = true; }, 350);
     if (import.meta.env.DEV) window.__seolwol = {
       snapshot: () => this.snapshot(),
-      setLighting: enabled => this.pixelLighting?.setEnabled(enabled),
+      setLighting: enabled => {
+        this.pixelLighting?.setEnabled(enabled);
+        this.lightTest?.setEnabled(enabled);
+      },
     };
   }
 
@@ -305,6 +312,7 @@ export class TrainingScene extends Phaser.Scene {
         roam:item.roam?{...item.roam.state,minX:item.roam.config.minX,maxX:item.roam.config.maxX,homeX:item.roam.config.homeX}:null,
       }))??[],
       lighting: { sources: this.villageView?.lightSources.length ?? 0, occluders: this.villageView?.occluders.length ?? 0, dynamicShadows: false, ...this.pixelLighting?.snapshot() },
+      lightTest: this.lightTest?.snapshot(this.actor.x, this.actor.y),
       ready: this.ready, paused: this.paused, dialogueActive: this.dialogueActive, worldTime: this.elapsed, x: state.x, y: state.y,
       vx: state.vx, vy: state.vy, facing: state.facing, grounded: state.grounded,
       jumpHold: state.jumpHold, airJumpsRemaining: state.airJumpsRemaining,
@@ -736,6 +744,7 @@ export class TrainingScene extends Phaser.Scene {
       }
     }
     this.renderImpactSlashes(dt);
+    this.lightTest?.update(this.elapsed, this.actor);
     if (this.villageView) this.villageView.update(this.elapsed,dt,{talking:this.npcTalking,playerX:this.player.state.x});
     else this.lanternLights.forEach((light, index) => light.setAlpha(0.78 + Math.sin(this.elapsed * 2.2 + index * 1.7) * 0.12));
   }
