@@ -6,6 +6,7 @@ import { COMBO, SHURIKEN_DAMAGE, hitBoxesOverlap } from './combat.ts';
 import type { ComboStep, HitBounds } from './combat.ts';
 import { GameInput } from './input.ts';
 import { GroundDust } from './groundDust.ts';
+import { DamageNumbers } from './damageNumbers.ts';
 import { renderSwingArc } from './swingArc.ts';
 import { drawShuriken, ShurikenSystem } from './throwing.ts';
 import { buildScenery } from './scenery.ts';
@@ -86,6 +87,7 @@ export class TrainingScene extends Phaser.Scene {
   private groundEffects!: Phaser.GameObjects.Graphics;
   private readonly groundDust = new GroundDust();
   private vitals!: Phaser.GameObjects.Graphics;
+  private damageNumbers!: DamageNumbers;
   private lanternLights: Phaser.GameObjects.Image[] = [];
   private villageView?: VillageView;
   private pixelLighting?: PixelLighting;
@@ -155,6 +157,7 @@ export class TrainingScene extends Phaser.Scene {
     this.swingEffects = this.add.graphics().setDepth(12);
     this.groundEffects = this.add.graphics().setDepth(8);
     this.vitals = this.add.graphics().setDepth(15);
+    this.damageNumbers = new DamageNumbers(this, this.reducedMotion);
     this.targets = [
       ...this.map.targets.map(x => this.addTarget(x, 304)),
       ...(this.map.monsters ?? []).map(({ x, y, kind }) => this.addTarget(x, y, MONSTERS[kind])),
@@ -256,6 +259,7 @@ export class TrainingScene extends Phaser.Scene {
     this.groundDust.clear();
     this.particles = [];
     this.shurikens.clear();
+    this.damageNumbers.clear();
     this.impactSlashes = [];
     this.swingArc = null;
     this.impactSlashCount = 0;
@@ -296,6 +300,7 @@ export class TrainingScene extends Phaser.Scene {
       hits: this.hitCount, cameraX: this.cameraX, cameraY: this.cameraY,
       groundParticles: { active: this.groundDust.particles.length, bursts: { ...this.groundDust.bursts } },
       impactSlashes: { emitted: this.impactSlashCount, active: this.impactSlashes.map(slash => ({ targetX: slash.target.x, direction: slash.direction, stage: slash.stage })) },
+      damageNumbers: this.damageNumbers?.snapshot() ?? [],
       playerHp: state.hp,
       targets: this.targets.filter(target => !target.monster).map(target => ({ x: target.x, health: target.health })),
       monsters: this.targets.flatMap(target => target.monster
@@ -359,6 +364,7 @@ export class TrainingScene extends Phaser.Scene {
     this.player.state.comboStep = 0; this.player.state.comboTimer = 0;
     this.player.state.jumpBuffer = 0; this.player.state.landTimer = 0;
     this.shurikens.clear();
+    this.damageNumbers.clear();
     if (this.exitHint) this.exitHint.style.opacity = '0';
     if (this.reducedMotion) return Promise.resolve();
     const motion = new BoundaryWalk(from, to);
@@ -416,6 +422,7 @@ export class TrainingScene extends Phaser.Scene {
         this.groundDust.clear(); this.stepDistance = 0;
         this.impactSlashes = [];
         this.shurikens.clear();
+        this.damageNumbers.clear();
         this.burst(state.x, state.y - 28, 12);
       }
     }
@@ -439,13 +446,15 @@ export class TrainingScene extends Phaser.Scene {
     target.lastAttack = lastAttack;
   }
 
-  private damageTarget(target: Target, facing: number, damage: number): void {
-    target.health = Math.max(0, target.health - (target.monster ? damage : 1));
+  private damageTarget(target: Target, facing: number, damage: number): number {
+    const applied = Math.min(target.health, target.monster ? damage : 1);
+    target.health -= applied;
     target.reaction = 0.24;
     target.direction = facing;
     if (!target.monster && target.health === 0) target.broken = 0.8;
     this.hitCount++;
     this.hitNotice = 1.4;
+    return applied;
   }
 
   private checkMonsterContact(): void {
@@ -466,7 +475,8 @@ export class TrainingScene extends Phaser.Scene {
     for (const impact of this.shurikens.step(FIXED_STEP, targets, this.map.surfaces)) {
       if (impact.targetId !== null && this.targets[impact.targetId].health > 0) {
         const target = this.targets[impact.targetId];
-        this.damageTarget(target, target.x >= impact.x ? 1 : -1, SHURIKEN_DAMAGE);
+        const applied = this.damageTarget(target, target.x >= impact.x ? 1 : -1, SHURIKEN_DAMAGE);
+        this.damageNumbers.show(applied, impact.x, impact.y, impact.facing, 'shuriken');
         this.hitStop = 0.025;
         this.shake = this.reducedMotion ? 0 : 0.5;
       }
@@ -482,7 +492,13 @@ export class TrainingScene extends Phaser.Scene {
       if (target.health === 0 || target.lastAttack === state.attack.id || !hitBoxesOverlap(bounds, target.bounds)) continue;
       target.lastAttack = state.attack.id;
       const timing = COMBO[state.attack.stage];
-      this.damageTarget(target, state.attack.facing, timing.damage);
+      const applied = this.damageTarget(target, state.attack.facing, timing.damage);
+      const hitLeft = Math.max(bounds.x, target.bounds.x);
+      const hitRight = Math.min(bounds.x + bounds.width, target.bounds.x + target.bounds.width);
+      const hitTop = Math.max(bounds.y, target.bounds.y);
+      const hitBottom = Math.min(bounds.y + bounds.height, target.bounds.y + target.bounds.height);
+      this.damageNumbers.show(applied, (hitLeft + hitRight) / 2, (hitTop + hitBottom) / 2,
+        state.attack.facing, state.attack.stage === 3 ? 'finisher' : 'melee');
       this.hitStop = timing.hitStop;
       this.shake = this.reducedMotion ? 0 : timing.shake;
       this.impactSlashes.push({
@@ -581,6 +597,7 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   private renderEffects(dt: number): void {
+    this.damageNumbers.update(dt);
     this.projectileEffects.clear();
     const blend = this.hitStop > 0 ? 1 : Math.min(1, this.accumulator / FIXED_STEP);
     for (const projectile of this.shurikens.projectiles) {

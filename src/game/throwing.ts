@@ -7,7 +7,7 @@ export interface Shuriken {
 }
 
 export interface ProjectileTarget { id: number; x: number; y: number; width: number; height: number }
-export interface ProjectileImpact { targetId: number | null; x: number; y: number }
+export interface ProjectileImpact { targetId: number | null; x: number; y: number; facing: 1 | -1 }
 
 export class ShurikenSystem {
   projectiles: Shuriken[] = [];
@@ -38,7 +38,7 @@ export class ShurikenSystem {
         const contactX = Math.max(min, Math.min(max, projectile.x)) === projectile.x
           ? projectile.x : projectile.facing > 0 ? min : max;
         const distance = Math.abs(contactX - projectile.x);
-        if (distance < nearest) { nearest = distance; hit = { targetId, x: contactX, y: projectile.y }; }
+        if (distance < nearest) { nearest = distance; hit = { targetId, x: contactX, y: projectile.y, facing: projectile.facing }; }
       };
       for (const target of targets) test(target.x, target.y, target.width, target.height, target.id);
       for (const surface of surfaces) test(surface.x, surface.y, surface.width, surface.depth, null);

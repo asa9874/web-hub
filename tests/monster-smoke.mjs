@@ -17,6 +17,13 @@ try {
   await page.waitForFunction(() => window.__seolwol?.snapshot().ready && document.getElementById('loading').hidden);
 
   const snapshot = () => page.evaluate(() => window.__seolwol.snapshot());
+  const lastDamage = async () => (await snapshot()).damageNumbers.at(-1);
+  const expectDamage = async (amount, style) => {
+    const hit = await lastDamage();
+    assert.equal(hit.amount, amount);
+    assert.equal(hit.style, style);
+    return hit;
+  };
   const waitForMonsterHp = health => page.waitForFunction(expected => window.__seolwol.snapshot().monsters[0].health === expected, health);
   const hp = page.getByRole('progressbar', { name: '플레이어 체력' });
   const revive = page.getByRole('button', { name: '허수아비 부활' });
@@ -40,6 +47,17 @@ try {
   await page.keyboard.up('ArrowLeft');
   await page.keyboard.press('x');
   await waitForMonsterHp(52);
+  const initialPopup = await expectDamage(8, 'shuriken');
+  await page.waitForFunction(origin => {
+    const popup = window.__seolwol.snapshot().damageNumbers[0];
+    return popup && popup.x < origin.x - 4 && popup.y < origin.y - 4;
+  }, initialPopup);
+  await page.keyboard.press('Escape');
+  const pausedPopup = await lastDamage();
+  await page.waitForTimeout(140);
+  assert.deepEqual(await lastDamage(), pausedPopup, 'damage numbers freeze during pause');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.__seolwol.snapshot().damageNumbers.length === 0);
   assert.equal(await revive.isDisabled(), true, 'a wounded monster cannot be refilled by the revive stand');
   assert.equal((await snapshot()).playerHp, 100, 'a ranged hit does not require touching the monster');
   await reset();
@@ -56,13 +74,20 @@ try {
   assert.equal(swordRange.playerHp, 100);
   await page.keyboard.press('z');
   await waitForMonsterHp(48);
+  await expectDamage(12, 'melee');
   await page.keyboard.press('z');
   await page.waitForFunction(() => window.__seolwol.snapshot().queuedAttacks > 0);
   await page.keyboard.press('z');
   await waitForMonsterHp(32);
+  await expectDamage(16, 'melee');
   await waitForMonsterHp(8);
+  await expectDamage(24, 'finisher');
+  const comboPopups = (await snapshot()).damageNumbers;
+  assert.ok(comboPopups.length > 1, 'overlapping combo hits can be displayed together');
+  assert.ok(new Set(comboPopups.map(hit => Math.round(hit.x))).size > 1, 'combo hits fan out');
   assert.equal((await snapshot()).hits, 3, 'each melee swing damages the monster once');
   await page.waitForFunction(() => document.getElementById('action').textContent === '3격');
+  await page.waitForFunction(() => window.__seolwol.snapshot().damageNumbers.at(-1)?.age >= 0.1);
   await page.screenshot({ path: 'test-results/monster/low-health.png' });
   await page.waitForFunction(() => window.__seolwol.snapshot().attackId === null);
   await page.keyboard.press('x');
@@ -129,8 +154,35 @@ try {
   assert.equal((await snapshot()).playerHp, pausedHp, 'contact does not tick during pause');
   await reset();
   assert.equal(await hp.getAttribute('aria-valuenow'), '100');
+  assert.equal((await snapshot()).damageNumbers.length, 0);
+
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForFunction(() => window.__seolwol.snapshot().facing === -1);
+  await page.keyboard.up('ArrowLeft');
+  for (let count = 1; count <= 8; count++) {
+    await page.keyboard.press('x');
+    await page.waitForFunction(emitted => {
+      const state = window.__seolwol.snapshot();
+      return state.shurikens.emitted === emitted && state.throwTime === null;
+    }, count);
+  }
+  await waitForMonsterHp(0);
+  await expectDamage(4, 'shuriken');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await page.waitForFunction(() => window.__seolwol?.snapshot().ready);
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForFunction(() => window.__seolwol.snapshot().facing === -1);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.press('x');
+  await waitForMonsterHp(52);
+  const still = await expectDamage(8, 'shuriken');
+  await page.waitForTimeout(120);
+  const later = await lastDamage();
+  assert.deepEqual([later.x, later.y, later.scale], [still.x, still.y, 1]);
   assert.deepEqual(errors, []);
-  console.log('Verified attack damage, contact cooldown, reset and in-place monster revival at 320px.');
+  console.log('Verified hit numbers, direction, pause, overkill, rapid hits, reduced motion and monster controls.');
 } finally {
   await browser?.close();
   await server.close();

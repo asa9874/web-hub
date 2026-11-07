@@ -13,6 +13,7 @@
 | `src/game/combat.ts` | 3연격의 프레임 순서·타격 구간·연결 시점 |
 | `src/game/throwing.ts` | 표창 생성·수평 비행·스윕 충돌·사거리 |
 | `src/game/swingArc.ts` | 1·2·3격의 서로 다른 원호형 베기 효과 |
+| `src/game/damageNumbers.ts` | 명중 위치에서 튀어 오르는 피해 숫자와 3격 반짝임 |
 | `src/game/groundDust.ts` | 달리기·점프·착지와 바닥 재질별 먼지 |
 | `src/game/world.ts`, `maps.ts` | 충돌면·재질·시작점·맵 선택 |
 | `src/game/mapTravel.ts` | 연결된 경계의 근접·바깥 방향 이동 판정 |
