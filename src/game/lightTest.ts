@@ -55,13 +55,13 @@ export class LightTest {
     const glow = airCtx.createImageData(air.width, air.height);
     for (let row = 0; row < shade.height; row++) for (let col = 0; col < shade.width; col++) {
       const x = col * CELL + 1, y = TOP + row * CELL + 1;
-      const { rgb, beam, pool } = sampleLightField(LIGHT_TEST, x, y);
+      const { rgb, beam, airBeam, pool } = sampleLightField(LIGHT_TEST, x, y);
       const index = (row * shade.width + col) * 4;
       shade.data.set([...rgb, 255], index);
       const angle = (x - cone.x) / Math.max(1, y - cone.y);
       const rays = 0.85 + 0.15 * Math.cos(angle * 28);
       const aboveFloor = y <= cone.floor;
-      const beamFog = beam * (aboveFloor ? 0.18 * rays : 0.22) * (1 - 0.24 * Math.abs(angle));
+      const beamFog = (aboveFloor ? airBeam * 0.18 * rays : beam * 0.15) * (1 - 0.24 * Math.abs(angle));
       const goldHalo = Math.max(0, 1 - Math.hypot(x - cone.x, y - cone.y) / 47) ** 2 * 0.52;
       const jadeHalo = pool * 0.14 + Math.max(0, 1 - Math.hypot(x - point.x, y - point.y) / 34) ** 2 * 0.32;
       const gold = beamFog + goldHalo;
@@ -117,8 +117,8 @@ export class LightTest {
       const phase = (i * 0.618 + time * (0.04 + i % 4 * 0.009)) % 1;
       const y = 126 + phase * 170;
       const x = cone.x + (y - cone.y) * (Math.sin(i * 24.7) * 0.54 + Math.sin(time * 0.67 + i) * 0.08);
-      const { beam } = sampleLightField(LIGHT_TEST, x, y);
-      const opacity = Math.sin(Math.PI * phase) * beam * (0.19 + i % 3 * 0.075);
+      const { airBeam } = sampleLightField(LIGHT_TEST, x, y);
+      const opacity = Math.sin(Math.PI * phase) * airBeam * (0.19 + i % 3 * 0.075);
       this.motes.fillStyle(0xffd79c, opacity).fillRect(Math.round(x), Math.round(y), i % 7 === 0 ? 2 : 1, 1);
     }
   }

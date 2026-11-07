@@ -96,7 +96,7 @@ try {
   assert.ok(lampRight.lightTest.shadow.direction > 0.08, 'the lamp projects the current pose to its right');
   const amber = await walkLeft(455);
   assert.ok(amber.lightTest.beam > 0.95 && amber.lightTest.head[0] > 225);
-  await page.screenshot({ path: 'test-results/lighting-test-amber.png' });
+  await page.screenshot({ path: 'test-results/lighting-test-prop-shadows.png' });
   const canvas = page.locator('#game canvas');
   const amberOn = await canvas.screenshot();
   await page.evaluate(() => window.__seolwol.setLighting(false));
@@ -113,12 +113,21 @@ try {
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(img, 0, 0, 640, 360);
-      return [403, 634].map(x => ctx.getImageData(x - Math.floor(cameraX), 284, 1, 1).data[0]);
+      const red = (x, y) => ctx.getImageData(x - Math.floor(cameraX), y, 1, 1).data[0];
+      return {
+        crates: [red(403, 284), red(634, 284)],
+        crateFloor: [red(391, 309), red(424, 309)],
+        stoneFloor: [red(525, 309), red(552, 309)],
+        belowFloor: [red(525, 327), red(552, 327)],
+      };
     };
     return { on: await sample(on), off: await sample(off) };
   }, { on: amberOn.toString('base64'), off: amberOff.toString('base64'), cameraX: amber.cameraX });
-  assert.ok(props.on[0] >= props.off[0] * 0.85, 'the cone illuminates the crate under it');
-  assert.ok(props.on[1] < props.off[1] * 0.6, 'the same crate in shadow is rendered darker');
+  assert.ok(props.on.crates[0] >= props.off.crates[0] * 0.85, 'the cone illuminates the crate under it');
+  assert.ok(props.on.crates[1] < props.off.crates[1] * 0.6, 'the same crate in shadow is rendered darker');
+  assert.ok(props.on.crateFloor[0] < props.on.crateFloor[1] * 0.88, 'the crate casts away from the lamp');
+  assert.ok(props.on.stoneFloor[0] < props.on.stoneFloor[1] * 0.82, 'the tablet has a dark grounded shadow');
+  assert.ok(Math.abs(props.on.belowFloor[0] - props.on.belowFloor[1]) < 5, 'the tablet shadow fades at the surface');
   await page.keyboard.down('ArrowUp');
   await page.waitForFunction(() => window.__seolwol.snapshot().y < 245);
   const coneJump = await snapshot();

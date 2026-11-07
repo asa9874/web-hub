@@ -1,13 +1,24 @@
 import type Phaser from 'phaser';
 import type { LocalLightField } from './lightField.ts';
 
+const FLOOR = 304;
+const LIT_CRATE_X = 403;
+const CRATE_HALF_WIDTH = 15;
+const CRATE_HEIGHT = 23;
+
 export const LIGHT_TEST: LocalLightField = {
   ambient: [78, 87, 126],
   fullShadowUntil: 690,
   baselineFrom: 940,
-  cone: { x: 455, y: 111, slope: 0.65, softness: 0.085, floor: 304, color: [255, 236, 202] },
+  cone: { x: 455, y: 111, slope: 0.65, softness: 0.085, floor: FLOOR, color: [255, 236, 202] },
   point: { x: 172, y: 258, radius: 121, color: [152, 240, 236] },
-  blockers: [{ left: 502, right: 520, top: 243, bottom: 304 }],
+  blockers: [
+    { left: 502, right: 520, top: 243, bottom: FLOOR },
+    {
+      left: LIT_CRATE_X - CRATE_HALF_WIDTH, right: LIT_CRATE_X + CRATE_HALF_WIDTH,
+      top: FLOOR - CRATE_HEIGHT, bottom: FLOOR,
+    },
+  ],
 };
 
 export function buildLightTestScenery(scene: Phaser.Scene) {
@@ -77,10 +88,10 @@ export function buildLightTestScenery(scene: Phaser.Scene) {
   // The tablet is an optical blocker. It leaves the walking surface flat.
   shadow((screen.left + screen.right) / 2, 32);
   const width = screen.right - screen.left;
-  rect(0x454954, screen.left, screen.top + 3, width, floor - screen.top - 3);
+  rect(0x56545b, screen.left, screen.top + 3, width, floor - screen.top - 3);
   rect(0x847979, screen.left + 2, screen.top, width - 4, 5);
-  rect(0x6c6369, screen.left, screen.top + 4, 3, 52);
-  rect(0x595461, screen.right - 3, screen.top + 6, 3, 49);
+  rect(0x827474, screen.left, screen.top + 4, 3, 52);
+  rect(0x3a3c49, screen.right - 3, screen.top + 6, 3, 49);
   rect(0x68606a, screen.left - 3, floor - 6, width + 6, 6);
   rect(0xb3a489, screen.left + 7, screen.top + 12, 4, 2);
   rect(0x918174, screen.left + 8, screen.top + 14, 2, 22);
@@ -89,9 +100,9 @@ export function buildLightTestScenery(scene: Phaser.Scene) {
   }
 
   // Identical props let the same pigments be compared across the light fields.
-  for (const x of [107, 403, 634, 956]) {
+  for (const x of [107, LIT_CRATE_X, 634, 956]) {
     shadow(x, 39);
-    rect(0x6c4a46, x - 15, floor - 23, 30, 23);
+    rect(0x6c4a46, x - CRATE_HALF_WIDTH, floor - CRATE_HEIGHT, CRATE_HALF_WIDTH * 2, CRATE_HEIGHT);
     rect(0xaf7d62, x - 14, floor - 22, 28, 3);
     rect(0x49373e, x - 13, floor - 16, 26, 2);
     rect(0x49373e, x - 13, floor - 8, 26, 2);
