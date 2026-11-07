@@ -152,12 +152,21 @@ try {
   assert.equal(groundHurt.grounded, true);
   assert.equal(groundHurt.vx, -250, 'contact preserves sprint speed');
   assert.equal(groundHurt.renderTexture, 'hurt');
-  assert.ok(groundHurt.hurt.frame <= 2 && groundHurt.hurt.offsetX > 0 && groundHurt.hurt.offsetX <= 4);
+  assert.ok(groundHurt.hurt.frame <= 2 && groundHurt.hurt.offsetX > 0 && groundHurt.hurt.offsetX <= 5);
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1362);
   await page.keyboard.up('ArrowLeft');
   await page.keyboard.up('Shift');
   assert.equal(await hp.getAttribute('aria-valuenow'), '90');
-  await page.waitForTimeout(250);
+  await page.waitForFunction(() => {
+    const { hurt, playerHp, renderTexture } = window.__seolwol.snapshot();
+    return playerHp === 90 && renderTexture === 'hurt'
+      && hurt?.frame === 1 && hurt.ageMs >= 64 && hurt.flash === 0 && hurt.offsetX === 5;
+  });
+  await page.waitForFunction(() => {
+    const { hurt } = window.__seolwol.snapshot();
+    return hurt?.frame === 2 && hurt.offsetX < 5;
+  });
+  await page.waitForFunction(() => window.__seolwol.snapshot().hurt === null);
   assert.equal(await hp.getAttribute('aria-valuenow'), '90', 'continuous overlap respects the damage cooldown');
   await page.waitForFunction(() => window.__seolwol.snapshot().playerHp === 80);
   await page.keyboard.press('Escape');
