@@ -1,4 +1,5 @@
 import { CHARACTER, timedFrame } from '../game/assets.ts';
+import { samplePlayerHurt } from '../game/playerHurt.ts';
 import { COMBO } from '../game/combat.ts';
 import type { ComboStep } from '../game/combat.ts';
 import { PlayerController, MOVEMENT } from '../game/controller.ts';
@@ -7,6 +8,8 @@ import { renderSwingArc } from '../game/swingArc.ts';
 
 export const PREVIEW_CLIPS = [
   { id: 'idle', label: '대기', note: '눈 깜빡임과 미세한 호흡.' },
+  { id: 'hurt', label: '지상 피격', note: '발 기준점을 유지하며 움츠림과 복귀를 세 장으로 재생한다.' },
+  { id: 'hurtAir', label: '공중 피격', note: '다리를 접은 세 장으로 공중에서 움찔하고 점프를 이어 간다.' },
   { id: 'walk', label: '걷기', note: '방향키로 가볍게 걷는 동작.' },
   { id: 'run', label: '달리기', note: '달리는 속도에 맞춘 빠른 발걸음.' },
   { id: 'jump', label: '점프', note: '도약 → 상승 → 정점 → 낙하 → 지면에 닿은 뒤 착지.' },
@@ -104,23 +107,31 @@ export class AnimationPreview {
       this.elapsed += dt;
       const crosses = (time: number) => before <= time && this.cycleTime > time;
       const jumping = this.clip === 'jump' || this.clip === 'double';
+      const airHurt = this.clip === 'hurtAir';
       const input: PlayerInput = {
         axis: 0, run: false,
-        jumpPressed: jumping && (crosses(0) || (this.clip === 'double' && crosses(0.42))),
-        jumpHeld: jumping && (this.cycleTime < 0.3 || (this.clip === 'double' && this.cycleTime >= 0.42 && this.cycleTime < 0.72)),
-        jumpReleased: jumping && (crosses(0.3) || (this.clip === 'double' && crosses(0.72))),
+        jumpPressed: (jumping || airHurt) && (crosses(0) || (this.clip === 'double' && crosses(0.42))),
+        jumpHeld: (jumping || airHurt) && (this.cycleTime < 0.3 || (this.clip === 'double' && this.cycleTime >= 0.42 && this.cycleTime < 0.72)),
+        jumpReleased: (jumping || airHurt) && (crosses(0.3) || (this.clip === 'double' && crosses(0.72))),
         attackPressed: this.clip === 'combo' && (crosses(0) || crosses(0.1) || crosses(0.18)),
         throwPressed: this.clip === 'throw' && crosses(0),
       };
       this.player.step(input, dt);
       this.accumulator -= dt;
       const duration = this.clip === 'double' ? 1.8 : this.clip === 'jump' ? 1.35 : this.clip === 'combo' ? 1.5 : this.clip === 'throw' ? 1.15 : this.clip.startsWith('strike') ? 1.1 : Infinity;
-      if (this.cycleTime >= duration) { this.restart(); break; }
+      if (this.cycleTime >= duration || ((this.clip === 'hurt' || airHurt) && this.cycleTime >= 1.25)) { this.restart(); break; }
     }
+  }
+
+  private previewHurt() {
+    if (this.clip !== 'hurt' && this.clip !== 'hurtAir') return null;
+    return samplePlayerHurt((this.cycleTime - 0.29) * 1000, this.player.state.grounded);
   }
 
   private pose(): { key: keyof typeof CHARACTER; frame: number } {
     const state = this.player.state;
+    const hurt = this.previewHurt();
+    if (hurt) return { key: 'hurt', frame: hurt.frame };
     if (state.throwAction) return { key: 'throw', frame: timedFrame(CHARACTER.throw.data.frames, state.throwAction.time * 1000, false) };
     if (state.attack) {
       const frames = COMBO[state.attack.stage].frames;
@@ -160,7 +171,8 @@ export class AnimationPreview {
     const x = 144;
     const y = state.y;
     const zoom = this.clip === 'jump' || this.clip === 'double' ? 1 : 2;
-    context.save(); context.translate(x, 228); context.scale(zoom, zoom); context.translate(-x, -228);
+    const previewZoom = this.clip === 'hurtAir' ? 1 : zoom;
+    context.save(); context.translate(x, 228); context.scale(previewZoom, previewZoom); context.translate(-x, -228);
     context.fillStyle = '#111727'; context.fillRect(x - 11, 228, 22, 3);
     const pose = this.pose();
     const asset = CHARACTER[pose.key];
@@ -168,7 +180,8 @@ export class AnimationPreview {
     if (image?.complete && image.naturalWidth) {
       const width = asset.data.frameWidth;
       context.imageSmoothingEnabled = false;
-      context.save(); context.translate(x, y); context.scale(this.facing, 1);
+      const recoil = this.previewHurt()?.offset ?? 0;
+      context.save(); context.translate(x - recoil * this.facing, y); context.scale(this.facing, 1);
       context.drawImage(image, pose.frame * width, 0, width, 96, -width / 2, -92, width, 96);
       context.restore();
     }

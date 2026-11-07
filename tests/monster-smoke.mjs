@@ -25,6 +25,13 @@ try {
     return hit;
   };
   const waitForMonsterHp = health => page.waitForFunction(expected => window.__seolwol.snapshot().monsters[0].health === expected, health);
+  const waitForPlayerHurt = async () => {
+    const hit = await page.waitForFunction(() => {
+      const state = window.__seolwol.snapshot();
+      return state.playerHp === 90 && state.hurt && state;
+    });
+    return hit.jsonValue();
+  };
   const hp = page.getByRole('progressbar', { name: '플레이어 체력' });
   const revive = page.getByRole('button', { name: '허수아비 부활' });
   const reset = async () => {
@@ -141,6 +148,11 @@ try {
 
   await page.keyboard.down('Shift');
   await page.keyboard.down('ArrowLeft');
+  const groundHurt = await waitForPlayerHurt();
+  assert.equal(groundHurt.grounded, true);
+  assert.equal(groundHurt.vx, -250, 'contact preserves sprint speed');
+  assert.equal(groundHurt.renderTexture, 'hurt');
+  assert.ok(groundHurt.hurt.frame <= 2 && groundHurt.hurt.offsetX > 0 && groundHurt.hurt.offsetX <= 4);
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1362);
   await page.keyboard.up('ArrowLeft');
   await page.keyboard.up('Shift');
@@ -154,7 +166,25 @@ try {
   assert.equal((await snapshot()).playerHp, pausedHp, 'contact does not tick during pause');
   await reset();
   assert.equal(await hp.getAttribute('aria-valuenow'), '100');
+  assert.equal((await snapshot()).hurt, null);
   assert.equal((await snapshot()).damageNumbers.length, 0);
+
+  await page.keyboard.down('Shift');
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForFunction(() => window.__seolwol.snapshot().x < 1410);
+  await page.keyboard.down('ArrowUp');
+  const airHurt = await waitForPlayerHurt();
+  assert.equal(airHurt.grounded, false);
+  assert.equal(airHurt.vx, -250);
+  assert.ok(airHurt.vy < 0, 'the jump continues rising through contact');
+  assert.equal(airHurt.renderTexture, 'hurt');
+  assert.ok(airHurt.hurt.frame >= 3 && airHurt.hurt.frame <= 5);
+  await page.keyboard.press('x');
+  await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted === 1);
+  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('Shift');
+  await reset();
 
   await page.keyboard.down('ArrowLeft');
   await page.waitForFunction(() => window.__seolwol.snapshot().facing === -1);
@@ -181,8 +211,17 @@ try {
   await page.waitForTimeout(120);
   const later = await lastDamage();
   assert.deepEqual([later.x, later.y, later.scale], [still.x, still.y, 1]);
+  await reset();
+  await page.keyboard.down('Shift');
+  await page.keyboard.down('ArrowLeft');
+  const reducedHurt = await waitForPlayerHurt();
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('Shift');
+  assert.equal(reducedHurt.hurt.frame, 1);
+  assert.equal(reducedHurt.hurt.flash, 0);
+  assert.equal(reducedHurt.hurt.offsetX, 0);
   assert.deepEqual(errors, []);
-  console.log('Verified hit numbers, direction, pause, overkill, rapid hits, reduced motion and monster controls.');
+  console.log('Verified damage numbers, monster controls, ground/air hurt, continuous movement and reduced motion.');
 } finally {
   await browser?.close();
   await server.close();

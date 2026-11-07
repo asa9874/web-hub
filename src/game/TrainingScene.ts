@@ -7,6 +7,7 @@ import type { ComboStep, HitBounds } from './combat.ts';
 import { GameInput } from './input.ts';
 import { GroundDust } from './groundDust.ts';
 import { DamageNumbers } from './damageNumbers.ts';
+import { samplePlayerHurt } from './playerHurt.ts';
 import { renderSwingArc } from './swingArc.ts';
 import { drawShuriken, ShurikenSystem } from './throwing.ts';
 import { buildScenery } from './scenery.ts';
@@ -58,7 +59,7 @@ interface ImpactSlash {
 
 const FIXED_STEP = 1 / 120;
 const DUMMY_HEALTH = 4;
-const ACTION_LABELS = { idle: '대기', walk: '걷기', run: '달리기', jump: '점프', slash: '베기', throw: '표창 투척' };
+const ACTION_LABELS = { idle: '대기', hurt: '피격', walk: '걷기', run: '달리기', jump: '점프', slash: '베기', throw: '표창 투척' };
 
 export class TrainingScene extends Phaser.Scene {
   readonly player: PlayerController;
@@ -75,6 +76,8 @@ export class TrainingScene extends Phaser.Scene {
   private readonly controls: GameInput;
   private readonly hud: Hud;
   private actor!: Phaser.GameObjects.Sprite;
+  private hurtFlash!: Phaser.GameObjects.Sprite;
+  private playerHurt: { at: number; direction: 1 | -1 } | null = null;
   private shadow!: Phaser.GameObjects.Ellipse;
   private effects!: Phaser.GameObjects.Graphics;
   private projectileEffects!: Phaser.GameObjects.Graphics;
@@ -150,6 +153,8 @@ export class TrainingScene extends Phaser.Scene {
     this.lanternLights = this.villageView?.lights ?? (this.map.id === 'plain' ? buildPlain(this, this.map.width) : buildScenery(this)).lights;
     this.shadow = this.add.ellipse(this.map.spawn.x, this.map.spawn.y, 22, 5, 0x101827, 0.45).setDepth(4);
     this.actor = this.add.sprite(this.map.spawn.x, this.map.spawn.y, 'idle', 0).setOrigin(0.5, 92 / 96).setDepth(10);
+    this.hurtFlash = this.add.sprite(0, 0, 'idle').setDepth(11).setTintFill(0xf5f2ff).setVisible(false);
+    if (this.game.renderer.type === Phaser.CANVAS) this.hurtFlash.setBlendMode(Phaser.BlendModes.ADD);
     if (this.villageView) this.pixelLighting = new PixelLighting(this, this.villageView, this.map.width);
     this.effects = this.add.graphics().setDepth(18);
     this.projectileEffects = this.add.graphics().setDepth(13);
@@ -242,6 +247,7 @@ export class TrainingScene extends Phaser.Scene {
   resetPlayer(): void {
     if (this.traveling) return;
     this.player.reset();
+    this.playerHurt = null;
     this.hud.updateHealth(this.player.state.hp, true);
     this.controls.clear();
     this.previousX = this.map.spawn.x;
@@ -302,6 +308,8 @@ export class TrainingScene extends Phaser.Scene {
       impactSlashes: { emitted: this.impactSlashCount, active: this.impactSlashes.map(slash => ({ targetX: slash.target.x, direction: slash.direction, stage: slash.stage })) },
       damageNumbers: this.damageNumbers?.snapshot() ?? [],
       playerHp: state.hp,
+      hurt: this.sampleHurt(),
+      renderTexture: this.actor?.texture.key,
       targets: this.targets.filter(target => !target.monster).map(target => ({ x: target.x, health: target.health })),
       monsters: this.targets.flatMap(target => target.monster
         ? [{ x: target.x, y: target.sprite.y, health: target.health, maxHealth: target.monster.maxHealth }] : []),
@@ -358,6 +366,8 @@ export class TrainingScene extends Phaser.Scene {
 
   private startBoundaryWalk(from: number, to: number, phase: 'out' | 'in'): Promise<void> {
     this.traveling = true;
+    this.playerHurt = null;
+    this.hurtFlash.setVisible(false);
     this.controls.clear(); this.accumulator = 0;
     this.hitStop = 0; this.shake = 0;
     this.player.state.attack = null; this.player.state.throwAction = null;
@@ -417,6 +427,7 @@ export class TrainingScene extends Phaser.Scene {
         if (event.impact > 360) this.shake = Math.max(this.shake, 0.45);
       }
       if (event.type === 'respawn') {
+        this.playerHurt = null;
         this.previousX = state.x; this.previousY = state.y;
         this.cameraX = 0; this.cameraY = 0; this.accumulator = 0;
         this.groundDust.clear(); this.stepDistance = 0;
@@ -463,6 +474,10 @@ export class TrainingScene extends Phaser.Scene {
     for (const target of this.targets) {
       if (!target.monster || target.health === 0 || !hitBoxesOverlap(body, target.bounds)) continue;
       if (this.player.takeDamage(target.monster.contactDamage)) {
+        const state = this.player.state;
+        const onLeft = state.x < target.x || (state.x === target.x && state.facing === 1);
+        const direction = onLeft ? -1 : 1;
+        this.playerHurt = { at: this.elapsed, direction };
         this.hud.updateHealth(this.player.state.hp);
         if (!this.reducedMotion) this.shake = Math.max(this.shake, 0.8);
       }
@@ -537,6 +552,13 @@ export class TrainingScene extends Phaser.Scene {
     return { key: 'idle', frame: timedFrame(CHARACTER.idle.data.frames, this.idleTime, true) };
   }
 
+  private sampleHurt() {
+    if (!this.playerHurt) return null;
+    const ageMs = (this.elapsed - this.playerHurt.at) * 1000;
+    const pose = samplePlayerHurt(ageMs, this.player.state.grounded, this.reducedMotion);
+    return pose && { ...pose, ageMs, offsetX: pose.offset * this.playerHurt.direction };
+  }
+
   private renderPlayer(dt: number): void {
     const state = this.player.state;
     const blend = this.hitStop > 0 ? 1 : Math.min(1, this.accumulator / FIXED_STEP);
@@ -545,9 +567,19 @@ export class TrainingScene extends Phaser.Scene {
     const y = state.grounded ? state.y : Phaser.Math.Linear(this.previousY, state.y, blend);
     const visual = this.visualFrame(dt);
     if (visual.key !== 'idle') this.idleTime = 0;
-    this.currentAction = visual.key;
-    this.actor.setTexture(visual.key, visual.frame).setOrigin(0.5, 92 / 96);
-    this.actor.setPosition(x, y).setFlipX((state.attack?.facing ?? state.facing) < 0);
+    const hurt = this.sampleHurt();
+    if (!hurt) this.playerHurt = null;
+    const pose = hurt && !state.attack && !state.throwAction ? { key: 'hurt' as const, frame: hurt.frame } : visual;
+    this.currentAction = pose.key;
+    const flip = (state.attack?.facing ?? state.facing) < 0;
+    const drawX = x + (hurt?.offsetX ?? 0);
+    this.actor.setTexture(pose.key, pose.frame).setOrigin(0.5, 92 / 96);
+    this.actor.setPosition(drawX, y).setFlipX(flip);
+    this.hurtFlash.setVisible(Boolean(hurt?.flash));
+    if (hurt?.flash) {
+      this.hurtFlash.setTexture(pose.key, pose.frame).setOrigin(0.5, 92 / 96);
+      this.hurtFlash.setPosition(drawX, y).setFlipX(flip).setAlpha(hurt.flash);
+    }
     this.swingArc = renderSwingArc(this.swingEffects, state.attack, x, y);
     const floor = this.traveling ? state.y : groundBelow(x, y, this.map.surfaces);
     const elevation = Math.max(0, floor - y);

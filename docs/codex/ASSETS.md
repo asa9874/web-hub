@@ -13,6 +13,7 @@
 | 초상화 | `assets/characters/rabbit-samurai-portrait.png` | 대화·설정집 |
 | 초기 전신 | `assets/characters/rabbit-samurai-full-body.png` | 설정집 보조 원화 |
 | 대기 | `assets/characters/seolwol-idle/idle-right-sheet.png`와 JSON | 64×96, 6장 |
+| 피격 | `assets/characters/seolwol-hurt-v1/hurt-right-sheet.png`와 JSON | 64×96, 지상·공중 3장씩, 앵커 (32,92) |
 | 걷기 | `assets/characters/seolwol-walk/walk-right-sheet.png`와 JSON | 64×96, 8장 |
 | 달리기 | `assets/characters/seolwol-run/run-right-sheet.png`와 JSON | 64×96, 8장 |
 | 점프 | `assets/characters/seolwol-jump/jump-right-sheet.png`와 JSON | 64×96, 8장, 실제 접지 연동 |

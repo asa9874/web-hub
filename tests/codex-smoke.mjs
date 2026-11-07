@@ -65,10 +65,15 @@ try {
 
   await page.getByRole('tab', { name: '동작 애니메이션' }).click();
   const canvas = page.locator('#codex-animation');
+  const animationCount = await page.locator('button[data-clip]').count();
   await page.waitForTimeout(300);
   for (const [label, id] of [['대기','idle'],['걷기','walk'],['달리기','run'],['점프','jump'],['이단점프','double'],['1격','strike1'],['2격','strike2'],['3격','strike3'],['3연격','combo'],['표창 투척','throw']]) {
     await page.locator('[data-clip]').filter({ hasText: new RegExp(`^${label}$`) }).click();
     assert.equal(await canvas.getAttribute('data-clip'), id);
+  }
+  for (const [name, pattern] of [['지상 피격', /^hurt-[0-2]$/], ['공중 피격', /^hurt-[3-5]$/]]) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await page.waitForFunction(expected => new RegExp(expected).test(document.querySelector('#codex-animation').dataset.frame), pattern.source);
   }
   await page.getByRole('button', { name: '달리기', exact: true }).click();
   await page.waitForTimeout(120);
@@ -114,7 +119,7 @@ try {
   assert.equal((await snapshot()).paused, true, 'opening from pause preserves the pause state');
   await page.keyboard.press('Escape');
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ character: '설월', artworks: 4, animations: 10, pauseAndResume: true, keyboardNavigation: true, mobileOverflow: false, errors }, null, 2));
+  console.log(JSON.stringify({ character: '설월', artworks: 4, animations: animationCount, pauseAndResume: true, keyboardNavigation: true, mobileOverflow: false, errors }, null, 2));
 } finally {
   await browser?.close();
   await server.close();
