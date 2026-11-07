@@ -11,6 +11,21 @@ const empty: PlayerInput = { axis: 0, run: false, jumpHeld: false, jumpPressed: 
 const input = (changes: Partial<PlayerInput> = {}): PlayerInput => ({ ...empty, ...changes });
 const create = () => new PlayerController([floor], 2000, { x: 190, y: 304 });
 
+test('player health changes within its bounds and refills on reset', () => {
+  const player = create();
+  assert.equal(player.state.hp, 100);
+  player.changeHealth(-10);
+  assert.equal(player.state.hp, 90);
+  player.changeHealth(20);
+  assert.equal(player.state.hp, 100);
+  player.changeHealth(-110);
+  assert.equal(player.state.hp, 0);
+  player.changeHealth(10);
+  assert.equal(player.state.hp, 10);
+  player.reset();
+  assert.equal(player.state.hp, 100);
+});
+
 test('walking, running, braking, and turning use bounded acceleration', () => {
   const player = create();
   player.step(input({ axis: 1 }), dt);

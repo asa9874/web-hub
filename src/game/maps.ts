@@ -40,9 +40,9 @@ export const VILLAGE_MAP: GameMap = {
 };
 
 export const PLAIN_MAP: GameMap = {
-  id: 'plain', name: '달빛 평원', width: 1920, spawn: { x: 1780, y: 304 }, targets: [],
+  id: 'plain', name: '테스트 맵', width: 1920, spawn: { x: 1780, y: 304 }, targets: [],
   surfaces: [{ x: 0, y: 304, width: 1920, depth: 200, kind: 'ground', material: 'earth' }],
-  zones: [{ from: 0, name: '달빛 평원' }],
+  zones: [{ from: 0, name: '테스트 맵' }],
   exits: [{ side: 'right', destination: 'village', arrival: { x: 72, y: 304, facing: 1 } }],
 };
 

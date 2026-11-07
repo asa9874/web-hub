@@ -16,7 +16,8 @@
 | `src/game/groundDust.ts` | 달리기·점프·착지와 바닥 재질별 먼지 |
 | `src/game/world.ts`, `maps.ts` | 충돌면·재질·시작점·맵 선택 |
 | `src/game/mapTravel.ts` | 연결된 경계의 근접·바깥 방향 이동 판정 |
-| `src/game/plainScenery.ts` | 단차 없는 달빛 평원 배경 |
+| `src/game/plainScenery.ts` | 단차 없는 테스트 맵 배경 |
+| `src/ui/playerHealthHUD.ts` | 플레이어 체력선·숫자와 피격 잔상·회복 빛 |
 | `src/main.ts`, `src/ui/mapTransition.ts` | 맵 이동 시 장면 수명·입력 차단·암전·도착 지역명 |
 | `src/game/scenery.ts` | 연무장 배경과 공통 텍스처 |
 | `src/game/villageData.ts` | 가옥·노점·주민·광원 입력, 모모 범위와 대기 시간 |

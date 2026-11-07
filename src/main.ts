@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 import './style.css';
 import { GameInput } from './game/input.ts';
-import { MAX_PLAYER_HP } from './game/controller.ts';
 import { TrainingScene } from './game/TrainingScene.ts';
 import { CharacterCodex } from './ui/characterCodex.ts';
 import { DialogueUI } from './ui/dialogueUI.ts';
 import { MapTransition } from './ui/mapTransition.ts';
+import { PlayerHealthHUD } from './ui/playerHealthHUD.ts';
 import { MAPS, selectedMap } from './game/maps.ts';
 import type { GameMap, MapExit } from './game/maps.ts';
 
@@ -30,25 +30,12 @@ const controls = new GameInput({
 
 const help = element('help-panel');
 const helpButton = element<HTMLButtonElement>('help-button');
-const hpTrack = element('hp-track');
-const hpCurrent = element('hp-current');
-element('hp-max').textContent = String(MAX_PLAYER_HP);
-hpTrack.setAttribute('aria-valuemin', '0');
-hpTrack.setAttribute('aria-valuemax', String(MAX_PLAYER_HP));
-
-function updateHealth(current: number): void {
-  const value = String(current);
-  if (hpTrack.getAttribute('aria-valuenow') === value) return;
-  const ratio = current / MAX_PLAYER_HP;
-  hpCurrent.textContent = value;
-  hpTrack.setAttribute('aria-valuenow', value);
-  hpTrack.style.setProperty('--hp', `${ratio * 100}%`);
-  hpTrack.dataset.low = String(ratio <= 0.25);
-  hpTrack.dataset.empty = String(current === 0);
-}
+const healthHUD = new PlayerHealthHUD(element('hp-track'), element('hp-current'), element('hp-max'));
+const healthTest = element('health-test');
 
 const hud = {
-  loading: element('loading'), action: element('action'), hits: element('hits'), updateHealth,
+  loading: element('loading'), action: element('action'), hits: element('hits'),
+  updateHealth: (current: number, instant?: boolean) => healthHUD.update(current, instant),
   hint: element('context-hint'), pause: element('pause-overlay'), help, helpButton,
   pauseButton: element<HTMLButtonElement>('pause-button'), error: element('error'),
 };
@@ -60,14 +47,22 @@ function syncMapUI(): void {
   element('pause-map-title').textContent = scene.map.name;
   element<HTMLSelectElement>('map-select').value = scene.map.id;
   element('location-label').textContent = [...scene.map.zones].reverse().find(zone => scene.player.state.x >= zone.from)!.name;
+  healthTest.hidden = scene.map.id !== 'plain';
   document.title = `설월 — ${scene.map.name}`;
   element('context-hint').textContent = scene.map.id === 'village'
-    ? '왼쪽 길 끝을 지나면 달빛 평원으로 이어집니다.'
+    ? `왼쪽 길 끝을 지나면 ${MAPS.plain.name}으로 이어집니다.`
     : scene.map.id === 'plain' ? '오른쪽 길 끝은 달맞이 마을로 이어집니다.' : '달빛이 닿는 곳까지, 가볍게 발을 옮겨보세요.';
   element('context-hint').classList.remove('quiet');
 }
 scene = createScene(selectedMap());
 syncMapUI();
+function testHealth(amount: number): void {
+  if (scene.map.id !== 'plain' || !scene.ready || scene.paused || transition.active) return;
+  scene.player.changeHealth(amount);
+  healthHUD.update(scene.player.state.hp);
+}
+element('test-heal').addEventListener('click', () => testHealth(10));
+element('test-damage').addEventListener('click', () => testHealth(-10));
 element('map-select').addEventListener('change', event => {
   const url = new URL(window.location.href);
   url.searchParams.set('map', (event.target as HTMLSelectElement).value);
@@ -96,6 +91,7 @@ async function travelTo(exit: MapExit): Promise<void> {
   controls.clear();
   const hudElement = document.querySelector<HTMLElement>('.hud')!;
   hudElement.inert = true;
+  healthTest.inert = true;
   help.hidden = true;
   helpButton.setAttribute('aria-expanded', 'false');
   try {
@@ -124,6 +120,7 @@ async function travelTo(exit: MapExit): Promise<void> {
     scene.traveling = false;
     controls.clear();
     hudElement.inert = false;
+    healthTest.inert = false;
   }
 }
 

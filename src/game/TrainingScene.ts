@@ -25,7 +25,7 @@ import { SACRED_SAKURA } from './villageData.ts';
 interface Hud {
   loading: HTMLElement;
   action: HTMLElement;
-  updateHealth: (current: number) => void;
+  updateHealth: (current: number, instant?: boolean) => void;
   hits: HTMLElement;
   hint: HTMLElement;
   pause: HTMLElement;
@@ -156,7 +156,7 @@ export class TrainingScene extends Phaser.Scene {
     this.renderPlayer(0);
     this.pixelLighting?.update(0, this.actor, groundBelow(this.actor.x, this.actor.y, this.map.surfaces));
     this.ready = true;
-    this.hud.updateHealth(this.player.state.hp);
+    this.hud.updateHealth(this.player.state.hp, true);
     this.hud.loading.style.opacity = '0';
     window.setTimeout(() => { this.hud.loading.hidden = true; }, 350);
     if (import.meta.env.DEV) window.__seolwol = {
@@ -204,7 +204,7 @@ export class TrainingScene extends Phaser.Scene {
   resetPlayer(): void {
     if (this.traveling) return;
     this.player.reset();
-    this.hud.updateHealth(this.player.state.hp);
+    this.hud.updateHealth(this.player.state.hp, true);
     this.controls.clear();
     this.previousX = this.map.spawn.x;
     this.previousY = this.map.spawn.y;

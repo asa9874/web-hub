@@ -94,6 +94,10 @@ export class PlayerController {
     if (this.state.grounded) this.state.vx = 0;
   }
 
+  changeHealth(amount: number): void {
+    this.state.hp = Math.min(MAX_PLAYER_HP, Math.max(0, this.state.hp + amount));
+  }
+
   reset(): void {
     this.state = {
       hp: MAX_PLAYER_HP,

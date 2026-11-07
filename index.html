@@ -20,20 +20,25 @@
               <span class="hp-values" aria-hidden="true"><span class="hp-label">HP</span> <span id="hp-current"></span><span class="hp-max"> / <span id="hp-max"></span></span></span>
             </div>
             <div id="hp-track" class="hp-track" role="progressbar" aria-label="플레이어 체력">
-              <div class="hp-fill"></div><span class="hp-tip" aria-hidden="true"></span>
+              <span class="hp-ghost"></span><span class="hp-fill"></span>
+              <span class="hp-recovery"></span><span class="hp-tip"></span>
             </div>
             <div class="identity-caption"><p id="map-title">달맞이 마을</p><span id="action" class="action">대기</span></div>
           </div>
         </div>
         <div class="hud-tools">
           <span id="hits" class="hits" aria-live="polite"></span>
-          <select id="map-select" class="map-select" aria-label="맵 선택"><option value="village">달맞이 마을</option><option value="plain">달빛 평원</option><option value="training">연무장</option></select>
+          <select id="map-select" class="map-select" aria-label="맵 선택"><option value="village">달맞이 마을</option><option value="plain">테스트 맵</option><option value="training">연무장</option></select>
           <button id="codex-button" class="codex-button" aria-haspopup="dialog" aria-expanded="false"><span class="book-icon" aria-hidden="true"></span>설정집</button>
           <button id="help-button" class="icon-button" aria-label="조작 안내" aria-expanded="false">?</button>
           <button id="pause-button" class="icon-button" aria-label="일시정지"><span class="pause-icon" aria-hidden="true"></span></button>
         </div>
       </header>
       <div class="location"><span></span><span id="location-label">등불 골목</span><span></span></div>
+      <div class="health-test" id="health-test" role="group" aria-label="체력 테스트" hidden>
+        <button type="button" id="test-heal">체력 +10</button>
+        <button type="button" id="test-damage">체력 −10</button>
+      </div>
       <div class="controls-hint" id="controls-hint">
         <span><kbd>←</kbd><kbd>→</kbd> 이동</span>
         <span><kbd>Shift</kbd> 달리기</span>

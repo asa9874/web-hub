@@ -18,6 +18,10 @@ try {
   page.on('response', response => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
   await page.goto('http://127.0.0.1:5190/', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__seolwol?.snapshot().ready);
+  const healthTest = page.getByRole('group', { name: '체력 테스트' });
+  const hp = page.getByRole('progressbar', { name: '플레이어 체력' });
+  assert.equal(await healthTest.isVisible(), false);
+  assert.equal(await hp.getAttribute('aria-valuenow'), '100');
   const snapshot = () => page.evaluate(() => window.__seolwol.snapshot());
   await page.evaluate(() => {
     window.__travelDocument = 'same-document';
@@ -37,7 +41,7 @@ try {
   await page.keyboard.up('ArrowLeft');
   await page.waitForTimeout(450);
   assert.equal((await snapshot()).nearbyExit, 'plain');
-  assert.equal(await page.locator('#map-exit-hint').textContent(), '← 달빛 평원으로 이동');
+  assert.equal(await page.locator('#map-exit-hint').textContent(), '← 테스트 맵으로 이동');
   const hintStyle = await page.locator('#map-exit-hint').evaluate(node => ({ opacity: Number(getComputedStyle(node).opacity), top: node.style.top }));
   assert.ok(hintStyle.opacity > 0.4 && hintStyle.opacity <= 0.55);
   assert.ok(parseFloat(hintStyle.top) < 38);
@@ -82,6 +86,14 @@ try {
   await page.screenshot({ path: 'test-results/map-travel/plain-arrival.png' });
   await page.waitForTimeout(1000);
   assert.equal((await snapshot()).mapId, 'plain', 'arrival cannot immediately bounce back');
+  assert.equal(await page.locator('#map-title').textContent(), '테스트 맵');
+  const damage = healthTest.getByRole('button', { name: '체력 −10' });
+  const heal = healthTest.getByRole('button', { name: '체력 +10' });
+  await damage.click();
+  assert.equal(await hp.getAttribute('aria-valuenow'), '90');
+  await heal.click();
+  assert.equal(await hp.getAttribute('aria-valuenow'), '100');
+  await damage.click();
   await page.keyboard.down('ArrowLeft'); await page.keyboard.down('Shift');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1410);
   await page.keyboard.up('ArrowLeft'); await page.keyboard.up('Shift');
@@ -99,6 +111,8 @@ try {
   await page.keyboard.down('ArrowRight');
   await arrived('village');
   await page.keyboard.up('ArrowRight');
+  assert.equal(await healthTest.isVisible(), false);
+  assert.equal(await hp.getAttribute('aria-valuenow'), '90', 'test damage carries over to the village');
   const returned = await snapshot();
   assert.equal(returned.x, 72); assert.equal(returned.facing, 1);
   assert.equal(returned.namedResidents.length, 1);
@@ -150,6 +164,7 @@ try {
   await arrived('plain');
   await page.keyboard.up('ArrowLeft');
   await page.screenshot({ path: 'test-results/map-travel/mobile-arrival.png' });
+  assert.equal(await healthTest.isVisible(), true);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await context.close();
   const video = await page.video().path();
@@ -159,13 +174,16 @@ try {
   reduced.on('pageerror', error => errors.push(error.message));
   await reduced.goto('http://127.0.0.1:5190/?map=plain', { waitUntil: 'networkidle' });
   await reduced.waitForFunction(() => window.__seolwol?.snapshot().ready);
+  await reduced.getByRole('button', { name: '체력 −10' }).click();
+  assert.equal(await reduced.locator('#hp-track').getAttribute('aria-valuenow'), '90');
+  assert.equal(await reduced.locator('#hp-track').evaluate(track => track.getAnimations({ subtree: true }).length), 0);
   await reduced.keyboard.down('ArrowRight'); await reduced.keyboard.down('Shift');
   await reduced.waitForFunction(() => window.__seolwol.snapshot().mapId === 'village' && !window.__seolwol.snapshot().traveling);
   await reduced.keyboard.up('ArrowRight'); await reduced.keyboard.up('Shift');
   assert.equal(await reduced.locator('#error').isVisible(), false);
   assert.deepEqual(errors, []);
   const result = { roundTrips: 3, walkingOutAndIn: true, elevatedTranslucentHint: true, sameDocument: true, inputIsolation: true, groundedArrival: true,
-    pauseAndCodex: true, lightingRestored: true, mobileTravel: true, reducedMotion: true, errors };
+    pauseAndCodex: true, lightingRestored: true, mobileTravel: true, reducedMotion: true, healthTestButtons: true, errors };
   await fs.writeFile('test-results/map-travel/result.json', JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result, null, 2));
 } catch (error) {
