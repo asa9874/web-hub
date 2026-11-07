@@ -89,15 +89,23 @@ try {
   assert.equal(await page.locator('#map-title').textContent(), '테스트 맵');
   const damage = healthTest.getByRole('button', { name: '체력 −10' });
   const heal = healthTest.getByRole('button', { name: '체력 +10' });
+  assert.equal(await healthTest.locator('.test-zone-title').textContent(), '체력 테스트');
+  const arrivalStandX = (await damage.boundingBox()).x;
   await damage.click();
   assert.equal(await hp.getAttribute('aria-valuenow'), '90');
-  await heal.click();
+  await heal.focus();
+  await page.keyboard.press('Enter');
   assert.equal(await hp.getAttribute('aria-valuenow'), '100');
   await damage.click();
   await page.keyboard.down('ArrowLeft'); await page.keyboard.down('Shift');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1410);
   await page.keyboard.up('ArrowLeft'); await page.keyboard.up('Shift');
   await page.waitForTimeout(450);
+  assert.ok((await damage.boundingBox()).x > arrivalStandX + 40, 'the stand follows the world as the camera scrolls left');
+  await page.keyboard.down('ArrowLeft'); await page.keyboard.down('Shift');
+  await page.waitForFunction(() => window.__seolwol.snapshot().x < 950);
+  await page.keyboard.up('ArrowLeft'); await page.keyboard.up('Shift');
+  await healthTest.waitFor({ state: 'hidden' });
   await page.screenshot({ path: 'test-results/map-travel/plain.png' });
   await page.keyboard.down('ArrowUp'); await page.waitForTimeout(200); await page.keyboard.up('ArrowUp');
   await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
@@ -147,6 +155,7 @@ try {
   for (let trip = 0; trip < 2; trip++) {
     await page.keyboard.down('ArrowLeft'); await page.keyboard.down('Shift');
     await arrived('plain');
+    assert.equal(await healthTest.count(), 1, 'the test zone is mounted once after every arrival');
     await page.keyboard.up('ArrowLeft'); await page.keyboard.up('Shift');
     await page.keyboard.down('ArrowRight'); await page.keyboard.down('Shift');
     await arrived('village');
@@ -170,11 +179,17 @@ try {
   const video = await page.video().path();
   await fs.copyFile(video, 'test-results/map-travel/travel-demo.webm');
 
-  const reduced = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
+  const reduced = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true, reducedMotion: 'reduce' });
   reduced.on('pageerror', error => errors.push(error.message));
   await reduced.goto('http://127.0.0.1:5190/?map=plain', { waitUntil: 'networkidle' });
   await reduced.waitForFunction(() => window.__seolwol?.snapshot().ready);
-  await reduced.getByRole('button', { name: '체력 −10' }).click();
+  const touchDamage = reduced.getByRole('button', { name: '체력 −10' });
+  const touchHeal = reduced.getByRole('button', { name: '체력 +10' });
+  const touchBounds = await touchDamage.boundingBox();
+  const healBounds = await touchHeal.boundingBox();
+  assert.ok(touchBounds.width >= 44 && touchBounds.height >= 44);
+  assert.ok(healBounds.x + healBounds.width <= touchBounds.x, 'touch targets do not overlap');
+  await touchDamage.tap();
   assert.equal(await reduced.locator('#hp-track').getAttribute('aria-valuenow'), '90');
   assert.equal(await reduced.locator('#hp-track').evaluate(track => track.getAnimations({ subtree: true }).length), 0);
   await reduced.keyboard.down('ArrowRight'); await reduced.keyboard.down('Shift');

@@ -54,7 +54,7 @@ Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령�
 
 - 기본: `/?map=village`
 - 전투 연무장: `/?map=training`
-- 테스트 맵 `/?map=plain`은 마을 왼쪽 끝과 연결된다. 화면 하단 버튼으로 체력을 10씩 변경할 수 있다.
+- 테스트 맵 `/?map=plain`은 마을 왼쪽 끝과 연결된다. **체력 테스트** 존의 스탠드로 체력을 10씩 변경할 수 있다.
 - 하단 대화부터 확인: `/?map=village&dialogue=bottom`
 - 짧은 대화부터 확인: `/?map=village&dialogue=floating`
 

@@ -31,10 +31,10 @@ const controls = new GameInput({
 const help = element('help-panel');
 const helpButton = element<HTMLButtonElement>('help-button');
 const healthHUD = new PlayerHealthHUD(element('hp-track'), element('hp-current'), element('hp-max'));
-const healthTest = element('health-test');
+const testZones = element('test-zones');
 
 const hud = {
-  loading: element('loading'), action: element('action'), hits: element('hits'),
+  loading: element('loading'), action: element('action'), hits: element('hits'), testZones,
   updateHealth: (current: number, instant?: boolean) => healthHUD.update(current, instant),
   hint: element('context-hint'), pause: element('pause-overlay'), help, helpButton,
   pauseButton: element<HTMLButtonElement>('pause-button'), error: element('error'),
@@ -47,7 +47,6 @@ function syncMapUI(): void {
   element('pause-map-title').textContent = scene.map.name;
   element<HTMLSelectElement>('map-select').value = scene.map.id;
   element('location-label').textContent = [...scene.map.zones].reverse().find(zone => scene.player.state.x >= zone.from)!.name;
-  healthTest.hidden = scene.map.id !== 'plain';
   document.title = `설월 — ${scene.map.name}`;
   element('context-hint').textContent = scene.map.id === 'village'
     ? `왼쪽 길 끝을 지나면 ${MAPS.plain.name}으로 이어집니다.`
@@ -56,13 +55,6 @@ function syncMapUI(): void {
 }
 scene = createScene(selectedMap());
 syncMapUI();
-function testHealth(amount: number): void {
-  if (scene.map.id !== 'plain' || !scene.ready || scene.paused || transition.active) return;
-  scene.player.changeHealth(amount);
-  healthHUD.update(scene.player.state.hp);
-}
-element('test-heal').addEventListener('click', () => testHealth(10));
-element('test-damage').addEventListener('click', () => testHealth(-10));
 element('map-select').addEventListener('change', event => {
   const url = new URL(window.location.href);
   url.searchParams.set('map', (event.target as HTMLSelectElement).value);
@@ -91,7 +83,7 @@ async function travelTo(exit: MapExit): Promise<void> {
   controls.clear();
   const hudElement = document.querySelector<HTMLElement>('.hud')!;
   hudElement.inert = true;
-  healthTest.inert = true;
+  testZones.inert = true;
   help.hidden = true;
   helpButton.setAttribute('aria-expanded', 'false');
   try {
@@ -120,7 +112,7 @@ async function travelTo(exit: MapExit): Promise<void> {
     scene.traveling = false;
     controls.clear();
     hudElement.inert = false;
-    healthTest.inert = false;
+    testZones.inert = false;
   }
 }
 

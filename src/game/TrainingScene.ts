@@ -14,6 +14,7 @@ import { MAPS, selectedMap } from './maps.ts';
 import type { GameMap, MapExit } from './maps.ts';
 import { BoundaryWalk, crossedExit, nearbyExit, WALK_OFFSCREEN_DISTANCE } from './mapTravel.ts';
 import { buildPlain } from './plainScenery.ts';
+import { TestZoneStands } from './testZones.ts';
 import { VILLAGE_TEXTURES } from './villageAssets.ts';
 import { MOMO_ANIMATIONS } from './npcAssets.ts';
 import { buildVillage } from './villageScenery.ts';
@@ -26,6 +27,7 @@ interface Hud {
   loading: HTMLElement;
   action: HTMLElement;
   updateHealth: (current: number, instant?: boolean) => void;
+  testZones: HTMLElement;
   hits: HTMLElement;
   hint: HTMLElement;
   pause: HTMLElement;
@@ -62,6 +64,7 @@ export class TrainingScene extends Phaser.Scene {
   traveling = false;
   private exitHint?: HTMLDivElement;
   private exitHintAlpha = 0;
+  private testZones?: TestZoneStands;
   private boundaryWalk?: { motion: BoundaryWalk; phase: 'out' | 'in'; finish: () => void };
   private readonly controls: GameInput;
   private readonly hud: Hud;
@@ -153,6 +156,20 @@ export class TrainingScene extends Phaser.Scene {
     });
     this.createExits();
     this.cameras.main.setScroll(this.cameraX, 0);
+    if (this.map.id === 'plain') {
+      const adjustHealth = (amount: number) => () => {
+        this.player.changeHealth(amount);
+        this.hud.updateHealth(this.player.state.hp);
+      };
+      this.testZones = new TestZoneStands(this, this.hud.testZones, [{
+        title: '체력 테스트', x: 1560, groundY: this.map.spawn.y,
+        stands: [
+          { offsetX: -58, label: '체력 +10', color: 'jade', symbol: '+', press: adjustHealth(10) },
+          { offsetX: 58, label: '체력 −10', color: 'rose', symbol: '−', press: adjustHealth(-10) },
+        ],
+      }], () => this.ready && !this.paused && !this.traveling);
+      this.testZones.sync(this.cameras.main);
+    }
     this.renderPlayer(0);
     this.pixelLighting?.update(0, this.actor, groundBelow(this.actor.x, this.actor.y, this.map.surfaces));
     this.ready = true;
@@ -193,6 +210,7 @@ export class TrainingScene extends Phaser.Scene {
   setPaused(value: boolean): void {
     this.paused = value;
     if (!this.ready) return;
+    this.testZones?.setPaused(value);
     this.accumulator = 0;
     this.controls.clear();
     this.hud.pause.hidden = !value;
@@ -640,6 +658,7 @@ export class TrainingScene extends Phaser.Scene {
     const shakeX = this.reducedMotion ? 0 : Math.sin(this.elapsed * 97) * this.shake;
     const shakeY = this.reducedMotion ? 0 : Math.cos(this.elapsed * 79) * this.shake * 0.45;
     this.cameras.main.setScroll(this.cameraX + shakeX, this.cameraY + shakeY);
+    this.testZones?.sync(this.cameras.main);
     // Update after camera movement so the world-space light grid and foot shadows never drift.
     this.pixelLighting?.update(this.elapsed, this.actor, groundBelow(this.actor.x, this.actor.y, this.map.surfaces));
     this.updateExits(dt);
