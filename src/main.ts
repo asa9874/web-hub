@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import './style.css';
 import { GameInput } from './game/input.ts';
+import { MAX_PLAYER_HP } from './game/controller.ts';
 import { TrainingScene } from './game/TrainingScene.ts';
 import { CharacterCodex } from './ui/characterCodex.ts';
 import { DialogueUI } from './ui/dialogueUI.ts';
@@ -29,8 +30,25 @@ const controls = new GameInput({
 
 const help = element('help-panel');
 const helpButton = element<HTMLButtonElement>('help-button');
+const hpTrack = element('hp-track');
+const hpCurrent = element('hp-current');
+element('hp-max').textContent = String(MAX_PLAYER_HP);
+hpTrack.setAttribute('aria-valuemin', '0');
+hpTrack.setAttribute('aria-valuemax', String(MAX_PLAYER_HP));
+
+function updateHealth(current: number): void {
+  const value = String(current);
+  if (hpTrack.getAttribute('aria-valuenow') === value) return;
+  const ratio = current / MAX_PLAYER_HP;
+  hpCurrent.textContent = value;
+  hpTrack.setAttribute('aria-valuenow', value);
+  hpTrack.style.setProperty('--hp', `${ratio * 100}%`);
+  hpTrack.dataset.low = String(ratio <= 0.25);
+  hpTrack.dataset.empty = String(current === 0);
+}
+
 const hud = {
-  loading: element('loading'), action: element('action'), hits: element('hits'),
+  loading: element('loading'), action: element('action'), hits: element('hits'), updateHealth,
   hint: element('context-hint'), pause: element('pause-overlay'), help, helpButton,
   pauseButton: element<HTMLButtonElement>('pause-button'), error: element('error'),
 };
@@ -83,9 +101,11 @@ async function travelTo(exit: MapExit): Promise<void> {
   try {
     await transition.run(MAPS[exit.destination].name, () => scene.walkOut(exit.side), async () => {
       const paused = scene.paused;
+      const hp = scene.player.state.hp;
       game.scene.stop('TrainingGround');
       game.scene.remove('TrainingGround');
       scene = createScene(MAPS[exit.destination], exit.arrival);
+      scene.player.state.hp = hp;
       scene.traveling = true;
       game.scene.add('TrainingGround', scene, false);
       const created = new Promise<void>(resolve => scene.events.once(Phaser.Scenes.Events.CREATE, resolve));

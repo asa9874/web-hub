@@ -40,7 +40,10 @@ export interface Attack {
   queued: number;
 }
 
+export const MAX_PLAYER_HP = 100;
+
 export interface PlayerState {
+  hp: number;
   x: number;
   y: number;
   vx: number;
@@ -93,6 +96,7 @@ export class PlayerController {
 
   reset(): void {
     this.state = {
+      hp: MAX_PLAYER_HP,
       x: this.spawn.x, y: this.spawn.y, vx: 0, vy: 0, facing: 1,
       grounded: this.surfaces.some(surface => Math.abs(surface.y - this.spawn.y) < 0.1 && this.spawn.x >= surface.x && this.spawn.x <= surface.x + surface.width),
       coyote: 0, jumpBuffer: 0, jumpHold: 0, airJumpsRemaining: 1, airTime: 0,
