@@ -67,7 +67,7 @@ try {
   const canvas = page.locator('#codex-animation');
   const animationCount = await page.locator('button[data-clip]').count();
   await page.waitForTimeout(300);
-  for (const [label, id] of [['대기','idle'],['걷기','walk'],['달리기','run'],['점프','jump'],['이단점프','double'],['1격','strike1'],['2격','strike2'],['3격','strike3'],['3연격','combo'],['표창 투척','throw']]) {
+  for (const [label, id] of [['대기','idle'],['걷기','walk'],['달리기','run'],['걸으며 베기','walkSlash'],['달리며 베기','runSlash'],['점프','jump'],['이단점프','double'],['점프 베기','jumpSlash'],['1격','strike1'],['2격','strike2'],['3격','strike3'],['3연격','combo'],['표창 투척','throw'],['걸으며 표창','walkThrow'],['달리며 표창','runThrow'],['점프 표창','jumpThrow']]) {
     await page.locator('[data-clip]').filter({ hasText: new RegExp(`^${label}$`) }).click();
     assert.equal(await canvas.getAttribute('data-clip'), id);
   }

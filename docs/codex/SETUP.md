@@ -70,7 +70,7 @@ Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령�
 
 | 명령 | 포트 | 확인 내용 |
 | --- | --- | --- |
-| `npm test` | 없음 | 순수 상태 25개: 플레이어·투척·자율 행동·맵 이동·연출 걷기·꽃잎 |
+| `npm test` | 없음 | 순수 상태 37개: 플레이어·투척 연속 입력/이동/점프·이동/점프 베기·자율 행동·맵 이동·꽃잎 |
 | `npm run build` | 없음 | 타입·프로덕션 빌드 |
 | `npm run test:browser` | 5174 | 연무장 이동·가변 점프·공격·기본 입력 |
 | `npm run test:codex` | 5176 | 설월 설정집·원화·동작·포커스·모바일 |
@@ -80,10 +80,22 @@ Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령�
 | `npm run test:dialogue` | 5184 | 두 대화창·초상화·입력·모바일 |
 | `npm run test:momo` | 5186 | 모모 원화·대기/걷기·마을·대화 이름 |
 | `npm run test:roam` | 5188 | 모모 자율 행동·대화 정지·일시정지·실제 영상 |
+| `npm run test:melee` | 5189 | 전용 전신 PNG·복귀 픽셀 일치·이동 3연격·명중 속도·반전·설정집 |
 | `npm run test:travel` | 5190 | 맵 왕복·목적지·암전·입력 격리·모바일·실제 DOM 포함 WebM |
 | `npm run test:monster` | 5197 | 목인 체력·근접/표창 피해·접촉 피해·피격 간격·초기화 |
 | `npm run test:audio` | 5200 | Web Audio 활성화·발소리/착지·카타나/표창·피격·버튼 |
 | `npm run test:sakura` | 5192 | 정적 벚나무·고정 접지/발광·낙화·정지·모바일·움직임 감소·녹화 |
+| `node tools/record-moving-melee.mjs` | 5194 | 실제 이동 베기 캔버스 시연·VP9 WebM 녹화 |
+| `npm run test:jump-melee` | 5196 | 점프 전용 도트·상태/복귀/접지·이단점프·공중 명중·시연 녹화 |
+| `npm run test:moving-throw` | 5199 | 걷기/달리기/점프 투척·속도/보행/접지·명중·원본 픽셀·시연 녹화 |
+
+이동 베기 v2 도트 내보내기는 `python tools/export_moving_melee.py`다(Pillow 필요). 기존 생성 원본을 공통 크롭·배율·팔레트로 처리하며 새로운 그림을 생성하지 않는다. 전신 도트·원본·프롬프트는 [제작 기록](../../assets/characters/seolwol-moving-slash-v2/generation-notes.md), 최신 녹화는 `recordings/moving-melee-v2.webm`이다.
+
+점프 베기는 `python tools/export_jump_melee.py`로 내보낸다(Pillow 필요). `test:jump-melee`는 Chrome VP9 MediaRecorder로 `recordings/jump-melee-v1.webm`을 만들며 별도 FFmpeg는 필요 없다. [점프 베기 상세](../jump-melee.md).
+
+표창은 사용자 요청으로 기존 1번만 사용한다. 현재 검증은 `npm run test:throw`이며 2·3번 미로딩과 연속 투척의 기본 모션 고정도 검사한다. 이전 `test:throw-cycle` 명령은 제거했고 3모션 영상·내보내기 도구는 미사용 시안 이력이다. [현재 표창 동작](../throw-cycle.md).
+
+이동 표창 도트는 `python tools/export_moving_throw.py`로 내보낸다(Pillow 필요). `test:moving-throw`는 실제 키보드 입력을 검증하고 Chrome VP9 MediaRecorder로 `recordings/moving-throw-v1.webm`을 만든다. [현재 이동 투척](../moving-throw.md).
 
 `test:travel`의 녹화에는 Playwright FFmpeg가 필요하다. 없으면 `npx playwright install ffmpeg`를 실행한다. 별도 `PLAYWRIGHT_BROWSERS_PATH`를 쓰는 환경은 설치와 실행에 같은 경로를 지정한다. 자세한 동작은 [맵 이동](../map-travel.md)을 참고한다.
 

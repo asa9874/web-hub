@@ -61,7 +61,7 @@ export interface PlayerState {
   lastGroundY: number;
   landTimer: number;
   attack: Attack | null;
-  throwAction: { time: number; facing: 1 | -1; released: boolean } | null;
+  throwAction: { time: number; facing: 1 | -1; released: boolean; queued: boolean } | null;
   comboStep: 0 | ComboStep;
   comboTimer: number;
 }
@@ -146,6 +146,12 @@ export class PlayerController {
     events.push({ type: 'attack' });
   }
 
+  private startThrow(facing: 1 | -1): void {
+    this.state.throwAction = { time: 0, facing, released: false, queued: false };
+    this.state.facing = facing;
+    this.state.comboStep = 0; this.state.comboTimer = 0;
+  }
+
   step(input: PlayerInput, delta: number): PlayerEvent[] {
     const dt = Math.min(delta, 0.05);
     this.hurtCooldown = Math.max(0, this.hurtCooldown - dt);
@@ -165,18 +171,21 @@ export class PlayerController {
       // Require a fresh press; holding jump must never spend the second jump.
       this.jump(input.jumpHeld, events, true);
     }
-    if (input.axis !== 0 && !state.attack && !state.throwAction) state.facing = input.axis > 0 ? 1 : -1;
+    if (input.axis !== 0) state.facing = input.axis > 0 ? 1 : -1;
     if (state.throwAction) {
       const action = state.throwAction;
+      if (input.throwPressed) action.queued = true;
       action.time += dt;
       if (!action.released && action.time >= THROW.releaseAt) {
         action.released = true;
         events.push({ type: 'throwRelease', x: state.x + action.facing * THROW.handX, y: state.y + THROW.handY, facing: action.facing });
       }
-      if (action.time >= THROW.duration) state.throwAction = null;
+      if (action.time >= THROW.duration) {
+        state.throwAction = null;
+        if (action.queued) this.startThrow(input.axis === 0 ? action.facing : input.axis > 0 ? 1 : -1);
+      }
     } else if (input.throwPressed && !state.attack) {
-      state.throwAction = { time: 0, facing: state.facing, released: false };
-      state.comboStep = 0; state.comboTimer = 0;
+      this.startThrow(state.facing);
     } else if (state.attack) {
       const attack = state.attack;
       const timing = COMBO[attack.stage];
@@ -196,8 +205,7 @@ export class PlayerController {
     }
 
     const topSpeed = input.run ? MOVEMENT.runSpeed : MOVEMENT.walkSpeed;
-    const attackControl = state.throwAction ? (state.grounded ? 0 : 0.65) : state.attack && state.grounded ? 0.3 : 1;
-    const targetSpeed = input.axis * topSpeed * attackControl;
+    const targetSpeed = input.axis * topSpeed;
     let acceleration: number = state.grounded ? MOVEMENT.groundAcceleration : MOVEMENT.airAcceleration;
     if (input.axis === 0) acceleration = state.grounded ? MOVEMENT.groundBraking : MOVEMENT.airBraking;
     else if (state.grounded && Math.sign(state.vx) !== Math.sign(input.axis)) acceleration = MOVEMENT.turnAcceleration;

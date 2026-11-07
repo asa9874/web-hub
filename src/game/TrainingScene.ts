@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
 import { CHARACTER, timedFrame } from './assets.ts';
+import { locomotionPose, movingMeleePose, strideAdvance } from './movingMelee.ts';
+import { jumpFrame, jumpMeleePose } from './jumpMelee.ts';
+import { movingThrowPose } from './movingThrow.ts';
 import { MOVEMENT, PlayerController } from './controller.ts';
 import type { PlayerEvent } from './controller.ts';
 import { COMBO, SHURIKEN_DAMAGE, hitBoxesOverlap } from './combat.ts';
@@ -10,7 +13,7 @@ import { GameSfx } from './gameSfx.ts';
 import { DamageNumbers } from './damageNumbers.ts';
 import { samplePlayerHurt } from './playerHurt.ts';
 import { renderSwingArc } from './swingArc.ts';
-import { drawShuriken, ShurikenSystem } from './throwing.ts';
+import { drawShuriken, ShurikenSystem, THROW } from './throwing.ts';
 import { buildScenery } from './scenery.ts';
 import { groundBelow, surfaceAtFeet } from './world.ts';
 import { MAPS, selectedMap } from './maps.ts';
@@ -68,7 +71,8 @@ interface ImpactSlash {
 
 const FIXED_STEP = 1 / 120;
 const DUMMY_HEALTH = 4;
-const ACTION_LABELS = { idle: '대기', hurt: '피격', walk: '걷기', run: '달리기', jump: '점프', slash: '베기', throw: '표창 투척' };
+const ACTION_LABELS = { idle: '대기', hurt: '피격', walk: '걷기', run: '달리기', jump: '점프', slash: '베기', throw: '표창 투척', walkSlash: '걸으며 베기', runSlash: '달리며 베기', jumpSlash: '점프 베기', walkThrow: '걸으며 표창', runThrow: '달리며 표창', jumpThrow: '점프 표창' };
+type CharacterAnimation = keyof typeof CHARACTER;
 
 export class TrainingScene extends Phaser.Scene {
   readonly player: PlayerController;
@@ -117,6 +121,7 @@ export class TrainingScene extends Phaser.Scene {
   private elapsed = 0;
   private idleTime = 0;
   private strideDistance = 0;
+  private stridePhase = 0;
   private stepDistance = 0;
   private lastSwingSound = -1;
   private hitStop = 0;
@@ -124,7 +129,10 @@ export class TrainingScene extends Phaser.Scene {
   private hitCount = 0;
   private hitNotice = 0;
   private hudClock = 0;
-  private currentAction: keyof typeof CHARACTER = 'idle';
+  private currentAction: CharacterAnimation = 'idle';
+  private movingMelee: ReturnType<typeof movingMeleePose> = null;
+  private jumpMelee: ReturnType<typeof jumpMeleePose> = null;
+  private movingThrow: ReturnType<typeof movingThrowPose> = null;
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap(), private readonly travel: {
@@ -291,6 +299,7 @@ export class TrainingScene extends Phaser.Scene {
     this.hitNotice = 0;
     this.idleTime = 0;
     this.strideDistance = 0;
+    this.stridePhase = 0;
     this.stepDistance = 0;
     this.groundDust.clear();
     this.particles = [];
@@ -329,9 +338,15 @@ export class TrainingScene extends Phaser.Scene {
       airTime: state.airTime, landTimer: state.landTimer,
       renderX: this.actor?.x, renderY: this.actor?.y, animation: this.currentAction,
       frame: Number(this.actor?.frame.name ?? 0), attackTime: state.attack?.time ?? null,
+      movingMelee: this.movingMelee, strideDistance: this.strideDistance, stridePhase: this.stridePhase, hitStop: this.hitStop,
+      jumpMelee: this.jumpMelee,
       attackId: state.attack?.id ?? null, comboStep: state.comboStep,
+      attackFacing: state.attack?.facing ?? null,
       attackStage: state.attack?.stage ?? null, queuedAttacks: state.attack?.queued ?? 0,
       throwTime: state.throwAction?.time ?? null,
+      throwFacing: state.throwAction?.facing ?? null,
+      queuedThrow: state.throwAction?.queued ?? false,
+      movingThrow: this.movingThrow,
       shurikens: { emitted: this.shurikens.emitted, active: this.shurikens.projectiles.map(item => ({ x: item.x, y: item.y, facing: item.facing })) },
       swingArc: this.swingArc,
       hits: this.hitCount, cameraX: this.cameraX, cameraY: this.cameraY,
@@ -421,7 +436,9 @@ export class TrainingScene extends Phaser.Scene {
   private updateBoundaryWalk(dt: number): void {
     const walk = this.boundaryWalk;
     if (!walk) return;
-    this.strideDistance += walk.motion.step(dt);
+    const distance = walk.motion.step(dt);
+    this.strideDistance += distance;
+    this.stridePhase += strideAdvance(MOVEMENT.walkSpeed, distance);
     this.player.state.x = walk.motion.x;
     this.previousX = walk.motion.x;
     if (!this.paused) this.elapsed += dt;
@@ -453,7 +470,9 @@ export class TrainingScene extends Phaser.Scene {
     for (const event of events) {
       if (event.type === 'throwRelease') {
         this.sfx.play('throw', 0.24, 1.38);
-        this.shurikens.spawn(event.x, event.y, event.facing);
+        const pose = movingThrowPose(state, this.stridePhase, 3);
+        const hand = pose ? CHARACTER[pose.key].data.releaseHands[pose.motionFrame] : { x: THROW.handX, y: THROW.handY };
+        this.shurikens.spawn(event.x + event.facing * (hand.x - THROW.handX), event.y + hand.y - THROW.handY, event.facing);
       }
       if (event.type === 'jump' && !event.airborne) {
         this.groundDust.emit(this.map.surfaces, 'jump', state.x, state.jumpOriginY, state.facing, state.vx);
@@ -552,7 +571,8 @@ export class TrainingScene extends Phaser.Scene {
         const applied = this.damageTarget(target, target.x >= impact.x ? 1 : -1, SHURIKEN_DAMAGE);
         this.sfx.play('shurikenHit', 0.20);
         this.damageNumbers.show(applied, impact.x, impact.y, impact.facing, 'shuriken');
-        this.hitStop = 0.025;
+        const state = this.player.state;
+        this.hitStop = state.grounded && this.controls.movementAxis === 0 && Math.abs(state.vx) <= 8 ? 0.025 : 0;
         this.shake = this.reducedMotion ? 0 : 0.5;
       }
       this.burst(impact.x, impact.y, 8, true);
@@ -580,7 +600,8 @@ export class TrainingScene extends Phaser.Scene {
       const hitBottom = Math.min(bounds.y + bounds.height, target.bounds.y + target.bounds.height);
       this.damageNumbers.show(applied, (hitLeft + hitRight) / 2, (hitTop + hitBottom) / 2,
         state.attack.facing, state.attack.stage === 3 ? 'finisher' : 'melee');
-      this.hitStop = timing.hitStop;
+      // Keep impact effects, but never interrupt a moving player's stride.
+      this.hitStop = state.grounded && this.controls.movementAxis === 0 && Math.abs(state.vx) <= 8 ? timing.hitStop : 0;
       this.shake = this.reducedMotion ? 0 : timing.shake;
       this.impactSlashes.push({
         target, localY: Phaser.Math.Clamp(state.y - 38 - target.sprite.y, -54, -14),
@@ -591,28 +612,27 @@ export class TrainingScene extends Phaser.Scene {
     }
   }
 
-  private visualFrame(dt: number): { key: keyof typeof CHARACTER; frame: number } {
+  private visualFrame(dt: number): { key: CharacterAnimation; frame: number } {
     const state = this.player.state;
-    if (state.throwAction) return { key: 'throw', frame: timedFrame(CHARACTER.throw.data.frames, state.throwAction.time * 1000, false) };
+    this.movingMelee = null;
+    this.jumpMelee = null;
+    this.movingThrow = null;
+    if (state.throwAction) {
+      const frame = timedFrame(CHARACTER.throw.data.frames, state.throwAction.time * 1000 * THROW.playbackRate, false);
+      this.movingThrow = movingThrowPose(state, this.stridePhase, frame);
+      return this.movingThrow ?? { key: 'throw', frame };
+    }
     if (state.attack) {
       const frames = COMBO[state.attack.stage].frames;
-      return { key: 'slash', frame: frames[timedFrame(frames, state.attack.time * 1000, false)].index };
+      const frame = frames[timedFrame(frames, state.attack.time * 1000, false)].index;
+      this.jumpMelee = jumpMeleePose(state, frame);
+      if (this.jumpMelee) return this.jumpMelee;
+      this.movingMelee = movingMeleePose(state.vx, state.grounded, this.stridePhase, frame, state.attack.facing);
+      return this.movingMelee ?? { key: 'slash', frame };
     }
-    if (!state.grounded) {
-      let frame = 2;
-      if (state.airJumpsRemaining === 0 && state.airTime < 0.065) frame = 2;
-      else if (state.airTime < 0.025) frame = 0;
-      else if (state.airTime < 0.065) frame = 1;
-      else if (Math.abs(state.vy) < 50) frame = 3;
-      // Keep the falling pose until collision confirms contact, regardless of airtime.
-      else if (state.vy > 0) frame = 4;
-      return { key: 'jump', frame };
-    }
-    if (state.landTimer > 0) return { key: 'jump', frame: 6 };
+    if (!state.grounded || state.landTimer > 0) return { key: 'jump', frame: jumpFrame(state) };
     if (Math.abs(state.vx) > 8) {
-      const key = Math.abs(state.vx) > 137 ? 'run' : 'walk';
-      const distancePerCycle = key === 'run' ? 104 : 64;
-      return { key, frame: Math.floor(this.strideDistance / distancePerCycle * 8) % 8 };
+      return locomotionPose(state.vx, this.stridePhase);
     }
     this.idleTime += dt * 1000;
     return { key: 'idle', frame: timedFrame(CHARACTER.idle.data.frames, this.idleTime, true) };
@@ -637,7 +657,7 @@ export class TrainingScene extends Phaser.Scene {
     if (!hurt) this.playerHurt = null;
     const pose = hurt && !state.attack && !state.throwAction ? { key: 'hurt' as const, frame: hurt.frame } : visual;
     this.currentAction = pose.key;
-    const flip = (state.attack?.facing ?? state.facing) < 0;
+    const flip = (state.attack?.facing ?? state.throwAction?.facing ?? state.facing) < 0;
     const drawX = x + (hurt?.offsetX ?? 0);
     this.actor.setTexture(pose.key, pose.frame).setOrigin(0.5, 92 / 96);
     this.actor.setPosition(drawX, y).setFlipX(flip);
@@ -780,6 +800,8 @@ export class TrainingScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05);
     if (this.traveling) { this.updateBoundaryWalk(dt); return; }
     if (this.paused) return;
+    // Starting to move also releases an impact freeze from a stationary swing.
+    if (this.controls.movementAxis !== 0) this.hitStop = 0;
     this.elapsed += dt;
     this.hitNotice = Math.max(0, this.hitNotice - dt);
     if (this.dialogueActive) {
@@ -805,6 +827,7 @@ export class TrainingScene extends Phaser.Scene {
         const state = this.player.state;
         const distance = Math.abs(state.vx) * FIXED_STEP;
         this.strideDistance += distance;
+        this.stridePhase += strideAdvance(state.vx, distance);
         if (state.grounded && Math.abs(state.vx) > 15) {
           this.stepDistance += distance;
           const running = Math.abs(state.vx) > 137;
@@ -847,7 +870,7 @@ export class TrainingScene extends Phaser.Scene {
     if (this.hudClock > 0.08) {
       this.hudClock = 0;
       this.hud.updateHealth(state.hp);
-      this.hud.action.textContent = state.attack ? `${state.attack.stage}격` : ACTION_LABELS[this.currentAction];
+      this.hud.action.textContent = state.attack ? `${this.movingMelee || this.jumpMelee ? `${ACTION_LABELS[this.currentAction]} · ` : ''}${state.attack.stage}격` : ACTION_LABELS[this.currentAction];
       const zone = [...this.map.zones].reverse().find(item => state.x >= item.from);
       const location = document.getElementById('location-label');
       if (location && zone) location.textContent = zone.name;

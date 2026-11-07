@@ -1,6 +1,7 @@
 import type { Surface } from './world.ts';
 
-export const THROW = { duration: 0.525, releaseAt: 0.24, speed: 1300, range: 650, handX: 23, handY: -44 } as const;
+const THROW_PLAYBACK_RATE = 3;
+export const THROW = { playbackRate: THROW_PLAYBACK_RATE, duration: 0.525 / THROW_PLAYBACK_RATE, releaseAt: 0.24 / THROW_PLAYBACK_RATE, speed: 1300, range: 650, handX: 23, handY: -44 } as const;
 
 export interface Shuriken {
   id: number; x: number; previousX: number; y: number; facing: 1 | -1; age: number; distance: number;

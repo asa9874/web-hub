@@ -2,9 +2,13 @@ import { CHARACTER, timedFrame } from '../game/assets.ts';
 import { samplePlayerHurt } from '../game/playerHurt.ts';
 import { COMBO } from '../game/combat.ts';
 import type { ComboStep } from '../game/combat.ts';
-import { PlayerController, MOVEMENT } from '../game/controller.ts';
+import { PlayerController } from '../game/controller.ts';
 import type { PlayerInput } from '../game/controller.ts';
 import { renderSwingArc } from '../game/swingArc.ts';
+import { locomotionPose, movingMeleePose, strideAdvance } from '../game/movingMelee.ts';
+import { jumpFrame, jumpMeleePose } from '../game/jumpMelee.ts';
+import { THROW } from '../game/throwing.ts';
+import { movingThrowPose } from '../game/movingThrow.ts';
 
 export const PREVIEW_CLIPS = [
   { id: 'idle', label: '대기', note: '눈 깜빡임과 미세한 호흡.' },
@@ -12,13 +16,19 @@ export const PREVIEW_CLIPS = [
   { id: 'hurtAir', label: '공중 피격', note: '다리를 접은 세 장으로 공중에서 움찔하고 점프를 이어 간다.' },
   { id: 'walk', label: '걷기', note: '방향키로 가볍게 걷는 동작.' },
   { id: 'run', label: '달리기', note: '달리는 속도에 맞춘 빠른 발걸음.' },
+  { id: 'walkSlash', label: '걸으며 베기', note: '걷는 발걸음과 속도를 유지하며 상체로 3연격.' },
+  { id: 'runSlash', label: '달리며 베기', note: '달리기를 끊지 않고 별도로 3연격.' },
   { id: 'jump', label: '점프', note: '도약 → 상승 → 정점 → 낙하 → 지면에 닿은 뒤 착지.' },
   { id: 'double', label: '이단점프', note: '공중에서 다시 도약한 뒤 착지하는 동작.' },
+  { id: 'jumpSlash', label: '점프 베기', note: '점프 전용 전신 도트로 공중에서 베고, 현재 상승·정점·낙하 자세로 복귀한다.' },
   { id: 'strike1', label: '1격', note: '기본 베기와 가로로 뻗는 초승달 궤적.' },
   { id: 'strike2', label: '2격', note: '되베기와 위로 감아 올리는 칼날 궤적.' },
   { id: 'strike3', label: '3격', note: '무게를 실은 마무리와 커다란 이중 반달.' },
   { id: 'combo', label: '3연격', note: '1격 → 2격 → 3격을 이어서 재생.' },
-  { id: 'throw', label: '표창 투척', note: '허리에서 꺼내 가슴 앞으로 가져온 뒤 손목으로 튕기는 동작. 표창은 별도의 투사체로 처리한다.' },
+  { id: 'throw', label: '표창 투척', note: '기존 기본 손목 투척만 3배속으로 이어 재생한다. 표창은 별도 투사체다.' },
+  { id: 'walkThrow', label: '걸으며 표창', note: '걷는 속도와 발걸음을 유지하며 기본 손목 투척을 잇는다.' },
+  { id: 'runThrow', label: '달리며 표창', note: '달리는 자세와 속도를 유지하며 표창을 던진다.' },
+  { id: 'jumpThrow', label: '점프 표창', note: '상승·정점·낙하 자세에 맞는 전신 도트로 표창을 던진다.' },
 ] as const;
 export type PreviewClip = typeof PREVIEW_CLIPS[number]['id'];
 
@@ -30,6 +40,7 @@ export class AnimationPreview {
   private elapsed = 0;
   private cycleTime = 0;
   private accumulator = 0;
+  private stridePhase = 0;
   private active = false;
   private playing = true;
   private facing: 1 | -1 = 1;
@@ -80,7 +91,7 @@ export class AnimationPreview {
   }
 
   restart(): void {
-    this.elapsed = 0; this.cycleTime = 0; this.accumulator = 0;
+    this.elapsed = 0; this.cycleTime = 0; this.accumulator = 0; this.stridePhase = 0;
     this.player.reset();
     if (this.clip.startsWith('strike')) {
       const stage = Number(this.clip.slice(-1)) as ComboStep;
@@ -106,19 +117,23 @@ export class AnimationPreview {
       this.cycleTime += dt;
       this.elapsed += dt;
       const crosses = (time: number) => before <= time && this.cycleTime > time;
-      const jumping = this.clip === 'jump' || this.clip === 'double';
+      const jumping = ['jump', 'double', 'jumpSlash', 'jumpThrow'].includes(this.clip);
+      const moving = ['walk', 'run', 'walkSlash', 'runSlash', 'walkThrow', 'runThrow'].includes(this.clip);
+      const movingAttack = this.clip === 'walkSlash' || this.clip === 'runSlash';
+      const movingThrow = this.clip === 'walkThrow' || this.clip === 'runThrow';
       const airHurt = this.clip === 'hurtAir';
       const input: PlayerInput = {
-        axis: 0, run: false,
+        axis: moving ? 1 : 0, run: ['run', 'runSlash', 'runThrow'].includes(this.clip),
         jumpPressed: (jumping || airHurt) && (crosses(0) || (this.clip === 'double' && crosses(0.42))),
         jumpHeld: (jumping || airHurt) && (this.cycleTime < 0.3 || (this.clip === 'double' && this.cycleTime >= 0.42 && this.cycleTime < 0.72)),
         jumpReleased: (jumping || airHurt) && (crosses(0.3) || (this.clip === 'double' && crosses(0.72))),
-        attackPressed: this.clip === 'combo' && (crosses(0) || crosses(0.1) || crosses(0.18)),
-        throwPressed: this.clip === 'throw' && crosses(0),
+        attackPressed: ((this.clip === 'combo' || movingAttack) && (crosses(0) || crosses(0.1) || crosses(0.18))) || (this.clip === 'jumpSlash' && crosses(0.12)),
+        throwPressed: ((this.clip === 'throw' || movingThrow) && (crosses(0) || crosses(0.1) || crosses(0.25))) || (this.clip === 'jumpThrow' && crosses(0.12)),
       };
       this.player.step(input, dt);
+      this.stridePhase += strideAdvance(this.player.state.vx, Math.abs(this.player.state.vx) * dt);
       this.accumulator -= dt;
-      const duration = this.clip === 'double' ? 1.8 : this.clip === 'jump' ? 1.35 : this.clip === 'combo' ? 1.5 : this.clip === 'throw' ? 1.15 : this.clip.startsWith('strike') ? 1.1 : Infinity;
+      const duration = this.clip === 'double' ? 1.8 : ['jump', 'jumpSlash', 'jumpThrow'].includes(this.clip) ? 1.35 : this.clip === 'combo' || movingAttack || movingThrow ? 1.5 : this.clip === 'throw' ? THROW.duration * 3 + 0.3 : this.clip.startsWith('strike') ? 1.1 : Infinity;
       if (this.cycleTime >= duration || ((this.clip === 'hurt' || airHurt) && this.cycleTime >= 1.25)) { this.restart(); break; }
     }
   }
@@ -132,26 +147,17 @@ export class AnimationPreview {
     const state = this.player.state;
     const hurt = this.previewHurt();
     if (hurt) return { key: 'hurt', frame: hurt.frame };
-    if (state.throwAction) return { key: 'throw', frame: timedFrame(CHARACTER.throw.data.frames, state.throwAction.time * 1000, false) };
+    if (state.throwAction) {
+      const frame = timedFrame(CHARACTER.throw.data.frames, state.throwAction.time * 1000 * THROW.playbackRate, false);
+      return movingThrowPose(state, this.stridePhase, frame) ?? { key: 'throw', frame };
+    }
     if (state.attack) {
       const frames = COMBO[state.attack.stage].frames;
-      return { key: 'slash', frame: frames[timedFrame(frames, state.attack.time * 1000, false)].index };
+      const frame = frames[timedFrame(frames, state.attack.time * 1000, false)].index;
+      return jumpMeleePose(state, frame) ?? movingMeleePose(state.vx, state.grounded, this.stridePhase, frame, state.attack.facing) ?? { key: 'slash', frame };
     }
-    if (!state.grounded) {
-      let frame = 2;
-      if (state.airJumpsRemaining === 0 && state.airTime < 0.065) frame = 2;
-      else if (state.airTime < 0.025) frame = 0;
-      else if (state.airTime < 0.065) frame = 1;
-      else if (Math.abs(state.vy) < 50) frame = 3;
-      else if (state.vy > 0) frame = 4;
-      return { key: 'jump', frame };
-    }
-    if (state.landTimer > 0) return { key: 'jump', frame: 6 };
-    if (this.clip === 'walk' || this.clip === 'run') {
-      const speed = this.clip === 'walk' ? MOVEMENT.walkSpeed : MOVEMENT.runSpeed;
-      const cycle = this.clip === 'walk' ? 64 : 104;
-      return { key: this.clip, frame: Math.floor(this.elapsed * speed / cycle * 8) % 8 };
-    }
+    if (!state.grounded || state.landTimer > 0) return { key: 'jump', frame: jumpFrame(state) };
+    if (Math.abs(state.vx) > 8) return locomotionPose(state.vx, this.stridePhase);
     return { key: 'idle', frame: timedFrame(CHARACTER.idle.data.frames, this.elapsed * 1000, true) };
   }
 
@@ -165,24 +171,25 @@ export class AnimationPreview {
     context.fillStyle = '#343b50'; context.fillRect(0, 228, 320, 1);
     context.fillStyle = '#171d2c'; context.fillRect(0, 229, 320, 27);
     context.fillStyle = '#293144';
-    const offset = this.clip === 'walk' || this.clip === 'run' ? this.elapsed * (this.clip === 'run' ? 250 : 105) * this.facing : 0;
+    const offset = ['walk', 'run', 'walkSlash', 'runSlash', 'walkThrow', 'runThrow'].includes(this.clip) ? (this.player.state.x - 500) * this.facing : 0;
     for (let x = -32; x < 352; x += 32) context.fillRect(Math.round(x - offset % 32), 237, 24, 1);
     const state = this.player.state;
     const x = 144;
     const y = state.y;
-    const zoom = this.clip === 'jump' || this.clip === 'double' ? 1 : 2;
+    const zoom = ['jump', 'double', 'jumpSlash', 'jumpThrow'].includes(this.clip) ? 1 : 2;
     const previewZoom = this.clip === 'hurtAir' ? 1 : zoom;
     context.save(); context.translate(x, 228); context.scale(previewZoom, previewZoom); context.translate(-x, -228);
     context.fillStyle = '#111727'; context.fillRect(x - 11, 228, 22, 3);
     const pose = this.pose();
-    const asset = CHARACTER[pose.key];
     const image = this.images.get(pose.key);
     if (image?.complete && image.naturalWidth) {
-      const width = asset.data.frameWidth;
+      const asset = CHARACTER[pose.key].data;
+      const width = asset.frameWidth;
       context.imageSmoothingEnabled = false;
       const recoil = this.previewHurt()?.offset ?? 0;
       context.save(); context.translate(x - recoil * this.facing, y); context.scale(this.facing, 1);
-      context.drawImage(image, pose.frame * width, 0, width, 96, -width / 2, -92, width, 96);
+      context.drawImage(image, pose.frame % asset.columns * width, Math.floor(pose.frame / asset.columns) * asset.frameHeight,
+        width, 96, -width / 2, -92, width, 96);
       context.restore();
     }
     const adapter = {

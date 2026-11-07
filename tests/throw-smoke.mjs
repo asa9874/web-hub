@@ -11,6 +11,8 @@ await fs.mkdir('test-results', { recursive: true });
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const unusedMotions = [];
+  page.on('response', response => { if (response.url().includes('/seolwol-throw-variants-v1/')) unusedMotions.push(response.url()); });
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
   await page.goto('http://127.0.0.1:5177/?map=training', { waitUntil: 'networkidle' });
@@ -18,24 +20,49 @@ try {
   const snapshot = () => page.evaluate(() => window.__seolwol.snapshot());
   const reset = async () => { await page.keyboard.press('r'); await page.waitForTimeout(100); };
 
+  await page.evaluate(() => {
+    window.__throwTrace = { frames: [], started: 0, active: true };
+    window.addEventListener('keydown', event => { if (event.code === 'KeyX') window.__throwTrace.started = performance.now(); }, { once: true });
+    const sample = () => {
+      if (!window.__throwTrace.active) return;
+      const state = window.__seolwol.snapshot();
+      window.__throwTrace.frames.push({ ...state, elapsed: performance.now() - window.__throwTrace.started });
+      if (state.shurikens.emitted === 1 && !window.__throwTrace.releaseImage) window.__throwTrace.releaseImage = document.querySelector('#game canvas').toDataURL();
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
   await page.keyboard.down('x');
-  await page.waitForTimeout(130);
-  const retrieval = await snapshot();
-  assert.equal(retrieval.animation, 'throw');
-  assert.equal(retrieval.shurikens.emitted, 0);
-  await page.screenshot({ path: 'test-results/seolwol-throw-retrieve.png' });
-  await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted === 1);
-  const release = await snapshot();
+  await page.waitForFunction(() => { const s = window.__seolwol.snapshot(); return s.shurikens.emitted === 1 && s.throwTime === null; });
+  const trace = await page.evaluate(() => { window.__throwTrace.active = false; return window.__throwTrace; });
+  const retrieval = trace.frames.find(s => s.animation === 'throw' && s.frame === 1 && s.shurikens.emitted === 0);
+  assert.ok(retrieval, 'retrieval still animates before the faster release');
+  const release = trace.frames.find(s => s.shurikens.emitted === 1);
   assert.equal(release.frame, 3);
   assert.equal(release.shurikens.active[0].y, 260);
-  await page.screenshot({ path: 'test-results/seolwol-throw-release.png' });
+  assert.ok(release.elapsed < 120, `release delay ${release.elapsed}ms`);
+  const recovery = trace.frames.find(s => s.shurikens.emitted === 1 && s.throwTime === null);
+  assert.ok(recovery.elapsed < 230, `complete motion ${recovery.elapsed}ms`);
+  await fs.writeFile('test-results/seolwol-throw-release.png', Buffer.from(trace.releaseImage.split(',')[1], 'base64'));
   await page.waitForTimeout(800);
   assert.equal((await snapshot()).shurikens.emitted, 1, 'holding X never throws repeatedly');
   await page.keyboard.up('x');
 
   await reset();
+  for (let shot = 1; shot <= 3; shot++) {
+    await page.keyboard.press('x');
+    await page.waitForFunction(() => window.__seolwol.snapshot().throwTime >= 0.02);
+    assert.equal((await snapshot()).animation, 'throw', 'every repeated shot uses only the original motion');
+    await page.waitForFunction(count => {
+      const s = window.__seolwol.snapshot();
+      return s.shurikens.emitted === count && s.throwTime === null;
+    }, shot);
+  }
+  assert.equal((await snapshot()).shurikens.emitted, 3, 'each new press starts another throw as soon as recovery ends');
+
+  await reset();
   await page.keyboard.press('x');
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(25);
   await page.keyboard.down('ArrowUp');
   await page.waitForTimeout(100);
   await page.keyboard.up('ArrowUp');
@@ -48,7 +75,7 @@ try {
   await page.keyboard.up('ArrowLeft');
   await page.waitForTimeout(80);
   await page.keyboard.press('x');
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(260);
   const independent = await snapshot();
   assert.equal(independent.throwTime, null);
   assert.equal(independent.shurikens.active.length, 1, 'projectile survives the character animation');
@@ -107,7 +134,8 @@ try {
   assert.equal(await page.locator('#codex-animation').getAttribute('data-frame'), 'throw-3');
   await page.screenshot({ path: 'test-results/codex-throw-motion.png' });
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ releaseFrame: release.frame, releaseY: release.shurikens.active[0].y, rightAndLeftHits: 2, independentProjectile: true, cancelBeforeRelease: true, codexClip: '표창 투척', errors }, null, 2));
+  assert.deepEqual(unusedMotions, [], 'unused motions are not loaded in the game or codex');
+  console.log(JSON.stringify({ releaseFrame: release.frame, releaseDelayMs: release.elapsed, motionDurationMs: recovery.elapsed, releaseY: release.shurikens.active[0].y, rapidThrows: 3, rightAndLeftHits: 2, independentProjectile: true, cancelBeforeRelease: true, codexClip: '표창 투척', errors }, null, 2));
 } finally {
   await browser?.close();
   await server.close();

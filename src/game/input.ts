@@ -35,9 +35,13 @@ export class GameInput {
     window.addEventListener('blur', () => { this.clear(); commands.blur(); });
   }
 
+  get movementAxis(): number {
+    return Number(this.down.has('ArrowRight')) - Number(this.down.has('ArrowLeft'));
+  }
+
   consume(): PlayerInput {
     const snapshot = {
-      axis: Number(this.down.has('ArrowRight')) - Number(this.down.has('ArrowLeft')),
+      axis: this.movementAxis,
       run: this.down.has('ShiftLeft') || this.down.has('ShiftRight'),
       jumpHeld: this.down.has('ArrowUp'),
       jumpPressed: this.jumpPressed,

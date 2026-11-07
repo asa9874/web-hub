@@ -191,6 +191,57 @@ test('attacks face the input direction, retain facing, and end their active wind
   assert.equal(player.state.attack, null);
 });
 
+test('melee and queued combos leave the entire movement trajectory unchanged', () => {
+  const baseline = create();
+  const attacking = create();
+  const stages = new Set<number>();
+  for (let tick = 0; tick < 260; tick++) {
+    // Accelerate, run, reverse, brake, then walk again during successive swings.
+    const movement = { axis: tick < 120 ? 1 : tick < 185 ? -1 : tick < 220 ? 0 : 1, run: tick >= 55 && tick < 150 };
+    baseline.step(input(movement), dt);
+    attacking.step(input({ ...movement, attackPressed: [0, 4, 8, 130, 134, 138, 225].includes(tick) }), dt);
+    if (attacking.state.attack) stages.add(attacking.state.attack.stage);
+    assert.equal(attacking.state.x, baseline.state.x, `position at tick ${tick}`);
+    assert.equal(attacking.state.vx, baseline.state.vx, `velocity at tick ${tick}`);
+    assert.equal(attacking.state.facing, baseline.state.facing, `movement facing at tick ${tick}`);
+  }
+  assert.deepEqual([...stages], [1, 2, 3]);
+});
+
+test('a moving melee hitbox follows the player while each swing retains its direction', () => {
+  const player = create();
+  player.state.vx = MOVEMENT.runSpeed;
+  player.step(input({ axis: 1, run: true, attackPressed: true }), dt);
+  const first = player.attackBounds()!;
+  player.step(input({ axis: -1, run: true }), dt);
+  const next = player.attackBounds()!;
+  assert.equal(player.state.facing, -1);
+  assert.equal(player.state.attack?.facing, 1);
+  assert.equal(next.x, player.state.x + 10);
+  assert.ok(next.x > first.x);
+  for (let tick = 0; tick < 30; tick++) player.step(input({ axis: -1, run: true, attackPressed: tick === 0 }), dt);
+  assert.equal(player.state.attack?.stage, 2);
+  assert.equal(player.state.attack?.facing, -1);
+  assert.equal(player.state.vx, -MOVEMENT.runSpeed);
+});
+
+test('airborne attacks and combos preserve horizontal and vertical jump trajectories', () => {
+  const baseline = create(), attacking = create();
+  let airborneAttacks = 0;
+  for (let tick = 0; tick < 230; tick++) {
+    const movement = input({ axis: tick < 90 ? 1 : -1, run: tick < 150,
+      jumpPressed: tick === 0 || tick === 50, jumpHeld: tick < 30 || (tick >= 50 && tick < 80),
+      jumpReleased: tick === 30 || tick === 80 });
+    baseline.step(movement, dt);
+    const events = attacking.step({ ...movement, attackPressed: [10, 15, 20, 57, 62, 67, 95].includes(tick) }, dt);
+    if (!attacking.state.grounded) airborneAttacks += events.filter(event => event.type === 'attack').length;
+    for (const field of ['x', 'y', 'vx', 'vy', 'grounded', 'airJumpsRemaining'] as const) {
+      assert.equal(attacking.state[field], baseline.state[field], `${field} at tick ${tick}`);
+    }
+  }
+  assert.ok(airborneAttacks >= 4);
+});
+
 test('rapid presses buffer a complete three-hit combo, with distinct hits and a final recovery', () => {
   const player = create();
   const stages: number[] = [];
@@ -241,15 +292,22 @@ test('throwing retrieves first, releases once from the hand, locks facing and co
   const player = create();
   player.step(input({ throwPressed: true }), dt);
   const releases = [];
+  let releasedAt = 0, recoveredAt = 0;
   for (let tick = 0; tick < 100; tick++) {
-    const events = player.step(input({ axis: -1, attackPressed: tick === 5 }), dt);
+    const throwing = player.state.throwAction !== null;
+    const events = player.step(input({ attackPressed: tick === 5 }), dt);
     const shots = events.filter(event => event.type === 'throwRelease');
-    if (tick < 27) assert.equal(shots.length, 0);
+    const elapsed = (tick + 1) * dt;
+    if (elapsed < 0.08) assert.equal(shots.length, 0);
+    if (shots.length) releasedAt = elapsed;
+    if (throwing && !player.state.throwAction) recoveredAt = elapsed;
     releases.push(...shots);
-    if (tick < 50) assert.equal(player.state.facing, 1);
+    if (throwing) assert.equal(player.state.facing, 1);
     if (tick === 5) assert.equal(player.state.attack, null);
   }
   assert.equal(releases.length, 1);
+  assert.ok(releasedAt >= 0.08 && releasedAt <= 0.08 + dt, `release at ${releasedAt}s`);
+  assert.ok(recoveredAt >= 0.175 && recoveredAt <= 0.175 + dt, `recovery at ${recoveredAt}s`);
   assert.equal(releases[0].facing, 1);
   assert.equal(releases[0].x, 190 + THROW.handX);
   assert.equal(releases[0].y, 304 + THROW.handY);
@@ -260,12 +318,71 @@ test('canceling the retrieval with a jump never spawns a delayed projectile', ()
   const player = create();
   player.step(input({ throwPressed: true, axis: -1 }), dt);
   assert.equal(player.state.throwAction?.facing, -1);
-  for (let tick = 0; tick < 20; tick++) player.step(input(), dt);
+  for (let tick = 0; tick < 5; tick++) assert.ok(!player.step(input(), dt).some(event => event.type === 'throwRelease'));
   player.step(input({ jumpPressed: true, jumpHeld: true }), dt);
   for (let tick = 0; tick < 120; tick++) {
     assert.ok(!player.step(input(), dt).some(event => event.type === 'throwRelease'));
   }
   assert.equal(player.state.throwAction, null);
+});
+
+test('buffered throws use the original hand position with one projectile per input and the next facing', () => {
+  const player = create();
+  const shots = [];
+  let queued = false;
+  for (let tick = 0; tick < 200; tick++) {
+    const origin = { x: player.state.x, y: player.state.y };
+    const events = player.step(input({ axis: tick === 0 ? 0 : -1, throwPressed: [0, 10, 34, 55, 78].includes(tick) }), dt);
+    queued ||= player.state.throwAction?.queued ?? false;
+    shots.push(...events.filter(event => event.type === 'throwRelease'));
+    for (const shot of events.filter(event => event.type === 'throwRelease')) {
+      assert.equal(shot.x, origin.x + shot.facing * THROW.handX);
+      assert.equal(shot.y, origin.y + THROW.handY);
+    }
+  }
+  assert.ok(queued);
+  assert.equal(shots.length, 5);
+  assert.deepEqual(shots.map(shot => shot.facing), [1, -1, -1, -1, -1]);
+  assert.equal(player.state.throwAction, null, 'buffer consumes one fresh press and does not autofire');
+});
+
+test('throwing and buffered throws leave walking, running, braking and jump trajectories unchanged', () => {
+  for (const jumping of [false, true]) {
+    const baseline = create(), throwing = create();
+    let released = 0;
+    for (let tick = 0; tick < 240; tick++) {
+      const movement = input({ axis: tick < 100 ? 1 : tick < 165 ? -1 : tick < 195 ? 0 : 1,
+        run: tick >= 35 && tick < 135, jumpPressed: jumping && [20, 75].includes(tick),
+        jumpHeld: jumping && ((tick >= 20 && tick < 48) || (tick >= 75 && tick < 103)),
+        jumpReleased: jumping && [48, 103].includes(tick) });
+      baseline.step(movement, dt);
+      const events = throwing.step({ ...movement, throwPressed: [0, 12, 40, 53, 80, 97, 123, 154, 180, 202, 222].includes(tick) }, dt);
+      released += events.filter(event => event.type === 'throwRelease').length;
+      for (const field of ['x', 'y', 'vx', 'vy', 'grounded', 'airJumpsRemaining'] as const) {
+        assert.equal(throwing.state[field], baseline.state[field], `${field} tick ${tick}, jumping ${jumping}`);
+      }
+    }
+    assert.ok(released >= 5);
+  }
+});
+
+test('canceling before release clears the queued throw, and reset clears a pending throw', () => {
+  const player = create();
+  player.step(input({ throwPressed: true }), dt);
+  player.step(input({ throwPressed: true }), dt);
+  assert.equal(player.state.throwAction?.queued, true);
+  player.step(input({ jumpPressed: true, jumpHeld: true }), dt);
+  for (let tick = 0; tick < 130; tick++) assert.ok(!player.step(input(), dt).some(event => event.type === 'throwRelease'));
+  player.step(input({ throwPressed: true }), dt);
+  let shots = 0;
+  for (let tick = 0; tick < 30; tick++) shots += player.step(input(), dt).filter(event => event.type === 'throwRelease').length;
+  assert.equal(shots, 1);
+  player.step(input({ throwPressed: true }), dt);
+  assert.ok(player.state.throwAction);
+  player.reset();
+  assert.equal(player.state.throwAction, null);
+  player.step(input({ throwPressed: true }), dt);
+  assert.equal(player.state.throwAction?.queued, false);
 });
 
 test('thrown stars sweep through thin targets and stop at the nearest collision in either direction', () => {

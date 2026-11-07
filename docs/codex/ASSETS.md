@@ -17,10 +17,23 @@
 | 걷기 | `assets/characters/seolwol-walk/walk-right-sheet.png`와 JSON | 64×96, 8장 |
 | 달리기 | `assets/characters/seolwol-run/run-right-sheet.png`와 JSON | 64×96, 8장 |
 | 점프 | `assets/characters/seolwol-jump/jump-right-sheet.png`와 JSON | 64×96, 8장, 실제 접지 연동 |
+| 점프 베기 | `assets/characters/seolwol-jump-slash-v1/jump-slash-right-sheet.png`와 JSON | 전용 전신 96×96·32장, 앵커 (48,92) |
 | 베기 | `assets/characters/seolwol-slash/slash-right-sheet.png`와 JSON | **96×96**, 4장, 앵커 (48,92) |
-| 투척 | `assets/characters/seolwol-throw/throw-right-sheet.png`와 JSON | 64×96, 6장, 표창 그림 미포함 |
+| 이동 베기 | `assets/characters/seolwol-moving-slash-v2/`의 `walk-slash-right-sheet.png`·`run-slash-right-sheet.png`와 JSON | 전용 전신, 동작별 96×96·32장, 앵커 (48,92) |
+| 투척 1 | `assets/characters/seolwol-throw/throw-right-sheet.png`와 JSON | 기존 손목 투척, 64×96·6장, 런타임 3배속 |
+| 이동·점프 투척 | `assets/characters/seolwol-moving-throw-v1/`의 `walk-throw-right-sheet.png`·`run-throw-right-sheet.png`·`jump-throw-right-sheet.png`와 JSON | 전용 전신, 각각 96×96·48장, 앵커 (48,92) |
 
 각 JSON은 같은 폴더에서 같은 접두사의 `.json`이다. 연결은 `src/game/assets.ts`, 3연격 시간·순서는 `combat.ts`가 관리한다. 원본 기준 설월의 실제 실루엣은 약 80px다. 반복 프레임 시간과 이동 기반 재생 시간을 구분한다.
+
+투척 JSON은 제작 당시 1배속 타이밍(발사 240ms·총 525ms)을 보존한다. 현재 게임·설정집은 `THROW.playbackRate=3`으로 재생하여 발사 80ms·총 175ms다. 원본 도트는 변경하지 않았다.
+
+투척은 연속 입력에도 **기존 1번 모션만** 사용한다. 2·3번은 사용자 거절로 import·프리로드·게임·설정집에서 제외했다. `seolwol-throw-variants-v1/`의 그림·JSON·생성 원본은 미사용 시안으로 보존한다. [거절된 제작 이력](../../assets/characters/seolwol-throw-variants-v1/generation-notes.md), [현재 연속 투척 동작](../throw-cycle.md).
+
+이동 투척은 같은 1번 손목 기법을 걷기·달리기·점프에 맞춰 내장 이미지 도구로 그린 전용 전신 시트를 사용한다. 8열×6행이며 시작·복귀는 기존 이동 전신 픽셀과 같다. JSON의 `releaseHands`를 현재 손끝 발사 위치로 사용한다. [제작·프롬프트](../../assets/characters/seolwol-moving-throw-v1/generation-notes.md), [이동 투척 상세](../moving-throw.md).
+
+걷기·달리기 공격은 원래 보행을 기준으로 내장 이미지 생성 도구에서 제작한 전용 전신 시트다. `walkSlash`·`runSlash`로 불러오며 공격 4포즈·보행 8단계의 완성 프레임을 선택한다. 마지막 복귀 행 8장은 원래 보행 전신 도트와 동일하다. 사용자가 거절한 상하체 잘라 붙이기·부분 뒤집기를 제거했다. [제작 원본·선택·프롬프트](../../assets/characters/seolwol-moving-slash-v2/generation-notes.md), [현재 규격과 시연](../moving-melee.md)을 참고한다.
+
+점프 베기도 기존 점프를 기준으로 제작한 전용 전신 PNG `jumpSlash`를 쓴다. 공격 4포즈×점프 8자세이며 접힌 다리·낙하 자세를 유지한다. 복귀 행은 원래 점프 전신 도트와 동일하다. [제작·프롬프트](../../assets/characters/seolwol-jump-slash-v1/generation-notes.md), [상태 연결·시연](../jump-melee.md)을 참고한다.
 
 ## 모모 — 선택된 원본
 
