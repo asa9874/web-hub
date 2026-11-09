@@ -4,6 +4,7 @@ import { PlayerController, MOVEMENT } from '../src/game/controller.ts';
 import { hitBoxesOverlap } from '../src/game/combat.ts';
 import type { PlayerInput } from '../src/game/controller.ts';
 import type { Surface } from '../src/game/world.ts';
+import { WALL_JUMP_SHAFT } from '../src/game/wallPractice.ts';
 import { ShurikenSystem, THROW } from '../src/game/throwing.ts';
 
 const dt = 1 / 120;
@@ -40,16 +41,44 @@ test('solid sides grab from both directions and slide slowly without holding a m
   }
 });
 
-test('jumping from a wall spends the air jump and avoids an immediate regrab', () => {
-  const player = approachWall(1);
-  assert.ok(player.state.wallSlide);
-  const y = player.state.y;
-  const events = player.step(input({ axis: 1, jumpPressed: true, jumpHeld: true }), dt);
-  assert.ok(events.some(event => event.type === 'jump' && event.airborne));
-  for (let step = 0; step < 10; step++) player.step(input({ axis: 1, jumpHeld: true }), dt);
-  assert.equal(player.state.wallSlide, null);
-  assert.equal(player.state.airJumpsRemaining, 0);
-  assert.ok(player.state.y < y - 20);
+test('a wall jump kicks away even while pressing into the wall and preserves the air jump', () => {
+  for (const side of [1, -1] as const) {
+    const player = approachWall(side);
+    assert.equal(player.state.wallSlide?.side, side);
+    const { x, y } = player.state;
+    const events = player.step(input({ axis: side, jumpPressed: true, jumpHeld: true }), dt);
+    assert.ok(events.some(event => event.type === 'jump' && event.airborne));
+    assert.equal(player.state.facing, -side);
+    for (let step = 0; step < 10; step++) player.step(input({ axis: side, jumpHeld: true }), dt);
+    assert.equal(player.state.wallSlide, null);
+    assert.equal(player.state.airJumpsRemaining, 1);
+    assert.ok(side * (x - player.state.x) > 15);
+    assert.ok(player.state.y < y - 20);
+  }
+});
+
+test('fresh jump presses alternate up the practice shaft after the air jump is spent', () => {
+  const [leftWall, rightWall] = WALL_JUMP_SHAFT;
+  const middle = (leftWall.x + leftWall.width + rightWall.x) / 2;
+  const player = new PlayerController([floor, ...WALL_JUMP_SHAFT], 2000, { x: middle + 2, y: 304 });
+  player.step(input({ axis: -1, jumpPressed: true, jumpHeld: true }), dt);
+  for (let step = 0; step < 70 && !player.state.wallSlide; step++) player.step(input({ axis: -1, jumpHeld: true }), dt);
+  assert.equal(player.state.wallSlide?.side, -1);
+  player.state.airJumpsRemaining = 0;
+  for (const side of [1, -1, 1]) {
+    const previousY = player.state.y;
+    player.step(input({ jumpPressed: true, jumpHeld: true }), dt);
+    for (let step = 0; step < 70 && !player.state.wallSlide; step++) player.step(input({ jumpHeld: true }), dt);
+    assert.equal(player.state.wallSlide?.side, side);
+    assert.ok(player.state.y < previousY - 40);
+    assert.equal(player.state.airJumpsRemaining, 0);
+    player.step(input({ jumpReleased: true }), dt);
+  }
+  player.step(input({ jumpPressed: true, jumpHeld: true }), dt);
+  for (let step = 0; step < 120 && !player.state.grounded; step++) player.step(input({ jumpHeld: true }), dt);
+  assert.equal(player.state.grounded, true);
+  assert.equal(player.state.y, WALL_JUMP_SHAFT[0].y);
+  assert.equal(player.state.airJumpsRemaining, 1);
 });
 
 test('a jump beside a ground-level wall rises before grabbing the wall', () => {

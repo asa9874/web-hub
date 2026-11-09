@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { makeTextures } from './scenery.ts';
-import { WALL_PRACTICE } from './wallPractice.ts';
+import { WALL_JUMP_SHAFT, WALL_PRACTICE } from './wallPractice.ts';
 
 // The floor remains continuous under the suspended practice slab.
 export function buildPlain(scene: Phaser.Scene, width: number): { lights: Phaser.GameObjects.Image[] } {
@@ -49,6 +49,18 @@ export function buildPlain(scene: Phaser.Scene, width: number): { lights: Phaser
   rig.fillStyle(0x9b91a3); rig.fillRect(x, y, wallWidth, 2);
   rig.fillStyle(0x93889e); rig.fillRect(x, y + 2, 2, depth - 4);
   rig.fillStyle(0x81778e); rig.fillRect(x + wallWidth - 2, y + 2, 2, depth - 4);
+  for (const wall of WALL_JUMP_SHAFT) {
+    const { x, y, width, depth } = wall;
+    rig.fillStyle(0x3b394f); rig.fillRect(x, y, width, depth);
+    for (let row = 0; row < depth - 8; row += 16) {
+      rig.fillStyle(row % 32 ? 0x4e4a62 : 0x56536b); rig.fillRect(x + 3, y + row + 4, width - 6, 15);
+      rig.fillStyle(0x6f6980); rig.fillRect(x + 3, y + row + 4, width - 6, 1);
+      rig.fillStyle(0x3f3b51); rig.fillRect(x + (row % 32 ? 17 : 29), y + row + 5, 2, 14);
+    }
+    rig.fillStyle(0x81768e); rig.fillRect(x, y, width, 3);
+    rig.fillStyle(0x888096); rig.fillRect(x, y + 3, 2, depth - 5);
+    rig.fillStyle(0x777085); rig.fillRect(x + width - 2, y + 3, 2, depth - 5);
+  }
   scene.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(100);
   return { lights: [] };
 }

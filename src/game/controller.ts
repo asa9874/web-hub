@@ -26,7 +26,8 @@ export const MOVEMENT = {
   wallSlideSpeed: 24,
   wallSlideAcceleration: 170,
   wallTakeoffTime: 0.075,
-  wallRegrabTime: 0.22,
+  wallPushSpeed: 180,
+  wallPushTime: 0.15,
 } as const;
 
 export interface PlayerInput {
@@ -100,6 +101,7 @@ export class PlayerController {
   private attackSerial = 0;
   private hurtCooldown = 0;
   private wallRegrab = 0;
+  private wallPush = 0;
   private readonly surfaces: readonly Surface[];
   private readonly solids: readonly Surface[];
   private readonly worldWidth: number;
@@ -131,6 +133,7 @@ export class PlayerController {
   reset(): void {
     this.hurtCooldown = 0;
     this.wallRegrab = 0;
+    this.wallPush = 0;
     this.state = {
       hp: MAX_PLAYER_HP,
       x: this.spawn.x, y: this.spawn.y, vx: 0, vy: 0, facing: 1,
@@ -143,7 +146,12 @@ export class PlayerController {
 
   private jump(held: boolean, events: PlayerEvent[], airborne = false): void {
     const state = this.state;
-    this.wallRegrab = state.wallSlide ? MOVEMENT.wallRegrabTime : MOVEMENT.wallTakeoffTime;
+    const wall = state.wallSlide;
+    this.wallRegrab = wall ? 0 : MOVEMENT.wallTakeoffTime;
+    if (wall) {
+      state.vx = -wall.side * MOVEMENT.wallPushSpeed;
+      this.wallPush = MOVEMENT.wallPushTime;
+    }
     state.wallSlide = null;
     if (airborne) state.airJumpsRemaining--;
     state.vy = -(held ? MOVEMENT.jumpSpeed : MOVEMENT.jumpCutSpeed);
@@ -158,7 +166,7 @@ export class PlayerController {
     state.throwAction = null;
     state.comboStep = 0;
     state.comboTimer = 0;
-    events.push({ type: 'jump', airborne });
+    events.push({ type: 'jump', airborne: airborne || Boolean(wall) });
   }
 
   private startAttack(stage: ComboStep, facing: 1 | -1, events: PlayerEvent[], queued = 0): void {
@@ -187,7 +195,10 @@ export class PlayerController {
       if (!contact || Math.abs(x - state.x) < Math.abs(contact.x - state.x)) contact = { surface, side, x, overlap };
     }
     state.x = contact?.x ?? nextX;
-    if (contact) state.vx = 0;
+    if (contact) {
+      state.vx = 0;
+      this.wallPush = 0;
+    }
     if (!contact || state.grounded || axis * contact.side < 0 || this.wallRegrab > 0) {
       state.wallSlide = null;
       return;
@@ -214,6 +225,7 @@ export class PlayerController {
     const dt = Math.min(delta, 0.05);
     this.hurtCooldown = Math.max(0, this.hurtCooldown - dt);
     this.wallRegrab = Math.max(0, this.wallRegrab - dt);
+    this.wallPush = Math.max(0, this.wallPush - dt);
     const state = this.state;
     const events: PlayerEvent[] = [];
     state.landTimer = Math.max(0, state.landTimer - dt);
@@ -224,13 +236,15 @@ export class PlayerController {
       if (state.comboTimer === 0) state.comboStep = 0;
     }
     if (input.jumpPressed) state.jumpBuffer = MOVEMENT.jumpBufferTime;
-    if (state.jumpBuffer > 0 && (state.grounded || state.coyote > 0)) {
+    const wallJump = input.jumpPressed && state.wallSlide;
+    if (wallJump || (state.jumpBuffer > 0 && (state.grounded || state.coyote > 0))) {
       this.jump(input.jumpHeld, events);
     } else if (input.jumpPressed && state.airJumpsRemaining > 0) {
       // Require a fresh press; holding jump must never spend the second jump.
       this.jump(input.jumpHeld, events, true);
     }
-    if (input.axis !== 0) state.facing = input.axis > 0 ? 1 : -1;
+    const axis = this.wallPush > 0 ? Math.sign(state.vx) : input.axis;
+    if (axis !== 0) state.facing = axis > 0 ? 1 : -1;
     if (state.throwAction) {
       const action = state.throwAction;
       if (input.throwPressed) action.queued = true;
@@ -264,13 +278,13 @@ export class PlayerController {
     }
 
     const topSpeed = input.run ? MOVEMENT.runSpeed : MOVEMENT.walkSpeed;
-    const targetSpeed = input.axis * topSpeed;
+    const targetSpeed = axis * topSpeed;
     let acceleration: number = state.grounded ? MOVEMENT.groundAcceleration : MOVEMENT.airAcceleration;
-    if (input.axis === 0) acceleration = state.grounded ? MOVEMENT.groundBraking : MOVEMENT.airBraking;
-    else if (state.grounded && Math.sign(state.vx) !== Math.sign(input.axis)) acceleration = MOVEMENT.turnAcceleration;
-    state.vx = approach(state.vx, targetSpeed, acceleration * dt);
+    if (axis === 0) acceleration = state.grounded ? MOVEMENT.groundBraking : MOVEMENT.airBraking;
+    else if (state.grounded && Math.sign(state.vx) !== axis) acceleration = MOVEMENT.turnAcceleration;
+    if (this.wallPush === 0) state.vx = approach(state.vx, targetSpeed, acceleration * dt);
     const nextX = Math.max(MOVEMENT.bodyHalfWidth, Math.min(this.worldWidth - MOVEMENT.bodyHalfWidth, state.x + state.vx * dt));
-    this.moveHorizontally(nextX, input.axis);
+    this.moveHorizontally(nextX, axis);
 
     if (input.jumpReleased && state.vy < -MOVEMENT.jumpCutSpeed) state.vy = -MOVEMENT.jumpCutSpeed;
     let gravity: number = state.vy < 0 ? MOVEMENT.risingGravity : MOVEMENT.fallingGravity;
@@ -298,6 +312,7 @@ export class PlayerController {
     state.grounded = Boolean(landing);
     if (landing) {
       state.wallSlide = null;
+      this.wallPush = 0;
       const impact = state.vy;
       state.y = landing.y;
       state.vy = 0;

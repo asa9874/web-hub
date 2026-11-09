@@ -2,7 +2,7 @@ import { SPAWN, SURFACES, TRAINING_TARGETS, WORLD_WIDTH } from './world.ts';
 import type { Surface } from './world.ts';
 import type { MonsterSpawn } from './monsters.ts';
 import { LANTERN_WORKSHOP } from './villageData.ts';
-import { WALL_PRACTICE } from './wallPractice.ts';
+import { WALL_JUMP_SHAFT, WALL_PRACTICE } from './wallPractice.ts';
 
 export type MapId = 'village' | 'training' | 'plain';
 
@@ -53,6 +53,7 @@ export const PLAIN_MAP: GameMap = {
   surfaces: [
     { x: 0, y: 304, width: 1920, depth: 200, kind: 'ground', material: 'earth' },
     WALL_PRACTICE,
+    ...WALL_JUMP_SHAFT,
   ],
   zones: [
     { from: 0, name: '조명 테스트 · 그늘' },

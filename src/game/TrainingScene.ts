@@ -9,7 +9,7 @@ import { COMBO, SHURIKEN_DAMAGE, hitBoxesOverlap } from './combat.ts';
 import type { ComboStep, HitBounds } from './combat.ts';
 import { GameInput } from './input.ts';
 import { GroundDust } from './groundDust.ts';
-import { WALL_PRACTICE } from './wallPractice.ts';
+import { WALL_JUMP_SHAFT, WALL_PRACTICE } from './wallPractice.ts';
 import { GameSfx } from './gameSfx.ts';
 import { DamageNumbers } from './damageNumbers.ts';
 import { samplePlayerHurt } from './playerHurt.ts';
@@ -216,6 +216,9 @@ export class TrainingScene extends Phaser.Scene {
       zones.push({ title: '조명 테스트', x: 826, groundY: this.map.spawn.y, stands: [] });
       zones.push({ title: '벽 미끄러짐', x: WALL_PRACTICE.x + WALL_PRACTICE.width / 2,
         groundY: WALL_PRACTICE.y + WALL_PRACTICE.depth, stands: [] });
+      const [leftWall, rightWall] = WALL_JUMP_SHAFT;
+      zones.push({ title: '벽 점프', x: (leftWall.x + leftWall.width + rightWall.x) / 2,
+        groundY: this.map.spawn.y, titleHeight: 64, stands: [] });
       const dummy = this.targets.find(target => target.monster === MONSTERS.woodenDummy);
       if (dummy) {
         zones.push({
@@ -897,9 +900,10 @@ export class TrainingScene extends Phaser.Scene {
       const trackingY = state.y > state.lastGroundY + 75 ? state.y : state.lastGroundY;
       const nearCanal = this.map.id === 'village' && this.map.surfaces.some(surface => surface.kind === 'bridge' && state.x > surface.x - 100 && state.x < surface.x + surface.width + 100);
       // Leave more room below the bridge for the water when the player crosses or jumps.
-      const targetY = Phaser.Math.Clamp(trackingY - (nearCanal ? 262 : 304) - treeProximity * 28, -110, 150);
+      const restingY = trackingY - (nearCanal ? 262 : 304) - treeProximity * 28;
+      const targetY = Phaser.Math.Clamp(Math.min(restingY, state.y - 118), -180, 150);
       this.cameraX = Phaser.Math.Linear(this.cameraX, targetX, 1 - Math.exp(-dt * 6));
-      this.cameraY = Phaser.Math.Linear(this.cameraY, targetY, 1 - Math.exp(-dt * 4));
+      this.cameraY = Math.min(Phaser.Math.Linear(this.cameraY, targetY, 1 - Math.exp(-dt * 4)), state.y - 96);
     }
     this.shake = Math.max(0, this.shake - dt * 7);
     const shakeX = this.reducedMotion ? 0 : Math.sin(this.elapsed * 97) * this.shake;
