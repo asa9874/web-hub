@@ -1,3 +1,5 @@
+import type { RainRoof } from './rainMotion.ts';
+
 export interface VillageLight {
   id: string; x: number; y: number; radius: number; color: number; intensity: number;
   layer: 'buildings' | 'street' | 'bridge'; type: 'window' | 'lantern' | 'sakura';
@@ -57,6 +59,11 @@ export const LANTERN_WORKSHOP = {
   wall: { x: workshopX + 79, y: 185, width: 208, height: 101, projectionOffsetY: -42 },
   lamp: { x: workshopX + 183, y: 209 },
 } as const;
+
+export const VILLAGE_RAIN_ROOFS = [
+  { layer: 'background', x: workshopX + 22, y: 148, width: 322 },
+  { layer: 'play', x: LANTERN_WORKSHOP.porch.x + 3, y: 178, width: 330 },
+] as const satisfies readonly RainRoof[];
 // Named character preview: retain the approved v1 native scale and a fixed walking-plane root.
 export const NAMED_RESIDENTS = [
   { id: 'pink-rabbit-child', x: 405, asset: 'pink-rabbit-child', flip: false, roam: { radius: 30, idleMin: 1.5, idleMax: 3.2 } },

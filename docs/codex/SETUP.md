@@ -53,6 +53,7 @@ npm run dev
 Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령의 `npm.cmd`를 사용한다. 개발 주소는 `http://127.0.0.1:5173`, 서버 포트는 고정이라 사용 중이면 먼저 충돌을 해결한다.
 
 - 기본: `/?map=village`
+- 비 오는 달맞이 마을: `/?map=village&weather=rain`
 - 전투 연무장: `/?map=training`
 - 테스트 맵 `/?map=plain`은 마을 왼쪽 끝과 연결된다. **체력 테스트** 존의 스탠드로 체력을 10씩 변경할 수 있다.
 - 하단 대화부터 확인: `/?map=village&dialogue=bottom`
@@ -79,6 +80,7 @@ Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령�
 | `npm run test:lighting` | 5181 | 조명 켜기/끄기·그림자 방향·점프 접지 |
 | `npm run test:water` | 5202 | 물 반사 전후 픽셀·물가 경계·점프·두 다리·일시정지 |
 | `npm run test:workshop` | 5203 | 공방 통로 접지·앞기둥 가려짐 캡처·등롱 양쪽 벽 투영·점프·조명 |
+| `npm run test:rain` | 5204 | 날씨 맵 선택·처마 차단·바닥 물튀김·맵 왕복·일시정지·움직임 감소 |
 | `npm run test:dialogue` | 5184 | 두 대화창·초상화·입력·모바일 |
 | `npm run test:momo` | 5186 | 모모 원화·대기/걷기·마을·대화 이름 |
 | `npm run test:roam` | 5188 | 모모 자율 행동·대화 정지·일시정지·실제 영상 |

@@ -42,6 +42,7 @@
 | `src/game/lightField.ts`, `lightTest.ts`, `lightTestScenery.ts` | 테스트 맵의 국소 조도·석판 차폐, 월드 곱셈·발광 합성, 등과 비교 사물 |
 | `src/game/waterReflections.ts` | 마을 수면에 현재 인물 프레임·경관·등롱의 상하 반전, 물결 띠 왜곡과 깊이 감쇠 |
 | `src/game/lanternWorkshop.ts`, `villageData.ts` | 공방의 후경·플레이층·전경, 등롱과 회벽의 배치, 벽면 실루엣 투영 |
+| `src/game/rainMotion.ts`, `villageRain.ts` | 계층별 빗줄기와 지붕·바닥 충돌 판정, 화면에 보이는 비와 물튀김 표시 |
 | `src/game/footProjection.ts` | 마을과 테스트 맵이 공유하는 현재 프레임 실루엣 캐시·바닥 투영 |
 | `src/game/actorSurfaceLight.ts` | 현재 도트의 알파에 맞춘 월드 방향 반사광과 자체 음영 |
 | `src/game/dialogue.ts` | 대사·화자·표정·타이핑·진행 상태 |

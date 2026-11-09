@@ -16,7 +16,7 @@ import { renderSwingArc } from './swingArc.ts';
 import { drawShuriken, ShurikenSystem, THROW } from './throwing.ts';
 import { buildScenery } from './scenery.ts';
 import { groundBelow, surfaceAtFeet } from './world.ts';
-import { MAPS, selectedMap } from './maps.ts';
+import { isRainyVillage, MAPS, selectedMap } from './maps.ts';
 import type { GameMap, MapExit } from './maps.ts';
 import { BoundaryWalk, crossedExit, nearbyExit, WALK_OFFSCREEN_DISTANCE } from './mapTravel.ts';
 import { buildPlain } from './plainScenery.ts';
@@ -176,7 +176,7 @@ export class TrainingScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.roundPixels = true;
-    if (this.map.id === 'village') this.villageView = buildVillage(this, this.reducedMotion);
+    if (this.map.id === 'village') this.villageView = buildVillage(this, this.reducedMotion, isRainyVillage());
     this.lanternLights = this.villageView?.lights ?? (this.map.id === 'plain' ? buildPlain(this, this.map.width) : buildScenery(this)).lights;
     if (this.map.id === 'plain') this.lightTest = new LightTest(this, this.reducedMotion);
     this.shadow = this.add.ellipse(this.map.spawn.x, this.map.spawn.y, 22, 5, 0x101827, 0.45).setDepth(4);
@@ -228,6 +228,7 @@ export class TrainingScene extends Phaser.Scene {
     }
     this.renderPlayer(0);
     this.villageView?.reflections.update(0, this.actor);
+    this.villageView?.rain?.update(0);
     this.pixelLighting?.update(0, this.actor, groundBelow(this.actor.x, this.actor.y, this.map.surfaces));
     this.ready = true;
     this.hud.updateHealth(this.player.state.hp, true);
@@ -319,6 +320,7 @@ export class TrainingScene extends Phaser.Scene {
     return {
       mapId: this.map.id, mapWidth: this.map.width,
       sakura: this.villageView?.sakura.snapshot() ?? null,
+      rain: this.villageView?.rain?.snapshot() ?? null,
       traveling: this.traveling,
       travelWalk: this.boundaryWalk?.phase ?? null,
       nearbyExit: nearbyExit(this.map, state.x)?.destination ?? null,
@@ -446,6 +448,7 @@ export class TrainingScene extends Phaser.Scene {
     if (!this.paused) this.elapsed += dt;
     this.renderPlayer(dt);
     this.renderEffects(this.paused ? 0 : dt);
+    this.villageView?.rain?.update(this.elapsed);
     this.pixelLighting?.update(this.elapsed, this.actor, this.player.state.y);
     this.hud.action.textContent = '걷기';
     if (walk.motion.done) {
@@ -867,6 +870,7 @@ export class TrainingScene extends Phaser.Scene {
     this.cameras.main.setScroll(this.cameraX + shakeX, this.cameraY + shakeY);
     this.testZones?.sync(this.cameras.main);
     this.villageView?.reflections.update(this.elapsed, this.actor);
+    this.villageView?.rain?.update(this.elapsed);
     // Update after camera movement so the world-space light grid and foot shadows never drift.
     this.pixelLighting?.update(this.elapsed, this.actor, groundBelow(this.actor.x, this.actor.y, this.map.surfaces));
     this.updateExits(dt);

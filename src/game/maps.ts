@@ -64,6 +64,10 @@ export const PLAIN_MAP: GameMap = {
 
 export const MAPS: Record<MapId, GameMap> = { village: VILLAGE_MAP, training: TRAINING_MAP, plain: PLAIN_MAP };
 
+export function isRainyVillage(): boolean {
+  return new URLSearchParams(window.location.search).get('weather') === 'rain';
+}
+
 export function selectedMap(): GameMap {
   const id = new URLSearchParams(window.location.search).get('map');
   return id === 'training' || id === 'plain' ? MAPS[id] : VILLAGE_MAP;

@@ -5,12 +5,13 @@ import { VILLAGE_DIMENSIONS } from './villageAssets.ts';
 import { MOMO_ANIMATIONS, MOMO_WALK } from './npcAssets.ts';
 import { NpcRoam } from './npcRoam.ts';
 import { timedFrame } from './assets.ts';
-import { BRIDGE_DECK_Y, CANALS, HOUSES, LANTERN_WORKSHOP, NAMED_RESIDENTS, RESIDENTS, STALLS, VILLAGE_LAYERS } from './villageData.ts';
+import { BRIDGE_DECK_Y, CANALS, HOUSES, LANTERN_WORKSHOP, NAMED_RESIDENTS, RESIDENTS, STALLS, VILLAGE_LAYERS, VILLAGE_RAIN_ROOFS } from './villageData.ts';
 import type { VillageLight, VillageOccluder } from './villageData.ts';
 import windowRegions from '../../assets/environment/moon-market/light-regions.json';
 import { buildSacredSakura } from './sacredSakura.ts';
 import { WaterReflections, waterRippleShift } from './waterReflections.ts';
 import { buildLanternWorkshop } from './lanternWorkshop.ts';
+import { VillageRain } from './villageRain.ts';
 
 export interface VillageView {
   lights: Phaser.GameObjects.Image[];
@@ -20,10 +21,11 @@ export interface VillageView {
   sakura: ReturnType<typeof buildSacredSakura>;
   reflections: WaterReflections;
   workshop: ReturnType<typeof buildLanternWorkshop>;
+  rain?: VillageRain;
   update(time: number, dt: number, conversation: { talking: boolean; playerX: number }): void;
 }
 
-export function buildVillage(scene: Phaser.Scene, reducedMotion: boolean): VillageView {
+export function buildVillage(scene: Phaser.Scene, reducedMotion: boolean, rainy: boolean): VillageView {
   makeTextures(scene);
   // A small stepped halo replaces the smooth radial-gradient texture used by the training map.
   for (const radius of [35,38,48]) {
@@ -56,12 +58,24 @@ export function buildVillage(scene: Phaser.Scene, reducedMotion: boolean): Villa
   };
 
   const sky = scene.add.graphics().setDepth(-100).setScrollFactor(0);
-  sky.fillGradientStyle(0x171c32,0x25223d,0x51435a,0x353348,1);
+  if (rainy) sky.fillGradientStyle(0x1c2537, 0x202b3c, 0x405167, 0x334256, 1);
+  else sky.fillGradientStyle(0x171c32,0x25223d,0x51435a,0x353348,1);
   sky.fillRect(0,0,640,360);
-  sky.fillStyle(0xd3b6c2,0.45);
-  for (let index=0;index<45;index++) sky.fillRect((index*97+19)%640,12+(index*31)%130,1,1);
-  sky.fillStyle(0xe5d8c7);sky.fillCircle(513,53,20);
-  sky.fillStyle(0x26233d);sky.fillCircle(520,48,18);
+  if (rainy) {
+    sky.fillStyle(0x101725, .22);
+    sky.fillPoints([{ x: 0, y: 23 }, { x: 165, y: 23 }, { x: 198, y: 33 }, { x: 317, y: 33 },
+      { x: 356, y: 27 }, { x: 640, y: 27 }, { x: 640, y: 53 }, { x: 519, y: 53 },
+      { x: 472, y: 61 }, { x: 278, y: 61 }, { x: 224, y: 48 }, { x: 0, y: 48 }], true);
+    sky.fillStyle(0x526378, .14);
+    sky.fillPoints([{ x: 0, y: 90 }, { x: 210, y: 90 }, { x: 268, y: 80 }, { x: 493, y: 80 },
+      { x: 555, y: 88 }, { x: 640, y: 88 }, { x: 640, y: 107 }, { x: 407, y: 107 },
+      { x: 348, y: 100 }, { x: 140, y: 100 }, { x: 90, y: 112 }, { x: 0, y: 112 }], true);
+  } else {
+    sky.fillStyle(0xd3b6c2,0.45);
+    for (let index=0;index<45;index++) sky.fillRect((index*97+19)%640,12+(index*31)%130,1,1);
+    sky.fillStyle(0xe5d8c7);sky.fillCircle(513,53,20);
+    sky.fillStyle(0x26233d);sky.fillCircle(520,48,18);
+  }
   const hills = scene.add.graphics().setDepth(-90).setScrollFactor(.12,.08);
   hills.fillStyle(0x37384f);
   const ridge=[{x:-100,y:360}];
@@ -209,9 +223,10 @@ export function buildVillage(scene: Phaser.Scene, reducedMotion: boolean): Villa
   }
   scene.add.image(0,0,'vignette').setOrigin(0).setScrollFactor(0).setDepth(100).setAlpha(.5);
   const reflections = new WaterReflections(scene, reflectedScenery, residents, lightSources, reducedMotion);
+  const rain = rainy ? new VillageRain(scene, width, VILLAGE_MAP.surfaces, VILLAGE_RAIN_ROOFS, reducedMotion) : undefined;
 
   return {
-    lights, lightSources, occluders, residents, sakura, reflections, workshop,
+    lights, lightSources, occluders, residents, sakura, reflections, workshop, rain,
     update(time:number, dt:number, conversation) {
       sakura.update(time, dt);
       for (const resident of residents) {

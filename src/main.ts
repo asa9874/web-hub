@@ -8,7 +8,7 @@ import { MapTransition } from './ui/mapTransition.ts';
 import { PlayerHealthHUD } from './ui/playerHealthHUD.ts';
 import { bindPauseVolume } from './ui/pauseVolume.ts';
 import { VillageMusic } from './game/villageMusic.ts';
-import { MAPS, selectedMap } from './game/maps.ts';
+import { isRainyVillage, MAPS, selectedMap } from './game/maps.ts';
 import type { GameMap, MapExit } from './game/maps.ts';
 
 function element<T extends HTMLElement>(id: string): T {
@@ -45,13 +45,18 @@ const hud = {
 function createScene(map: GameMap, arrival?: MapExit['arrival']): TrainingScene {
   return new TrainingScene(controls, hud, map, { arrival, onExit: exit => { void travelTo(exit); } });
 }
+function mapDisplayName(map: GameMap): string {
+  return map.id === 'village' && isRainyVillage() ? '비 오는 달맞이 마을' : map.name;
+}
+
 function syncMapUI(): void {
   music.setInVillage(scene.map.id === 'village');
-  element('map-title').textContent = scene.map.name;
-  element('pause-map-title').textContent = scene.map.name;
-  element<HTMLSelectElement>('map-select').value = scene.map.id;
+  const name = mapDisplayName(scene.map);
+  element('map-title').textContent = name;
+  element('pause-map-title').textContent = name;
+  element<HTMLSelectElement>('map-select').value = scene.map.id === 'village' && isRainyVillage() ? 'village-rain' : scene.map.id;
   element('location-label').textContent = [...scene.map.zones].reverse().find(zone => scene.player.state.x >= zone.from)!.name;
-  document.title = `설월 — ${scene.map.name}`;
+  document.title = `설월 — ${name}`;
   element('context-hint').textContent = scene.map.id === 'village'
     ? `왼쪽 길 끝을 지나면 ${MAPS.plain.name}으로 이어집니다.`
     : scene.map.id === 'plain' ? '오른쪽 길 끝은 달맞이 마을로 이어집니다.' : '달빛이 닿는 곳까지, 가볍게 발을 옮겨보세요.';
@@ -61,7 +66,10 @@ scene = createScene(selectedMap());
 syncMapUI();
 element('map-select').addEventListener('change', event => {
   const url = new URL(window.location.href);
-  url.searchParams.set('map', (event.target as HTMLSelectElement).value);
+  const selected = (event.target as HTMLSelectElement).value;
+  url.searchParams.set('map', selected === 'village-rain' ? 'village' : selected);
+  if (selected === 'village-rain') url.searchParams.set('weather', 'rain');
+  else url.searchParams.delete('weather');
   window.location.assign(url.href);
 });
 
@@ -106,7 +114,7 @@ async function travelTo(exit: MapExit): Promise<void> {
   help.hidden = true;
   helpButton.setAttribute('aria-expanded', 'false');
   try {
-    await transition.run(MAPS[exit.destination].name, () => scene.walkOut(exit.side), async () => {
+    await transition.run(mapDisplayName(MAPS[exit.destination]), () => scene.walkOut(exit.side), async () => {
       const paused = scene.paused;
       const hp = scene.player.state.hp;
       game.scene.stop('TrainingGround');
