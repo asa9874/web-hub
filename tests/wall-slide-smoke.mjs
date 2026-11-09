@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 
 const port = 5205;
 const output = 'test-results/wall-slide';
-const pose = JSON.parse(await fs.readFile(new URL('../assets/characters/seolwol-wall-slide-v2/wall-slide-right.json', import.meta.url), 'utf-8'));
+const pose = JSON.parse(await fs.readFile(new URL('../assets/characters/seolwol-wall-slide-v3/wall-slide-right.json', import.meta.url), 'utf-8'));
 await fs.mkdir(output, { recursive: true });
 const server = await createServer({ server: { host: '127.0.0.1', port, strictPort: true }, logLevel: 'error' });
 await server.listen();
