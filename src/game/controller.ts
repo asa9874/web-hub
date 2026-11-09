@@ -21,6 +21,12 @@ export const MOVEMENT = {
   jumpBufferTime: 0.14,
   bodyHalfWidth: 10,
   bodyHeight: 52,
+  wallGripOverlap: 16,
+  wallHoldTime: 0.12,
+  wallSlideSpeed: 24,
+  wallSlideAcceleration: 170,
+  wallTakeoffTime: 0.075,
+  wallRegrabTime: 0.22,
 } as const;
 
 export interface PlayerInput {
@@ -44,6 +50,12 @@ export interface Attack {
 export const MAX_PLAYER_HP = 100;
 const PLAYER_HURT_COOLDOWN = 0.75;
 
+interface WallSlide {
+  surface: Surface;
+  side: 1 | -1;
+  hold: number;
+}
+
 export interface PlayerState {
   hp: number;
   x: number;
@@ -60,6 +72,7 @@ export interface PlayerState {
   jumpOriginY: number;
   lastGroundY: number;
   landTimer: number;
+  wallSlide: WallSlide | null;
   attack: Attack | null;
   throwAction: { time: number; facing: 1 | -1; released: boolean; queued: boolean } | null;
   comboStep: 0 | ComboStep;
@@ -78,16 +91,23 @@ function approach(value: number, target: number, change: number): number {
   return Math.max(value - change, target);
 }
 
+function wallOverlap(surface: Surface, feetY: number): number {
+  return Math.min(feetY, surface.y + surface.depth) - Math.max(feetY - MOVEMENT.bodyHeight, surface.y);
+}
+
 export class PlayerController {
   state!: PlayerState;
   private attackSerial = 0;
   private hurtCooldown = 0;
+  private wallRegrab = 0;
   private readonly surfaces: readonly Surface[];
+  private readonly solids: readonly Surface[];
   private readonly worldWidth: number;
   private readonly spawn: { x: number; y: number };
 
   constructor(surfaces: readonly Surface[], worldWidth: number, spawn: { x: number; y: number }) {
     this.surfaces = surfaces;
+    this.solids = surfaces.filter(surface => surface.kind === 'solid');
     this.worldWidth = worldWidth;
     this.spawn = spawn;
     this.reset();
@@ -110,18 +130,21 @@ export class PlayerController {
 
   reset(): void {
     this.hurtCooldown = 0;
+    this.wallRegrab = 0;
     this.state = {
       hp: MAX_PLAYER_HP,
       x: this.spawn.x, y: this.spawn.y, vx: 0, vy: 0, facing: 1,
       grounded: this.surfaces.some(surface => Math.abs(surface.y - this.spawn.y) < 0.1 && this.spawn.x >= surface.x && this.spawn.x <= surface.x + surface.width),
       coyote: 0, jumpBuffer: 0, jumpHold: 0, airJumpsRemaining: 1, airTime: 0,
       jumpOriginY: this.spawn.y, lastGroundY: this.spawn.y,
-      landTimer: 0, attack: null, throwAction: null, comboStep: 0, comboTimer: 0,
+      landTimer: 0, wallSlide: null, attack: null, throwAction: null, comboStep: 0, comboTimer: 0,
     };
   }
 
   private jump(held: boolean, events: PlayerEvent[], airborne = false): void {
     const state = this.state;
+    this.wallRegrab = state.wallSlide ? MOVEMENT.wallRegrabTime : MOVEMENT.wallTakeoffTime;
+    state.wallSlide = null;
     if (airborne) state.airJumpsRemaining--;
     state.vy = -(held ? MOVEMENT.jumpSpeed : MOVEMENT.jumpCutSpeed);
     state.grounded = false;
@@ -152,9 +175,45 @@ export class PlayerController {
     this.state.comboStep = 0; this.state.comboTimer = 0;
   }
 
+  private moveHorizontally(nextX: number, axis: number): void {
+    const state = this.state;
+    let contact: { surface: Surface; side: 1 | -1; x: number; overlap: number } | null = null;
+    for (const surface of this.solids) {
+      const overlap = wallOverlap(surface, state.y);
+      if (overlap <= 0) continue;
+      const side = state.x < surface.x + surface.width / 2 ? 1 : -1;
+      const x = side === 1 ? surface.x - MOVEMENT.bodyHalfWidth : surface.x + surface.width + MOVEMENT.bodyHalfWidth;
+      if ((state.x - x) * side > 0 || (nextX - x) * side < 0) continue;
+      if (!contact || Math.abs(x - state.x) < Math.abs(contact.x - state.x)) contact = { surface, side, x, overlap };
+    }
+    state.x = contact?.x ?? nextX;
+    if (contact) state.vx = 0;
+    if (!contact || state.grounded || axis * contact.side < 0 || this.wallRegrab > 0) {
+      state.wallSlide = null;
+      return;
+    }
+    if (state.wallSlide?.surface === contact.surface && state.wallSlide.side === contact.side) return;
+    state.wallSlide = null;
+    if (contact.overlap < MOVEMENT.wallGripOverlap) return;
+    state.wallSlide = { surface: contact.surface, side: contact.side, hold: MOVEMENT.wallHoldTime };
+    state.facing = contact.side;
+    state.vy = 0;
+  }
+
+  private stopAtCeiling(previousY: number, nextY: number): number {
+    const state = this.state;
+    for (const surface of this.solids) {
+      const overlaps = state.x + MOVEMENT.bodyHalfWidth > surface.x && state.x - MOVEMENT.bodyHalfWidth < surface.x + surface.width;
+      const clearance = surface.y + surface.depth + MOVEMENT.bodyHeight;
+      if (overlaps && previousY >= clearance && nextY < clearance) nextY = clearance;
+    }
+    return nextY;
+  }
+
   step(input: PlayerInput, delta: number): PlayerEvent[] {
     const dt = Math.min(delta, 0.05);
     this.hurtCooldown = Math.max(0, this.hurtCooldown - dt);
+    this.wallRegrab = Math.max(0, this.wallRegrab - dt);
     const state = this.state;
     const events: PlayerEvent[] = [];
     state.landTimer = Math.max(0, state.landTimer - dt);
@@ -210,7 +269,8 @@ export class PlayerController {
     if (input.axis === 0) acceleration = state.grounded ? MOVEMENT.groundBraking : MOVEMENT.airBraking;
     else if (state.grounded && Math.sign(state.vx) !== Math.sign(input.axis)) acceleration = MOVEMENT.turnAcceleration;
     state.vx = approach(state.vx, targetSpeed, acceleration * dt);
-    state.x = Math.max(MOVEMENT.bodyHalfWidth, Math.min(this.worldWidth - MOVEMENT.bodyHalfWidth, state.x + state.vx * dt));
+    const nextX = Math.max(MOVEMENT.bodyHalfWidth, Math.min(this.worldWidth - MOVEMENT.bodyHalfWidth, state.x + state.vx * dt));
+    this.moveHorizontally(nextX, input.axis);
 
     if (input.jumpReleased && state.vy < -MOVEMENT.jumpCutSpeed) state.vy = -MOVEMENT.jumpCutSpeed;
     let gravity: number = state.vy < 0 ? MOVEMENT.risingGravity : MOVEMENT.fallingGravity;
@@ -218,8 +278,16 @@ export class PlayerController {
     if (!state.grounded) { state.jumpHold += dt; state.airTime += dt; }
     const previousY = state.y;
     const wasGrounded = state.grounded;
-    state.vy = Math.min(650, state.vy + gravity * dt);
-    const nextY = state.y + state.vy * dt;
+    if (state.wallSlide) {
+      state.wallSlide.hold = Math.max(0, state.wallSlide.hold - dt);
+      state.vy = state.wallSlide.hold > 0 ? 0 : approach(state.vy, MOVEMENT.wallSlideSpeed, MOVEMENT.wallSlideAcceleration * dt);
+    } else state.vy = Math.min(650, state.vy + gravity * dt);
+    let nextY = state.y + state.vy * dt;
+    if (state.vy < 0) {
+      const stopped = this.stopAtCeiling(previousY, nextY);
+      if (stopped > nextY) state.vy = 0;
+      nextY = stopped;
+    }
     let landing: Surface | undefined;
     if (state.vy >= 0) {
       for (const surface of this.surfaces) {
@@ -229,6 +297,7 @@ export class PlayerController {
     }
     state.grounded = Boolean(landing);
     if (landing) {
+      state.wallSlide = null;
       const impact = state.vy;
       state.y = landing.y;
       state.vy = 0;
@@ -241,7 +310,10 @@ export class PlayerController {
         events.push({ type: 'land', impact });
       }
       if (state.jumpBuffer > 0) this.jump(input.jumpHeld, events);
-    } else state.y = nextY;
+    } else {
+      state.y = nextY;
+      if (state.wallSlide && wallOverlap(state.wallSlide.surface, state.y) <= 0) state.wallSlide = null;
+    }
 
     if (state.y > 620) {
       this.reset();

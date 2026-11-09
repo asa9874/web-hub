@@ -3,7 +3,7 @@ export interface Surface {
   y: number;
   width: number;
   depth: number;
-  kind: 'ground' | 'platform' | 'bridge';
+  kind: 'ground' | 'platform' | 'bridge' | 'solid';
   material?: 'stone' | 'wood' | 'earth';
 }
 

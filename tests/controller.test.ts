@@ -12,6 +12,78 @@ const empty: PlayerInput = { axis: 0, run: false, jumpHeld: false, jumpPressed: 
 const input = (changes: Partial<PlayerInput> = {}): PlayerInput => ({ ...empty, ...changes });
 const create = () => new PlayerController([floor], 2000, { x: 190, y: 304 });
 
+const wall: Surface = { x: 200, y: 132, width: 50, depth: 89, kind: 'solid', material: 'stone' };
+
+function approachWall(side: 1 | -1) {
+  const player = new PlayerController([floor, wall], 2000, { x: side === 1 ? 182 : 268, y: 224 });
+  for (let step = 0; step < 40 && !player.state.wallSlide; step++) player.step(input({ axis: side }), dt);
+  return player;
+}
+
+test('solid sides grab from both directions and slide slowly without holding a movement key', () => {
+  for (const side of [1, -1] as const) {
+    const player = approachWall(side);
+    assert.equal(player.state.wallSlide?.side, side);
+    assert.equal(player.state.x, side === 1 ? 190 : 260);
+    assert.equal(player.state.facing, side);
+    const startY = player.state.y;
+    for (let step = 0; step < 8; step++) player.step(empty, dt);
+    assert.equal(player.state.y, startY, 'initial grip arrests the fall');
+    for (let step = 0; step < 60; step++) player.step(empty, dt);
+    assert.ok(player.state.wallSlide);
+    assert.ok(player.state.y > startY && player.state.y - startY < 13);
+    assert.equal(player.state.vy, MOVEMENT.wallSlideSpeed);
+    assert.equal(player.state.airJumpsRemaining, 1);
+    player.step(input({ axis: -side }), dt);
+    assert.equal(player.state.wallSlide, null);
+    assert.ok(player.state.vx * side < 0);
+  }
+});
+
+test('jumping from a wall spends the air jump and avoids an immediate regrab', () => {
+  const player = approachWall(1);
+  assert.ok(player.state.wallSlide);
+  const y = player.state.y;
+  const events = player.step(input({ axis: 1, jumpPressed: true, jumpHeld: true }), dt);
+  assert.ok(events.some(event => event.type === 'jump' && event.airborne));
+  for (let step = 0; step < 10; step++) player.step(input({ axis: 1, jumpHeld: true }), dt);
+  assert.equal(player.state.wallSlide, null);
+  assert.equal(player.state.airJumpsRemaining, 0);
+  assert.ok(player.state.y < y - 20);
+});
+
+test('a jump beside a ground-level wall rises before grabbing the wall', () => {
+  const tallWall: Surface = { ...wall, depth: 304 - wall.y };
+  const player = new PlayerController([floor, tallWall], 2000, { x: 190, y: 304 });
+  player.step(input({ axis: 1, jumpPressed: true, jumpHeld: true }), dt);
+  assert.ok(player.state.y < 304);
+  assert.equal(player.state.wallSlide, null);
+  for (let step = 0; step < 18; step++) player.step(input({ axis: 1, jumpHeld: true }), dt);
+  assert.equal(player.state.wallSlide?.side, 1);
+  assert.ok(player.state.y < 284);
+});
+
+test('the solid slab stops the head, supports a landing and allows ground passage underneath', () => {
+  const below = new PlayerController([floor, wall], 2000, { x: 220, y: 304 });
+  below.step(input({ jumpPressed: true, jumpHeld: true }), dt);
+  let peak = below.state.y;
+  for (let step = 0; step < 80; step++) {
+    below.step(input({ jumpHeld: true }), dt);
+    peak = Math.min(peak, below.state.y);
+  }
+  assert.equal(peak, wall.y + wall.depth + MOVEMENT.bodyHeight);
+  assert.equal(below.state.y, 304);
+  assert.equal(below.state.wallSlide, null);
+  for (let step = 0; step < 66; step++) below.step(input({ axis: 1 }), dt);
+  assert.ok(below.state.x > wall.x + wall.width + MOVEMENT.bodyHalfWidth && below.state.grounded);
+
+  const above = new PlayerController([floor, wall], 2000, { x: 220, y: 90 });
+  for (let step = 0; step < 90; step++) above.step(empty, dt);
+  assert.equal(above.state.y, wall.y);
+  assert.equal(above.state.grounded, true);
+  assert.equal(above.state.wallSlide, null);
+});
+
 test('player health changes within its bounds and refills on reset', () => {
   const player = create();
   assert.equal(player.state.hp, 100);

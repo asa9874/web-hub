@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
 import { makeTextures } from './scenery.ts';
+import { WALL_PRACTICE } from './wallPractice.ts';
 
-// A continuous, empty walking surface. Decoration stays behind the player.
+// The floor remains continuous under the suspended practice slab.
 export function buildPlain(scene: Phaser.Scene, width: number): { lights: Phaser.GameObjects.Image[] } {
   makeTextures(scene);
   const sky = scene.add.graphics().setScrollFactor(0).setDepth(-100);
@@ -32,6 +33,22 @@ export function buildPlain(scene: Phaser.Scene, width: number): { lights: Phaser
     ground.fillRect(x + 2, 302, 2, 2);
     ground.fillStyle(0x59524d, 0.35); ground.fillRect(x + 5, 318 + seed % 32, 3, 1);
   }
+  const { x, y, width: wallWidth, depth } = WALL_PRACTICE;
+  const rig = scene.add.graphics().setDepth(1);
+  rig.fillStyle(0x393143); rig.fillRect(x + 26, y + depth, 10, 304 - y - depth);
+  rig.fillStyle(0x514459); rig.fillRect(x + 26, y + depth, 2, 304 - y - depth);
+  rig.fillStyle(0x3f3748); rig.fillRect(x + 18, 298, 26, 6);
+  rig.fillStyle(0x39394a); rig.fillRect(x, y, wallWidth, depth);
+  rig.fillStyle(0x67637b); rig.fillRect(x + 2, y + 2, wallWidth - 4, depth - 6);
+  for (let row = 0; row < 5; row++) {
+    const top = y + 5 + row * 16;
+    rig.fillStyle(row % 2 ? 0x514c62 : 0x585269); rig.fillRect(x + 4, top, wallWidth - 8, 15);
+    rig.fillStyle(0x767086); rig.fillRect(x + 4, top, wallWidth - 8, 2);
+    rig.fillStyle(0x423d53); rig.fillRect(x + (row % 2 ? 37 : 19), top + 2, 2, 13);
+  }
+  rig.fillStyle(0x9b91a3); rig.fillRect(x, y, wallWidth, 2);
+  rig.fillStyle(0x93889e); rig.fillRect(x, y + 2, 2, depth - 4);
+  rig.fillStyle(0x81778e); rig.fillRect(x + wallWidth - 2, y + 2, 2, depth - 4);
   scene.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(100);
   return { lights: [] };
 }

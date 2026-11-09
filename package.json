@@ -23,6 +23,7 @@
     "test:water": "node tests/water-reflections-smoke.mjs",
     "test:workshop": "node tests/workshop-smoke.mjs",
     "test:rain": "node tests/rain-smoke.mjs",
+    "test:wall": "node tests/wall-slide-smoke.mjs",
     "test:dialogue": "node tests/dialogue-smoke.mjs",
     "test:momo": "node tests/momo-codex-smoke.mjs",
     "test:roam": "node tests/momo-roam-smoke.mjs"

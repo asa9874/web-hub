@@ -2,6 +2,7 @@ import { SPAWN, SURFACES, TRAINING_TARGETS, WORLD_WIDTH } from './world.ts';
 import type { Surface } from './world.ts';
 import type { MonsterSpawn } from './monsters.ts';
 import { LANTERN_WORKSHOP } from './villageData.ts';
+import { WALL_PRACTICE } from './wallPractice.ts';
 
 export type MapId = 'village' | 'training' | 'plain';
 
@@ -49,13 +50,17 @@ export const PLAIN_MAP: GameMap = {
     { kind: 'woodenDummy', x: 1350, y: 304 },
     { kind: 'chopDummy', x: 1110, y: 304 },
   ],
-  surfaces: [{ x: 0, y: 304, width: 1920, depth: 200, kind: 'ground', material: 'earth' }],
+  surfaces: [
+    { x: 0, y: 304, width: 1920, depth: 200, kind: 'ground', material: 'earth' },
+    WALL_PRACTICE,
+  ],
   zones: [
     { from: 0, name: '조명 테스트 · 그늘' },
     { from: 75, name: '조명 테스트 · 청옥등' },
     { from: 280, name: '조명 테스트 · 금빛 종이등' },
     { from: 630, name: '조명 테스트 · 그늘' },
     { from: 940, name: '조명 테스트 · 기준광' },
+    { from: 970, name: '벽 미끄러짐 테스트' },
     { from: 1030, name: '전투 테스트' },
     { from: 1240, name: '테스트 맵' },
   ],

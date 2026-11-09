@@ -9,6 +9,7 @@ import { COMBO, SHURIKEN_DAMAGE, hitBoxesOverlap } from './combat.ts';
 import type { ComboStep, HitBounds } from './combat.ts';
 import { GameInput } from './input.ts';
 import { GroundDust } from './groundDust.ts';
+import { WALL_PRACTICE } from './wallPractice.ts';
 import { GameSfx } from './gameSfx.ts';
 import { DamageNumbers } from './damageNumbers.ts';
 import { samplePlayerHurt } from './playerHurt.ts';
@@ -55,6 +56,7 @@ interface Hud {
 interface Particle {
   x: number; y: number; vx: number; vy: number;
   life: number; duration: number; size: number; color: number;
+  wallDust?: true;
 }
 
 interface Target {
@@ -102,6 +104,7 @@ export class TrainingScene extends Phaser.Scene {
   private impactSlashCount = 0;
   private groundEffects!: Phaser.GameObjects.Graphics;
   private readonly groundDust = new GroundDust();
+  private wallDustTimer = 0;
   private readonly sfx = new GameSfx(this);
   private vitals!: Phaser.GameObjects.Graphics;
   private monsterEffects!: Phaser.GameObjects.Graphics;
@@ -211,6 +214,8 @@ export class TrainingScene extends Phaser.Scene {
         ],
       }];
       zones.push({ title: '조명 테스트', x: 826, groundY: this.map.spawn.y, stands: [] });
+      zones.push({ title: '벽 미끄러짐', x: WALL_PRACTICE.x + WALL_PRACTICE.width / 2,
+        groundY: WALL_PRACTICE.y + WALL_PRACTICE.depth, stands: [] });
       const dummy = this.targets.find(target => target.monster === MONSTERS.woodenDummy);
       if (dummy) {
         zones.push({
@@ -305,6 +310,7 @@ export class TrainingScene extends Phaser.Scene {
     this.stridePhase = 0;
     this.stepDistance = 0;
     this.groundDust.clear();
+    this.wallDustTimer = 0;
     this.particles = [];
     this.shurikens.clear();
     this.damageNumbers.clear();
@@ -355,6 +361,7 @@ export class TrainingScene extends Phaser.Scene {
       swingArc: this.swingArc,
       hits: this.hitCount, cameraX: this.cameraX, cameraY: this.cameraY,
       groundParticles: { active: this.groundDust.particles.length, bursts: { ...this.groundDust.bursts } },
+      wallSlide: state.wallSlide, wallDust: this.particles.filter(particle => particle.wallDust).length,
       impactSlashes: { emitted: this.impactSlashCount, active: this.impactSlashes.map(slash => ({ targetX: slash.target.x, direction: slash.direction, stage: slash.stage })) },
       damageNumbers: this.damageNumbers?.snapshot() ?? [],
       playerHp: state.hp,
@@ -501,6 +508,26 @@ export class TrainingScene extends Phaser.Scene {
     }
   }
 
+  private emitWallDust(): void {
+    const { wallSlide, y } = this.player.state;
+    if (!wallSlide) { this.wallDustTimer = 0; return; }
+    const first = this.wallDustTimer === 0;
+    this.wallDustTimer -= FIXED_STEP;
+    if (this.wallDustTimer > 0) return;
+    this.wallDustTimer = this.reducedMotion ? .17 : .09;
+    const { surface, side } = wallSlide;
+    const face = side === 1 ? surface.x : surface.x + surface.width;
+    const contactY = Phaser.Math.Clamp(y - 33, surface.y + 2, surface.y + surface.depth - 2);
+    const colors = surface.material === 'wood' ? [0xbd9a80, 0x967383] : [0xd5c8d3, 0x9e94ae];
+    const count = this.reducedMotion ? 1 : first ? 5 : 2;
+    for (let index = 0; index < count; index++) {
+      const duration = .24 + Math.random() * .14;
+      this.particles.push({ x: face - side, y: contactY + Math.random() * 5 - 2,
+        vx: -side * (9 + Math.random() * 24), vy: -16 + Math.random() * 27,
+        life: duration, duration, size: index % 2 ? 1 : 2, color: colors[index % colors.length], wallDust: true });
+    }
+  }
+
   private addTarget(x: number, y: number, kind?: MonsterKind): Target {
     const monster = kind ? MONSTERS[kind] : undefined;
     const width = monster?.width ?? 26;
@@ -635,6 +662,7 @@ export class TrainingScene extends Phaser.Scene {
       this.movingMelee = movingMeleePose(state.vx, state.grounded, this.stridePhase, frame, state.attack.facing);
       return this.movingMelee ?? { key: 'slash', frame };
     }
+    if (state.wallSlide) return { key: 'jump', frame: 4 };
     if (!state.grounded || state.landTimer > 0) return { key: 'jump', frame: jumpFrame(state) };
     if (Math.abs(state.vx) > 8) {
       return locomotionPose(state.vx, this.stridePhase);
@@ -663,7 +691,8 @@ export class TrainingScene extends Phaser.Scene {
     const pose = hurt && !state.attack && !state.throwAction ? { key: 'hurt' as const, frame: hurt.frame } : visual;
     this.currentAction = pose.key;
     const flip = (state.attack?.facing ?? state.throwAction?.facing ?? state.facing) < 0;
-    const drawX = x + (hurt?.offsetX ?? 0);
+    const wallOffset = state.wallSlide && !state.attack && !state.throwAction ? -state.wallSlide.side * 3 : 0;
+    const drawX = x + wallOffset + (hurt?.offsetX ?? 0);
     this.actor.setTexture(pose.key, pose.frame).setOrigin(0.5, 92 / 96);
     this.actor.setPosition(drawX, y).setFlipX(flip);
     this.hurtFlash.setVisible(Boolean(hurt?.flash));
@@ -821,6 +850,7 @@ export class TrainingScene extends Phaser.Scene {
         this.previousY = this.player.state.y;
         const input = this.controls.consume();
         this.handleEvents(this.player.step(input, FIXED_STEP));
+        this.emitWallDust();
         const exit = !this.npcTalking && this.player.state.grounded && crossedExit(this.map, this.player.state.x, input.axis);
         if (exit && this.travel.onExit) {
           this.traveling = true;
@@ -878,7 +908,8 @@ export class TrainingScene extends Phaser.Scene {
     if (this.hudClock > 0.08) {
       this.hudClock = 0;
       this.hud.updateHealth(state.hp);
-      this.hud.action.textContent = state.attack ? `${this.movingMelee || this.jumpMelee ? `${ACTION_LABELS[this.currentAction]} · ` : ''}${state.attack.stage}격` : ACTION_LABELS[this.currentAction];
+      this.hud.action.textContent = state.attack ? `${this.movingMelee || this.jumpMelee ? `${ACTION_LABELS[this.currentAction]} · ` : ''}${state.attack.stage}격`
+        : state.wallSlide && !state.throwAction ? '벽 미끄러짐' : ACTION_LABELS[this.currentAction];
       const zone = [...this.map.zones].reverse().find(item => state.x >= item.from);
       const location = document.getElementById('location-label');
       if (location && zone) location.textContent = zone.name;
