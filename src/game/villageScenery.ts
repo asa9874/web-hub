@@ -9,6 +9,7 @@ import { BRIDGE_DECK_Y, CANALS, HOUSES, NAMED_RESIDENTS, RESIDENTS, STALLS } fro
 import type { VillageLight, VillageOccluder } from './villageData.ts';
 import windowRegions from '../../assets/environment/moon-market/light-regions.json';
 import { buildSacredSakura } from './sacredSakura.ts';
+import { WaterReflections, waterRippleShift } from './waterReflections.ts';
 
 export interface VillageView {
   lights: Phaser.GameObjects.Image[];
@@ -16,10 +17,11 @@ export interface VillageView {
   occluders: VillageOccluder[];
   residents: { id: string; named: boolean; visibleHeight: number; sprite: Phaser.GameObjects.Image; footY: number; groundY: number; shadow: Phaser.GameObjects.Ellipse; roam?: NpcRoam; occluder: VillageOccluder }[];
   sakura: ReturnType<typeof buildSacredSakura>;
+  reflections: WaterReflections;
   update(time: number, dt: number, conversation: { talking: boolean; playerX: number }): void;
 }
 
-export function buildVillage(scene: Phaser.Scene): VillageView {
+export function buildVillage(scene: Phaser.Scene, reducedMotion: boolean): VillageView {
   makeTextures(scene);
   // A small stepped halo replaces the smooth radial-gradient texture used by the training map.
   for (const radius of [35,38,48]) {
@@ -40,6 +42,7 @@ export function buildVillage(scene: Phaser.Scene): VillageView {
   const lightSources: VillageLight[] = [];
   const occluders: VillageOccluder[] = [];
   const residents: VillageView['residents'] = [];
+  const reflectedScenery: Phaser.GameObjects.Image[] = [];
   const flickers: { image: Phaser.GameObjects.Image; alpha: number; phase: number }[] = [];
   let sequence = 0;
   const glow = (id: string, x: number, y: number, radius: number, intensity: number, layer: VillageLight['layer'], type: VillageLight['type']) => {
@@ -69,7 +72,8 @@ export function buildVillage(scene: Phaser.Scene): VillageView {
   const farAssets=['house-home','house-gabled','house-tea','house-merchant'];
   for(let index=0;index<22;index++) {
     const asset=farAssets[index%4];
-    scene.add.image(index*174-60,266+(index%3)*8,`village-${asset}`).setOrigin(0,1).setScale(.63).setDepth(-55).setScrollFactor(.52,.24).setTint(0x79758e).setAlpha(.8);
+    reflectedScenery.push(scene.add.image(index*174-60,266+(index%3)*8,`village-${asset}`)
+      .setOrigin(0,1).setScale(.63).setDepth(-55).setScrollFactor(.52,.24).setTint(0x79758e).setAlpha(.8));
   }
 
   if (!scene.textures.exists('village-paving')) {
@@ -106,6 +110,7 @@ export function buildVillage(scene: Phaser.Scene): VillageView {
   function building(asset: string,x:number,bottom:number,depth:number,layer:VillageLight['layer']) {
     const size=VILLAGE_DIMENSIONS[asset];
     const image=scene.add.image(x,bottom,`village-${asset}`).setOrigin(0,1).setDepth(depth).setTint(0xc5b9d3);
+    reflectedScenery.push(image);
     occluders.push({id:`${asset}-${x}`,asset:`village-${asset}`,mask:`village-${asset}-occlusion`,x,y:bottom-size.height,scale:1,layer});
     const emissionKey=`village-${asset}-emission`;
     if(scene.textures.exists(emissionKey)) {
@@ -182,7 +187,7 @@ export function buildVillage(scene: Phaser.Scene): VillageView {
   const bankEnds=scene.add.graphics().setDepth(2);
   for(const canal of CANALS) {
     const top=304-BRIDGE_DECK_Y;
-    scene.add.image(canal.x,top,'village-bridge').setOrigin(0).setDepth(-1).setTint(0xc7afc7);
+    reflectedScenery.push(scene.add.image(canal.x,top,'village-bridge').setOrigin(0).setDepth(-1).setTint(0xc7afc7));
     occluders.push({id:`bridge-${canal.x}`,asset:'village-bridge',mask:'village-bridge-occlusion',x:canal.x,y:top,scale:1,layer:'bridge'});
     for(const x of [canal.x,canal.x+canal.width]) {
       bankEnds.fillStyle(0x67556a);bankEnds.fillRect(x-7,303,14,15);
@@ -198,9 +203,10 @@ export function buildVillage(scene: Phaser.Scene): VillageView {
     foreground.fillStyle(0x716071);foreground.fillRect(x+2,332,24,1);
   }
   scene.add.image(0,0,'vignette').setOrigin(0).setScrollFactor(0).setDepth(100).setAlpha(.5);
+  const reflections = new WaterReflections(scene, reflectedScenery, residents, lightSources, reducedMotion);
 
   return {
-    lights, lightSources, occluders, residents, sakura,
+    lights, lightSources, occluders, residents, sakura, reflections,
     update(time:number, dt:number, conversation) {
       sakura.update(time, dt);
       for (const resident of residents) {
@@ -219,16 +225,17 @@ export function buildVillage(scene: Phaser.Scene): VillageView {
         lantern.image.y=lantern.y+Math.sin(time*1.3+lantern.phase)*.4;
       }
       waterMotion.clear();
-      for(const [canalIndex,canal] of CANALS.entries()) {
+      const rippleTime = reducedMotion ? 0 : time;
+      for(const canal of CANALS) {
         for(let index=0;index<42;index++) {
-          const x=canal.x+((index*57+time*(index%2?5:-4)+4000)%canal.width);
+          const x=canal.x+((index*57+rippleTime*(index%2?5:-4)+4000)%canal.width);
           const y=315+(index*17)%65;
           waterMotion.fillStyle(index%4===0?0xd39c84:0x72657f,index%4===0?.26:.24);
           waterMotion.fillRect(Math.round(x),y,Math.min(9+index%14,canal.x+canal.width-x),1);
         }
         for(let index=0;index<6;index++) {
           const x=canal.x+52+index*58;
-          const sway=Math.sin(time*1.2+index+canalIndex)*3;
+          const sway=waterRippleShift(rippleTime, canal.x, index*7);
           waterMotion.fillStyle(0xdca78c,.16);
           waterMotion.fillRect(Math.round(x+sway),319+(index%3)*7,15,1);
         }

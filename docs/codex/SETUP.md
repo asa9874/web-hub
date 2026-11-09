@@ -77,6 +77,7 @@ Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령�
 | `npm run test:throw` | 5177 | 투척과 별도 표창 |
 | `npm run test:village` | 5179 | 마을·두 다리·맵 전환·모바일 |
 | `npm run test:lighting` | 5181 | 조명 켜기/끄기·그림자 방향·점프 접지 |
+| `npm run test:water` | 5202 | 물 반사 전후 픽셀·물가 경계·점프·두 다리·일시정지 |
 | `npm run test:dialogue` | 5184 | 두 대화창·초상화·입력·모바일 |
 | `npm run test:momo` | 5186 | 모모 원화·대기/걷기·마을·대화 이름 |
 | `npm run test:roam` | 5188 | 모모 자율 행동·대화 정지·일시정지·실제 영상 |

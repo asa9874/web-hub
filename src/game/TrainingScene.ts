@@ -176,7 +176,7 @@ export class TrainingScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.roundPixels = true;
-    if (this.map.id === 'village') this.villageView = buildVillage(this);
+    if (this.map.id === 'village') this.villageView = buildVillage(this, this.reducedMotion);
     this.lanternLights = this.villageView?.lights ?? (this.map.id === 'plain' ? buildPlain(this, this.map.width) : buildScenery(this)).lights;
     if (this.map.id === 'plain') this.lightTest = new LightTest(this, this.reducedMotion);
     this.shadow = this.add.ellipse(this.map.spawn.x, this.map.spawn.y, 22, 5, 0x101827, 0.45).setDepth(4);
@@ -227,6 +227,7 @@ export class TrainingScene extends Phaser.Scene {
       this.testZones.sync(this.cameras.main);
     }
     this.renderPlayer(0);
+    this.villageView?.reflections.update(0, this.actor);
     this.pixelLighting?.update(0, this.actor, groundBelow(this.actor.x, this.actor.y, this.map.surfaces));
     this.ready = true;
     this.hud.updateHealth(this.player.state.hp, true);
@@ -238,6 +239,7 @@ export class TrainingScene extends Phaser.Scene {
         this.pixelLighting?.setEnabled(enabled);
         this.lightTest?.setEnabled(enabled);
       },
+      setWaterReflections: enabled => this.villageView?.reflections.setEnabled(enabled),
     };
   }
 
@@ -854,7 +856,8 @@ export class TrainingScene extends Phaser.Scene {
       const targetX = Phaser.Math.Clamp(state.x - 268 - treeProximity * 52 + this.lookAhead, 0, this.map.width - 640);
       const trackingY = state.y > state.lastGroundY + 75 ? state.y : state.lastGroundY;
       const nearCanal = this.map.id === 'village' && this.map.surfaces.some(surface => surface.kind === 'bridge' && state.x > surface.x - 100 && state.x < surface.x + surface.width + 100);
-      const targetY = Phaser.Math.Clamp(trackingY - (nearCanal ? 278 : 304) - treeProximity * 28, -110, 150);
+      // Leave more room below the bridge for the water when the player crosses or jumps.
+      const targetY = Phaser.Math.Clamp(trackingY - (nearCanal ? 262 : 304) - treeProximity * 28, -110, 150);
       this.cameraX = Phaser.Math.Linear(this.cameraX, targetX, 1 - Math.exp(-dt * 6));
       this.cameraY = Phaser.Math.Linear(this.cameraY, targetY, 1 - Math.exp(-dt * 4));
     }
@@ -863,6 +866,7 @@ export class TrainingScene extends Phaser.Scene {
     const shakeY = this.reducedMotion ? 0 : Math.cos(this.elapsed * 79) * this.shake * 0.45;
     this.cameras.main.setScroll(this.cameraX + shakeX, this.cameraY + shakeY);
     this.testZones?.sync(this.cameras.main);
+    this.villageView?.reflections.update(this.elapsed, this.actor);
     // Update after camera movement so the world-space light grid and foot shadows never drift.
     this.pixelLighting?.update(this.elapsed, this.actor, groundBelow(this.actor.x, this.actor.y, this.map.surfaces));
     this.updateExits(dt);
@@ -883,6 +887,10 @@ export class TrainingScene extends Phaser.Scene {
 
 declare global {
   interface Window {
-    __seolwol?: { snapshot: () => ReturnType<TrainingScene['snapshot']>; setLighting: (enabled: boolean) => void };
+    __seolwol?: {
+      snapshot: () => ReturnType<TrainingScene['snapshot']>;
+      setLighting: (enabled: boolean) => void;
+      setWaterReflections: (enabled: boolean) => void;
+    };
   }
 }

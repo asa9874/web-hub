@@ -20,6 +20,7 @@
     "test:throw": "node tests/throw-smoke.mjs",
     "test:village": "node tests/village-smoke.mjs",
     "test:lighting": "node tests/lighting-smoke.mjs",
+    "test:water": "node tests/water-reflections-smoke.mjs",
     "test:dialogue": "node tests/dialogue-smoke.mjs",
     "test:momo": "node tests/momo-codex-smoke.mjs",
     "test:roam": "node tests/momo-roam-smoke.mjs"
