@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PlayerController, MOVEMENT } from '../src/game/controller.ts';
+import { DASH, PlayerController, MOVEMENT } from '../src/game/controller.ts';
 import { hitBoxesOverlap } from '../src/game/combat.ts';
 import type { PlayerInput } from '../src/game/controller.ts';
 import type { Surface } from '../src/game/world.ts';
@@ -12,6 +12,56 @@ const floor: Surface = { x: 0, y: 304, width: 2000, depth: 100, kind: 'ground' }
 const empty: PlayerInput = { axis: 0, run: false, jumpHeld: false, jumpPressed: false, jumpReleased: false, attackPressed: false, throwPressed: false };
 const input = (changes: Partial<PlayerInput> = {}): PlayerInput => ({ ...empty, ...changes });
 const create = () => new PlayerController([floor], 2000, { x: 190, y: 304 });
+
+function finishDash(player: PlayerController): void {
+  for (let tick = 0; tick < 30 && player.state.dash; tick++) player.step(empty, dt);
+  assert.equal(player.state.dash, null);
+}
+
+test('a ground dash travels exactly its range and ignores new aim during the burst', () => {
+  const player = create();
+  player.step(input({ dashAim: { x: 390, y: 300 } }), dt);
+  assert.equal(player.state.vx, DASH.speed);
+  player.step(input({ dashAim: { x: 10, y: 100 }, axis: -1 }), dt);
+  finishDash(player);
+  assert.equal(player.state.x, 190 + DASH.distance);
+  assert.equal(player.state.y, 304);
+  assert.equal(player.state.vx, 0);
+  player.step(empty, dt);
+  assert.equal(player.state.x, 190 + DASH.distance);
+});
+
+test('an air dash uses the mouse angle without spending the air jump', () => {
+  const player = new PlayerController([floor], 2000, { x: 190, y: 204 });
+  player.step(input({ dashAim: { x: 250, y: 80 } }), dt);
+  assert.ok(player.state.vx > 0 && player.state.vy < 0);
+  finishDash(player);
+  assert.ok(Math.abs(player.state.x - (190 + DASH.distance * 0.6)) < 0.001);
+  assert.ok(Math.abs(player.state.y - (204 - DASH.distance * 0.8)) < 0.001);
+  assert.equal(player.state.airJumpsRemaining, 1);
+  player.step(input({ jumpHeld: true, jumpPressed: true }), dt);
+  assert.equal(player.state.airJumpsRemaining, 0);
+});
+
+test('a fast dash stops at side walls, ceilings and the floor', () => {
+  const slab: Surface = { x: 250, y: 100, width: 8, depth: 110, kind: 'solid' };
+  const side = new PlayerController([floor, slab], 2000, { x: 190, y: 180 });
+  side.step(input({ dashAim: { x: 450, y: 136 } }), dt);
+  finishDash(side);
+  assert.equal(side.state.x, slab.x - MOVEMENT.bodyHalfWidth);
+  assert.equal(side.state.wallSlide?.side, 1);
+
+  const below = new PlayerController([floor, slab], 2000, { x: 254, y: 304 });
+  below.step(input({ dashAim: { x: 254, y: 100 } }), dt);
+  finishDash(below);
+  assert.equal(below.state.y, slab.y + slab.depth + MOVEMENT.bodyHeight);
+
+  const above = new PlayerController([floor], 2000, { x: 190, y: 230 });
+  above.step(input({ dashAim: { x: 190, y: 350 } }), dt);
+  finishDash(above);
+  assert.equal(above.state.y, floor.y);
+  assert.equal(above.state.grounded, true);
+});
 
 const wall: Surface = { x: 200, y: 132, width: 50, depth: 89, kind: 'solid', material: 'stone' };
 

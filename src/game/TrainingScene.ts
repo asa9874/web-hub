@@ -365,6 +365,7 @@ export class TrainingScene extends Phaser.Scene {
       queuedThrow: state.throwAction?.queued ?? false,
       movingThrow: this.movingThrow,
       aim: this.aim,
+      dash: state.dash,
       shurikens: { emitted: this.shurikens.emitted, active: this.shurikens.projectiles.map(({ x, y, facing, directionX, directionY }) => ({ x, y, facing, directionX, directionY })) },
       swingArc: this.swingArc,
       hits: this.hitCount, cameraX: this.cameraX, cameraY: this.cameraY,
@@ -439,6 +440,7 @@ export class TrainingScene extends Phaser.Scene {
     this.controls.clear(); this.accumulator = 0;
     this.hitStop = 0; this.shake = 0;
     this.player.state.attack = null; this.player.state.throwAction = null;
+    this.player.state.dash = null;
     this.player.state.comboStep = 0; this.player.state.comboTimer = 0;
     this.player.state.jumpBuffer = 0; this.player.state.landTimer = 0;
     this.shurikens.clear();
@@ -891,7 +893,7 @@ export class TrainingScene extends Phaser.Scene {
     if (this.traveling) { this.renderAim(); this.updateBoundaryWalk(dt); return; }
     if (this.paused) { this.renderAim(); return; }
     // Starting to move also releases an impact freeze from a stationary swing.
-    if (this.controls.movementAxis !== 0) this.hitStop = 0;
+    if (this.controls.movementAxis !== 0 || this.controls.hasDashRequest) this.hitStop = 0;
     this.elapsed += dt;
     this.hitNotice = Math.max(0, this.hitNotice - dt);
     if (this.dialogueActive) {
@@ -905,9 +907,10 @@ export class TrainingScene extends Phaser.Scene {
         this.previousX = this.player.state.x;
         this.previousY = this.player.state.y;
         const input = this.controls.consume();
+        const dashing = Boolean(this.player.state.dash || input.dashAim);
         this.handleEvents(this.player.step(input, FIXED_STEP));
         this.emitWallDust();
-        const exit = !this.npcTalking && this.player.state.grounded && crossedExit(this.map, this.player.state.x, input.axis);
+        const exit = !dashing && !this.npcTalking && this.player.state.grounded && crossedExit(this.map, this.player.state.x, input.axis);
         if (exit && this.travel.onExit) {
           this.traveling = true;
           this.controls.clear(); this.accumulator = 0;
@@ -919,7 +922,7 @@ export class TrainingScene extends Phaser.Scene {
         const distance = Math.abs(state.vx) * FIXED_STEP;
         this.strideDistance += distance;
         this.stridePhase += strideAdvance(state.vx, distance);
-        if (state.grounded && Math.abs(state.vx) > 15) {
+        if (!dashing && state.grounded && Math.abs(state.vx) > 15) {
           this.stepDistance += distance;
           const running = Math.abs(state.vx) > 137;
           const stepLength = running ? 52 : 32;
@@ -966,7 +969,8 @@ export class TrainingScene extends Phaser.Scene {
     if (this.hudClock > 0.08) {
       this.hudClock = 0;
       this.hud.updateHealth(state.hp);
-      this.hud.action.textContent = state.attack ? `${this.movingMelee || this.jumpMelee ? `${ACTION_LABELS[this.currentAction]} · ` : ''}${state.attack.stage}격` : ACTION_LABELS[this.currentAction];
+      this.hud.action.textContent = state.dash ? '돌진'
+        : state.attack ? `${this.movingMelee || this.jumpMelee ? `${ACTION_LABELS[this.currentAction]} · ` : ''}${state.attack.stage}격` : ACTION_LABELS[this.currentAction];
       const zone = [...this.map.zones].reverse().find(item => state.x >= item.from);
       const location = document.getElementById('location-label');
       if (location && zone) location.textContent = zone.name;

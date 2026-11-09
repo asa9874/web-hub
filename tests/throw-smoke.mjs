@@ -52,6 +52,34 @@ try {
 
   await reset();
   await page.setViewportSize({ width: 1000, height: 720 });
+  await page.evaluate(() => document.querySelector('#game').addEventListener('contextmenu', event => {
+    window.__dashContextMenuBlocked = event.defaultPrevented;
+  }, { once: true }));
+  const groundStart = await snapshot();
+  await pointAtThrowTarget(page, { dx: 166, dy: -25 });
+  await page.mouse.down({ button: 'right' });
+  await page.waitForFunction(() => window.__seolwol.snapshot().dash?.directionX > 0);
+  await page.waitForFunction(() => !window.__seolwol.snapshot().dash);
+  await page.waitForTimeout(180);
+  await page.mouse.up({ button: 'right' });
+  const groundEnd = await snapshot();
+  assert.equal(groundEnd.x - groundStart.x, 144);
+  assert.equal(groundEnd.y, groundStart.y);
+  assert.equal(groundEnd.shurikens.emitted, 0);
+  assert.equal(await page.evaluate(() => window.__dashContextMenuBlocked), true);
+
+  await reset();
+  await pointAtThrowTarget(page, { dx: 166, dy: -138 });
+  const airStart = await snapshot();
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.up({ button: 'right' });
+  await page.waitForFunction(() => window.__seolwol.snapshot().dash?.directionY < 0);
+  await page.waitForFunction(() => !window.__seolwol.snapshot().dash);
+  const airEnd = await snapshot();
+  assert.ok(airEnd.x > airStart.x + 115 && airEnd.y < airStart.y - 65);
+  assert.equal(airEnd.airJumpsRemaining, airStart.airJumpsRemaining);
+
+  await reset();
   await pointAtThrowTarget(page, { dx: 166, dy: -138 });
   await page.waitForFunction(() => {
     const state = window.__seolwol.snapshot();
@@ -62,8 +90,6 @@ try {
   assert.ok(Math.abs(aiming.aim.y - (aiming.y - 138)) < 2);
   assert.equal(await page.locator('#game canvas').evaluate(canvas => getComputedStyle(canvas).cursor), 'none');
   await page.screenshot({ path: 'test-results/seolwol-shuriken-aim.png' });
-  await page.mouse.down({ button: 'right' });
-  await page.mouse.up({ button: 'right' });
   await page.keyboard.press('x');
   await page.waitForTimeout(100);
   assert.equal((await snapshot()).shurikens.emitted, 0);
@@ -119,7 +145,10 @@ try {
   assert.equal((await snapshot()).shurikens.active[0].y, y);
   await page.keyboard.press('Escape');
   const pausedX = (await snapshot()).shurikens.active[0].x;
+  const pausedPlayerX = (await snapshot()).x;
   await clickThrow(page);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.up({ button: 'right' });
   await page.waitForTimeout(100);
   assert.equal((await snapshot()).shurikens.active[0].x, pausedX);
   assert.equal((await snapshot()).aim, null);
@@ -127,6 +156,7 @@ try {
   await page.waitForTimeout(1300);
   assert.equal((await snapshot()).shurikens.active.length, 0);
   assert.equal((await snapshot()).shurikens.emitted, 1);
+  assert.equal((await snapshot()).x, pausedPlayerX);
 
   await reset();
   await page.keyboard.down('ArrowRight');

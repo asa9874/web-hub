@@ -8,6 +8,7 @@ export class GameInput {
   private attackPressed = false;
   private pointer: AimPoint | null = null;
   private throwAim: AimPoint | null = null;
+  private dashAim: AimPoint | null = null;
   private readonly onKeyDown: (event: KeyboardEvent) => void;
   private readonly onKeyUp: (event: KeyboardEvent) => void;
 
@@ -40,11 +41,15 @@ export class GameInput {
     surface.addEventListener('pointermove', trackPointer);
     surface.addEventListener('pointerleave', () => { this.pointer = null; });
     surface.addEventListener('pointerdown', event => {
-      if (event.pointerType !== 'mouse' || event.button !== 0 || commands.blocked?.()) return;
+      if (event.pointerType !== 'mouse' || (event.button !== 0 && event.button !== 2) || commands.blocked?.()) return;
       trackPointer(event);
       const position = this.pointerPosition;
-      if (position) this.throwAim = commands.aimAt(position);
+      const aim = position && commands.aimAt(position);
+      if (!aim) return;
+      if (event.button === 0) this.throwAim = aim;
+      else this.dashAim = aim;
     });
+    surface.addEventListener('contextmenu', event => event.preventDefault());
     window.addEventListener('blur', () => { this.pointer = null; this.clear(); commands.blur(); });
   }
 
@@ -60,6 +65,8 @@ export class GameInput {
     return Number(this.down.has('ArrowRight')) - Number(this.down.has('ArrowLeft'));
   }
 
+  get hasDashRequest(): boolean { return this.dashAim !== null; }
+
   consume(): PlayerInput {
     const snapshot = {
       axis: this.movementAxis,
@@ -70,11 +77,13 @@ export class GameInput {
       attackPressed: this.attackPressed,
       throwPressed: this.throwAim !== null,
       throwAim: this.throwAim ?? undefined,
+      dashAim: this.dashAim ?? undefined,
     };
     this.jumpPressed = false;
     this.jumpReleased = false;
     this.attackPressed = false;
     this.throwAim = null;
+    this.dashAim = null;
     return snapshot;
   }
 
@@ -83,6 +92,7 @@ export class GameInput {
     this.jumpPressed = false;
     this.attackPressed = false;
     this.throwAim = null;
+    this.dashAim = null;
     this.jumpReleased = true;
   }
 }
