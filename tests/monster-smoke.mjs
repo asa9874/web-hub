@@ -1,3 +1,4 @@
+import { clickThrow } from './throw-input.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -17,6 +18,7 @@ try {
   await page.waitForFunction(() => window.__seolwol?.snapshot().ready && document.getElementById('loading').hidden);
 
   const snapshot = () => page.evaluate(() => window.__seolwol.snapshot());
+  const throwAtDummy = () => clickThrow(page, { x: 1350, y: 260 });
   const lastDamage = async () => (await snapshot()).damageNumbers.at(-1);
   const expectDamage = async (amount, style) => {
     const hit = await lastDamage();
@@ -52,7 +54,7 @@ try {
   await page.keyboard.down('ArrowLeft');
   await page.waitForFunction(() => window.__seolwol.snapshot().facing === -1);
   await page.keyboard.up('ArrowLeft');
-  await page.keyboard.press('x');
+  await throwAtDummy();
   await waitForMonsterHp(52);
   const initialPopup = await expectDamage(8, 'shuriken');
   await page.waitForFunction(origin => {
@@ -97,7 +99,7 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().damageNumbers.at(-1)?.age >= 0.1);
   await page.screenshot({ path: 'test-results/monster/low-health.png' });
   await page.waitForFunction(() => window.__seolwol.snapshot().attackId === null);
-  await page.keyboard.press('x');
+  await throwAtDummy();
   await waitForMonsterHp(0);
   assert.equal(await revive.isEnabled(), true);
   await page.keyboard.down('ArrowLeft');
@@ -188,7 +190,7 @@ try {
   assert.ok(airHurt.vy < 0, 'the jump continues rising through contact');
   assert.equal(airHurt.renderTexture, 'hurt');
   assert.ok(airHurt.hurt.frame >= 3 && airHurt.hurt.frame <= 5);
-  await page.keyboard.press('x');
+  await clickThrow(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted === 1);
   await page.keyboard.up('ArrowUp');
   await page.keyboard.up('ArrowLeft');
@@ -199,7 +201,7 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().facing === -1);
   await page.keyboard.up('ArrowLeft');
   for (let count = 1; count <= 8; count++) {
-    await page.keyboard.press('x');
+    await throwAtDummy();
     await page.waitForFunction(emitted => {
       const state = window.__seolwol.snapshot();
       return state.shurikens.emitted === emitted && state.throwTime === null;
@@ -251,7 +253,7 @@ try {
   await page.keyboard.down('ArrowLeft');
   await page.waitForFunction(() => window.__seolwol.snapshot().facing === -1);
   await page.keyboard.up('ArrowLeft');
-  await page.keyboard.press('x');
+  await throwAtDummy();
   await waitForMonsterHp(52);
   const still = await expectDamage(8, 'shuriken');
   await page.waitForTimeout(120);

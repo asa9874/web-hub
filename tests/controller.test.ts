@@ -434,7 +434,7 @@ test('buffered throws use the original hand position with one projectile per inp
   for (let tick = 0; tick < 200; tick++) {
     const origin = { x: player.state.x, y: player.state.y };
     const events = player.step(input({ axis: tick === 0 ? 0 : -1, throwPressed: [0, 10, 34, 55, 78].includes(tick) }), dt);
-    queued ||= player.state.throwAction?.queued ?? false;
+    queued ||= Boolean(player.state.throwAction?.queued);
     shots.push(...events.filter(event => event.type === 'throwRelease'));
     for (const shot of events.filter(event => event.type === 'throwRelease')) {
       assert.equal(shot.x, origin.x + shot.facing * THROW.handX);
@@ -471,7 +471,7 @@ test('canceling before release clears the queued throw, and reset clears a pendi
   const player = create();
   player.step(input({ throwPressed: true }), dt);
   player.step(input({ throwPressed: true }), dt);
-  assert.equal(player.state.throwAction?.queued, true);
+  assert.ok(player.state.throwAction?.queued);
   player.step(input({ jumpPressed: true, jumpHeld: true }), dt);
   for (let tick = 0; tick < 130; tick++) assert.ok(!player.step(input(), dt).some(event => event.type === 'throwRelease'));
   player.step(input({ throwPressed: true }), dt);
@@ -483,7 +483,18 @@ test('canceling before release clears the queued throw, and reset clears a pendi
   player.reset();
   assert.equal(player.state.throwAction, null);
   player.step(input({ throwPressed: true }), dt);
-  assert.equal(player.state.throwAction?.queued, false);
+  assert.equal(player.state.throwAction?.queued, null);
+});
+
+test('each queued throw keeps the aim from its own click', () => {
+  const player = create();
+  const firstAim = { x: 50, y: 140 };
+  const secondAim = { x: 400, y: 285 };
+  player.step(input({ throwPressed: true, throwAim: firstAim }), dt);
+  player.step(input({ throwPressed: true, throwAim: secondAim }), dt);
+  const shots = [];
+  for (let tick = 0; tick < 55; tick++) shots.push(...player.step(empty, dt).filter(event => event.type === 'throwRelease'));
+  assert.deepEqual(shots.map(shot => [shot.aim, shot.facing]), [[firstAim, -1], [secondAim, 1]]);
 });
 
 test('thrown stars sweep through thin targets and stop at the nearest collision in either direction', () => {
@@ -508,6 +519,21 @@ test('a fast star cannot tunnel through a narrow target within one simulation ti
   assert.equal(impacts.length, 1);
   assert.equal(impacts[0].targetId, 1);
   assert.equal(stars.projectiles.length, 0);
+});
+
+test('aimed stars sweep diagonally and vertically, picking the first target or surface', () => {
+  const stars = new ShurikenSystem();
+  const target = { id: 1, x: 30, y: 30, width: 2, height: 2 };
+  const wall: Surface = { x: 49, y: 49, width: 5, depth: 10, kind: 'solid' };
+  stars.spawn(0, 0, 1, { x: 100, y: 100 });
+  const [diagonal] = stars.step(0.1, [target], [wall]);
+  assert.equal(diagonal.targetId, target.id);
+  assert.ok(Math.abs(diagonal.x - 27) < 0.001 && Math.abs(diagonal.y - 27) < 0.001);
+  stars.spawn(51, 100, 1, { x: 51, y: 0 });
+  const [vertical] = stars.step(0.1, [], [wall]);
+  assert.equal(vertical.targetId, null);
+  assert.equal(vertical.x, 51);
+  assert.equal(vertical.y, 62);
 });
 
 test('thrown stars fly level independently, collide with stone and expire after their range', () => {

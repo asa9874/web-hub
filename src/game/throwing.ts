@@ -3,12 +3,31 @@ import type { Surface } from './world.ts';
 const THROW_PLAYBACK_RATE = 3;
 export const THROW = { playbackRate: THROW_PLAYBACK_RATE, duration: 0.525 / THROW_PLAYBACK_RATE, releaseAt: 0.24 / THROW_PLAYBACK_RATE, speed: 1300, range: 650, handX: 23, handY: -44 } as const;
 
+export interface AimPoint { x: number; y: number }
+
 export interface Shuriken {
-  id: number; x: number; previousX: number; y: number; facing: 1 | -1; age: number; distance: number;
+  id: number; x: number; previousX: number; y: number; previousY: number;
+  directionX: number; directionY: number; facing: 1 | -1; age: number; distance: number;
 }
 
 export interface ProjectileTarget { id: number; x: number; y: number; width: number; height: number }
 export interface ProjectileImpact { targetId: number | null; x: number; y: number; facing: 1 | -1 }
+
+function impactTime(projectile: Shuriken, dx: number, dy: number, x: number, y: number, width: number, height: number): number {
+  let enter = 0;
+  let exit = 1;
+  const clip = (origin: number, travel: number, min: number, max: number) => {
+    if (travel === 0) return origin >= min && origin <= max;
+    const first = (min - origin) / travel;
+    const last = (max - origin) / travel;
+    enter = Math.max(enter, Math.min(first, last));
+    exit = Math.min(exit, Math.max(first, last));
+    return enter <= exit;
+  };
+  const radius = 3;
+  return clip(projectile.x, dx, x - radius, x + width + radius)
+    && clip(projectile.y, dy, y - radius, y + height + radius) ? enter : Infinity;
+}
 
 export class ShurikenSystem {
   projectiles: Shuriken[] = [];
@@ -16,35 +35,39 @@ export class ShurikenSystem {
 
   clear(): void { this.projectiles = []; this.emitted = 0; }
 
-  spawn(x: number, y: number, facing: 1 | -1): void {
-    this.projectiles.push({ id: ++this.emitted, x, previousX: x, y, facing, age: 0, distance: 0 });
+  spawn(x: number, y: number, facing: 1 | -1, aim?: AimPoint): void {
+    const dx = aim ? aim.x - x : facing;
+    const dy = aim ? aim.y - y : 0;
+    const length = Math.hypot(dx, dy);
+    const directionX = length > 0 ? dx / length : facing;
+    const directionY = length > 0 ? dy / length : 0;
+    const impactFacing = directionX === 0 ? facing : directionX > 0 ? 1 : -1;
+    this.projectiles.push({ id: ++this.emitted, x, previousX: x, y, previousY: y,
+      directionX, directionY, facing: impactFacing, age: 0, distance: 0 });
   }
 
   step(dt: number, targets: readonly ProjectileTarget[], surfaces: readonly Surface[]): ProjectileImpact[] {
     const impacts: ProjectileImpact[] = [];
     this.projectiles = this.projectiles.filter(projectile => {
-      const travel = THROW.speed * dt;
+      const travel = Math.min(THROW.speed * dt, THROW.range - projectile.distance);
       projectile.previousX = projectile.x;
+      projectile.previousY = projectile.y;
       projectile.age += dt;
-      const nextX = projectile.x + projectile.facing * travel;
+      const dx = projectile.directionX * travel;
+      const dy = projectile.directionY * travel;
       let nearest = Infinity;
       let hit: ProjectileImpact | null = null;
       const test = (x: number, y: number, width: number, height: number, targetId: number | null) => {
-        if (projectile.y + 3 < y || projectile.y - 3 > y + height) return;
-        const min = x - 3;
-        const max = x + width + 3;
-        const left = Math.min(projectile.x, nextX);
-        const right = Math.max(projectile.x, nextX);
-        if (right < min || left > max) return;
-        const contactX = Math.max(min, Math.min(max, projectile.x)) === projectile.x
-          ? projectile.x : projectile.facing > 0 ? min : max;
-        const distance = Math.abs(contactX - projectile.x);
-        if (distance < nearest) { nearest = distance; hit = { targetId, x: contactX, y: projectile.y, facing: projectile.facing }; }
+        const time = impactTime(projectile, dx, dy, x, y, width, height);
+        if (time >= nearest) return;
+        nearest = time;
+        hit = { targetId, x: projectile.x + dx * time, y: projectile.y + dy * time, facing: projectile.facing };
       };
       for (const target of targets) test(target.x, target.y, target.width, target.height, target.id);
       for (const surface of surfaces) test(surface.x, surface.y, surface.width, surface.depth, null);
       if (hit) { impacts.push(hit); return false; }
-      projectile.x = nextX;
+      projectile.x += dx;
+      projectile.y += dy;
       projectile.distance += travel;
       return projectile.distance < THROW.range;
     });
@@ -72,16 +95,22 @@ const STAR_FRAMES = Array.from({ length: 4 }, (_, frame) => {
   return pixels;
 });
 
-export function drawShuriken(graphics: PixelGraphics, x: number, y: number, age: number, facing: number): void {
+export function drawShuriken(graphics: PixelGraphics, x: number, y: number, projectile: Shuriken): void {
+  const { age, directionX, directionY } = projectile;
   // A narrow, fading speed streak grows only over distance already traveled.
   const tail = Math.min(34, Math.max(0, age * THROW.speed));
   const line = (near: number, far: number, offsetY: number, color: number, alpha: number) => {
     const end = Math.min(far, tail);
     if (end <= near) return;
-    const a = Math.round(x - facing * near);
-    const b = Math.round(x - facing * end);
     graphics.fillStyle(color, alpha);
-    graphics.fillRect(Math.min(a, b), Math.round(y + offsetY), Math.max(1, Math.abs(b - a)), 1);
+    let lastX = NaN, lastY = NaN;
+    for (let distance = near; distance < end; distance++) {
+      const px = Math.round(x - directionX * distance - directionY * offsetY);
+      const py = Math.round(y - directionY * distance + directionX * offsetY);
+      if (px === lastX && py === lastY) continue;
+      graphics.fillRect(px, py, 1, 1);
+      lastX = px; lastY = py;
+    }
   };
   line(9, 34, 0, 0x8e92b7, 0.22);
   line(5, 25, 0, 0xc4cbe4, 0.58);

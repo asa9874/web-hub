@@ -1,16 +1,18 @@
 import type { PlayerInput } from './controller.ts';
+import type { AimPoint } from './throwing.ts';
 
 export class GameInput {
   private readonly down = new Set<string>();
   private jumpPressed = false;
   private jumpReleased = false;
   private attackPressed = false;
-  private throwPressed = false;
+  private pointer: AimPoint | null = null;
+  private throwAim: AimPoint | null = null;
   private readonly onKeyDown: (event: KeyboardEvent) => void;
   private readonly onKeyUp: (event: KeyboardEvent) => void;
 
-  constructor(commands: { pause: () => void; reset: () => void; blur: () => void; blocked?: () => boolean }) {
-    const captured = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'ShiftLeft', 'ShiftRight', 'KeyZ', 'KeyX', 'Escape', 'KeyR']);
+  constructor(private readonly surface: HTMLElement, commands: { pause: () => void; reset: () => void; blur: () => void; blocked?: () => boolean; aimAt: (position: AimPoint) => AimPoint | null }) {
+    const captured = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'ShiftLeft', 'ShiftRight', 'KeyZ', 'Escape', 'KeyR']);
     this.onKeyDown = event => {
       if (commands.blocked?.()) { this.clear(); return; }
       if (!captured.has(event.code)) return;
@@ -19,7 +21,6 @@ export class GameInput {
       this.down.add(event.code);
       if (event.code === 'ArrowUp') this.jumpPressed = true;
       if (event.code === 'KeyZ') this.attackPressed = true;
-      if (event.code === 'KeyX') this.throwPressed = true;
       if (event.code === 'Escape') commands.pause();
       if (event.code === 'KeyR') commands.reset();
     };
@@ -32,7 +33,27 @@ export class GameInput {
     };
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
-    window.addEventListener('blur', () => { this.clear(); commands.blur(); });
+    const trackPointer = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse') this.pointer = { x: event.clientX, y: event.clientY };
+    };
+    surface.addEventListener('pointerenter', trackPointer);
+    surface.addEventListener('pointermove', trackPointer);
+    surface.addEventListener('pointerleave', () => { this.pointer = null; });
+    surface.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'mouse' || event.button !== 0 || commands.blocked?.()) return;
+      trackPointer(event);
+      const position = this.pointerPosition;
+      if (position) this.throwAim = commands.aimAt(position);
+    });
+    window.addEventListener('blur', () => { this.pointer = null; this.clear(); commands.blur(); });
+  }
+
+  get pointerPosition(): AimPoint | null {
+    if (!this.pointer) return null;
+    const { left, top, right, bottom, width, height } = this.surface.getBoundingClientRect();
+    const { x, y } = this.pointer;
+    if (x < left || x >= right || y < top || y >= bottom) return null;
+    return { x: (x - left) / width, y: (y - top) / height };
   }
 
   get movementAxis(): number {
@@ -47,12 +68,13 @@ export class GameInput {
       jumpPressed: this.jumpPressed,
       jumpReleased: this.jumpReleased,
       attackPressed: this.attackPressed,
-      throwPressed: this.throwPressed,
+      throwPressed: this.throwAim !== null,
+      throwAim: this.throwAim ?? undefined,
     };
     this.jumpPressed = false;
     this.jumpReleased = false;
     this.attackPressed = false;
-    this.throwPressed = false;
+    this.throwAim = null;
     return snapshot;
   }
 
@@ -60,7 +82,7 @@ export class GameInput {
     this.down.clear();
     this.jumpPressed = false;
     this.attackPressed = false;
-    this.throwPressed = false;
+    this.throwAim = null;
     this.jumpReleased = true;
   }
 }

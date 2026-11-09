@@ -15,6 +15,7 @@ import { DamageNumbers } from './damageNumbers.ts';
 import { samplePlayerHurt } from './playerHurt.ts';
 import { renderSwingArc } from './swingArc.ts';
 import { drawShuriken, ShurikenSystem, THROW } from './throwing.ts';
+import type { AimPoint } from './throwing.ts';
 import { buildScenery } from './scenery.ts';
 import { groundBelow, surfaceAtFeet } from './world.ts';
 import { isRainyVillage, MAPS, selectedMap } from './maps.ts';
@@ -96,6 +97,8 @@ export class TrainingScene extends Phaser.Scene {
   private shadow!: Phaser.GameObjects.Ellipse;
   private effects!: Phaser.GameObjects.Graphics;
   private projectileEffects!: Phaser.GameObjects.Graphics;
+  private aimEffects!: Phaser.GameObjects.Graphics;
+  private aim: (AimPoint & { origin: AimPoint }) | null = null;
   private readonly shurikens = new ShurikenSystem();
   private slashEffects!: Phaser.GameObjects.Graphics;
   private swingEffects!: Phaser.GameObjects.Graphics;
@@ -189,6 +192,7 @@ export class TrainingScene extends Phaser.Scene {
     if (this.villageView) this.pixelLighting = new PixelLighting(this, this.villageView, this.map.width);
     this.effects = this.add.graphics().setDepth(18);
     this.projectileEffects = this.add.graphics().setDepth(13);
+    this.aimEffects = this.add.graphics().setDepth(20);
     this.slashEffects = this.add.graphics().setDepth(19);
     this.swingEffects = this.add.graphics().setDepth(12);
     this.groundEffects = this.add.graphics().setDepth(8);
@@ -360,7 +364,8 @@ export class TrainingScene extends Phaser.Scene {
       throwFacing: state.throwAction?.facing ?? null,
       queuedThrow: state.throwAction?.queued ?? false,
       movingThrow: this.movingThrow,
-      shurikens: { emitted: this.shurikens.emitted, active: this.shurikens.projectiles.map(item => ({ x: item.x, y: item.y, facing: item.facing })) },
+      aim: this.aim,
+      shurikens: { emitted: this.shurikens.emitted, active: this.shurikens.projectiles.map(({ x, y, facing, directionX, directionY }) => ({ x, y, facing, directionX, directionY })) },
       swingArc: this.swingArc,
       hits: this.hitCount, cameraX: this.cameraX, cameraY: this.cameraY,
       groundParticles: { active: this.groundDust.particles.length, bursts: { ...this.groundDust.bursts } },
@@ -485,9 +490,8 @@ export class TrainingScene extends Phaser.Scene {
     for (const event of events) {
       if (event.type === 'throwRelease') {
         this.sfx.play('throw', 0.24, 1.38);
-        const pose = movingThrowPose(state, this.stridePhase, 3);
-        const hand = pose ? CHARACTER[pose.key].data.releaseHands[pose.motionFrame] : { x: THROW.handX, y: THROW.handY };
-        this.shurikens.spawn(event.x + event.facing * (hand.x - THROW.handX), event.y + hand.y - THROW.handY, event.facing);
+        const hand = this.throwHand(event.facing);
+        this.shurikens.spawn(event.x + event.facing * (hand.x - THROW.handX), event.y + hand.y - THROW.handY, event.facing, event.aim);
       }
       if (event.type === 'jump' && !event.airborne) {
         this.groundDust.emit(this.map.surfaces, 'jump', state.x, state.jumpOriginY, state.facing, state.vx);
@@ -763,7 +767,8 @@ export class TrainingScene extends Phaser.Scene {
     this.projectileEffects.clear();
     const blend = this.hitStop > 0 ? 1 : Math.min(1, this.accumulator / FIXED_STEP);
     for (const projectile of this.shurikens.projectiles) {
-      drawShuriken(this.projectileEffects, Phaser.Math.Linear(projectile.previousX, projectile.x, blend), projectile.y, projectile.age, projectile.facing);
+      drawShuriken(this.projectileEffects, Phaser.Math.Linear(projectile.previousX, projectile.x, blend),
+        Phaser.Math.Linear(projectile.previousY, projectile.y, blend), projectile);
     }
     this.groundDust.update(dt);
     this.groundEffects.clear();
@@ -839,11 +844,52 @@ export class TrainingScene extends Phaser.Scene {
     else this.lanternLights.forEach((light, index) => light.setAlpha(0.78 + Math.sin(this.elapsed * 2.2 + index * 1.7) * 0.12));
   }
 
+  aimAt(position: AimPoint): AimPoint | null {
+    if (!this.ready || this.paused || this.traveling || this.dialogueActive) return null;
+    const camera = this.cameras.main;
+    return { x: camera.scrollX + position.x * camera.width, y: camera.scrollY + position.y * camera.height };
+  }
+
+  private throwHand(facing: 1 | -1): AimPoint {
+    const pose = movingThrowPose(this.player.state, this.stridePhase, 3, facing);
+    return pose ? CHARACTER[pose.key].data.releaseHands[pose.motionFrame] : { x: THROW.handX, y: THROW.handY };
+  }
+
+  private renderAim(): void {
+    const pointer = this.controls.pointerPosition;
+    const target = pointer && this.aimAt(pointer);
+    if (Boolean(target) !== Boolean(this.aim)) this.game.canvas.classList.toggle('aim-cursor-hidden', Boolean(target));
+    this.aimEffects.clear();
+    this.aim = null;
+    if (!target) return;
+    const facing = target.x === this.actor.x ? this.player.state.facing : target.x > this.actor.x ? 1 : -1;
+    const hand = this.throwHand(facing);
+    const origin = { x: this.actor.x + facing * hand.x, y: this.actor.y + hand.y };
+    this.aim = { ...target, origin };
+    const dx = target.x - origin.x, dy = target.y - origin.y;
+    const length = Math.hypot(dx, dy);
+    const graphics = this.aimEffects;
+    graphics.lineStyle(1, 0xe4868b, 0.36);
+    for (let offset = 4; offset < length - 8; offset += 9) {
+      const end = Math.min(length - 8, offset + 4);
+      graphics.lineBetween(origin.x + dx * offset / length, origin.y + dy * offset / length,
+        origin.x + dx * end / length, origin.y + dy * end / length);
+    }
+    const x = Math.round(target.x), y = Math.round(target.y);
+    graphics.fillStyle(0x352431, 0.9);
+    graphics.fillRect(x - 8, y - 1, 6, 3); graphics.fillRect(x + 3, y - 1, 6, 3);
+    graphics.fillRect(x - 1, y - 8, 3, 6); graphics.fillRect(x - 1, y + 3, 3, 6);
+    graphics.fillStyle(0xf1b7bb, 0.92);
+    graphics.fillRect(x - 7, y, 4, 1); graphics.fillRect(x + 4, y, 4, 1);
+    graphics.fillRect(x, y - 7, 1, 4); graphics.fillRect(x, y + 4, 1, 4);
+    graphics.fillRect(x, y, 1, 1);
+  }
+
   update(_time: number, delta: number): void {
     if (!this.ready) return;
     const dt = Math.min(delta / 1000, 0.05);
-    if (this.traveling) { this.updateBoundaryWalk(dt); return; }
-    if (this.paused) return;
+    if (this.traveling) { this.renderAim(); this.updateBoundaryWalk(dt); return; }
+    if (this.paused) { this.renderAim(); return; }
     // Starting to move also releases an impact freeze from a stationary swing.
     if (this.controls.movementAxis !== 0) this.hitStop = 0;
     this.elapsed += dt;
@@ -909,6 +955,7 @@ export class TrainingScene extends Phaser.Scene {
     const shakeX = this.reducedMotion ? 0 : Math.sin(this.elapsed * 97) * this.shake;
     const shakeY = this.reducedMotion ? 0 : Math.cos(this.elapsed * 79) * this.shake * 0.45;
     this.cameras.main.setScroll(this.cameraX + shakeX, this.cameraY + shakeY);
+    this.renderAim();
     this.testZones?.sync(this.cameras.main);
     this.villageView?.reflections.update(this.elapsed, this.actor);
     this.villageView?.rain?.update(this.elapsed);

@@ -1,3 +1,4 @@
+import { clickThrow, pointAtThrowTarget } from './throw-input.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -22,7 +23,7 @@ try {
 
   await page.evaluate(() => {
     window.__throwTrace = { frames: [], started: 0, active: true };
-    window.addEventListener('keydown', event => { if (event.code === 'KeyX') window.__throwTrace.started = performance.now(); }, { once: true });
+    document.querySelector('#game').addEventListener('pointerdown', () => { window.__throwTrace.started = performance.now(); }, { once: true });
     const sample = () => {
       if (!window.__throwTrace.active) return;
       const state = window.__seolwol.snapshot();
@@ -32,7 +33,8 @@ try {
     };
     requestAnimationFrame(sample);
   });
-  await page.keyboard.down('x');
+  await pointAtThrowTarget(page);
+  await page.mouse.down();
   await page.waitForFunction(() => { const s = window.__seolwol.snapshot(); return s.shurikens.emitted === 1 && s.throwTime === null; });
   const trace = await page.evaluate(() => { window.__throwTrace.active = false; return window.__throwTrace; });
   const retrieval = trace.frames.find(s => s.animation === 'throw' && s.frame === 1 && s.shurikens.emitted === 0);
@@ -45,12 +47,42 @@ try {
   assert.ok(recovery.elapsed < 230, `complete motion ${recovery.elapsed}ms`);
   await fs.writeFile('test-results/seolwol-throw-release.png', Buffer.from(trace.releaseImage.split(',')[1], 'base64'));
   await page.waitForTimeout(800);
-  assert.equal((await snapshot()).shurikens.emitted, 1, 'holding X never throws repeatedly');
-  await page.keyboard.up('x');
+  assert.equal((await snapshot()).shurikens.emitted, 1, 'holding the mouse button never throws repeatedly');
+  await page.mouse.up();
+
+  await reset();
+  await page.setViewportSize({ width: 1000, height: 720 });
+  await pointAtThrowTarget(page, { dx: 166, dy: -138 });
+  await page.waitForFunction(() => {
+    const state = window.__seolwol.snapshot();
+    return state.aim && Math.abs(state.aim.x - state.x - 166) < 2 && Math.abs(state.aim.y - state.y + 138) < 2;
+  });
+  const aiming = await snapshot();
+  assert.ok(Math.abs(aiming.aim.x - (aiming.x + 166)) < 2);
+  assert.ok(Math.abs(aiming.aim.y - (aiming.y - 138)) < 2);
+  assert.equal(await page.locator('#game canvas').evaluate(canvas => getComputedStyle(canvas).cursor), 'none');
+  await page.screenshot({ path: 'test-results/seolwol-shuriken-aim.png' });
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.up({ button: 'right' });
+  await page.keyboard.press('x');
+  await page.waitForTimeout(100);
+  assert.equal((await snapshot()).shurikens.emitted, 0);
+  await page.mouse.down();
+  await page.mouse.up();
+  await pointAtThrowTarget(page, { dx: -100, dy: 30 });
+  await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.active.length > 0);
+  const { directionX, directionY } = (await snapshot()).shurikens.active[0];
+  const dx = aiming.aim.x - aiming.aim.origin.x;
+  const dy = aiming.aim.y - aiming.aim.origin.y;
+  assert.ok(Math.abs(directionY / directionX - dy / dx) < 0.02, 'moving the pointer cannot redirect a click already in progress');
+  assert.ok(directionX > 0 && directionY < 0);
+  await page.mouse.move(10, 10);
+  await page.waitForFunction(() => !window.__seolwol.snapshot().aim);
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   await reset();
   for (let shot = 1; shot <= 3; shot++) {
-    await page.keyboard.press('x');
+    await clickThrow(page);
     await page.waitForFunction(() => window.__seolwol.snapshot().throwTime >= 0.02);
     assert.equal((await snapshot()).animation, 'throw', 'every repeated shot uses only the original motion');
     await page.waitForFunction(count => {
@@ -61,7 +93,7 @@ try {
   assert.equal((await snapshot()).shurikens.emitted, 3, 'each new press starts another throw as soon as recovery ends');
 
   await reset();
-  await page.keyboard.press('x');
+  await clickThrow(page);
   await page.waitForTimeout(25);
   await page.keyboard.down('ArrowUp');
   await page.waitForTimeout(100);
@@ -74,7 +106,7 @@ try {
   await page.waitForTimeout(60);
   await page.keyboard.up('ArrowLeft');
   await page.waitForTimeout(80);
-  await page.keyboard.press('x');
+  await clickThrow(page);
   await page.waitForTimeout(260);
   const independent = await snapshot();
   assert.equal(independent.throwTime, null);
@@ -87,11 +119,14 @@ try {
   assert.equal((await snapshot()).shurikens.active[0].y, y);
   await page.keyboard.press('Escape');
   const pausedX = (await snapshot()).shurikens.active[0].x;
+  await clickThrow(page);
   await page.waitForTimeout(100);
   assert.equal((await snapshot()).shurikens.active[0].x, pausedX);
+  assert.equal((await snapshot()).aim, null);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(1300);
   assert.equal((await snapshot()).shurikens.active.length, 0);
+  assert.equal((await snapshot()).shurikens.emitted, 1);
 
   await reset();
   await page.keyboard.down('ArrowRight');
@@ -100,7 +135,7 @@ try {
   await page.keyboard.up('ArrowRight');
   await page.keyboard.up('Shift');
   await page.waitForTimeout(150);
-  await page.keyboard.press('x');
+  await clickThrow(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted === 1);
   await page.screenshot({ path: 'test-results/seolwol-shuriken-flight.png' });
   await page.waitForFunction(() => window.__seolwol.snapshot().hits === 1);
@@ -116,7 +151,7 @@ try {
   await page.keyboard.down('ArrowLeft');
   await page.waitForTimeout(25);
   await page.keyboard.up('ArrowLeft');
-  await page.keyboard.press('x');
+  await clickThrow(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted === 2);
   await page.screenshot({ path: 'test-results/seolwol-shuriken-left.png' });
   await page.waitForFunction(() => window.__seolwol.snapshot().hits === 2);

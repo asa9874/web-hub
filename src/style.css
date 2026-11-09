@@ -20,6 +20,7 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
 .game-shell { width: min(100vw, 177.7778dvh); aspect-ratio: 16 / 9; position: relative; overflow: hidden; container-type: inline-size; background: var(--ink); box-shadow: 0 30px 100px #0008; }
 #game { position: absolute; inset: 0; outline: 0; }
 #game canvas { display: block; width: 100% !important; height: 100% !important; image-rendering: pixelated; }
+#game canvas.aim-cursor-hidden { cursor: none; }
 .hud { position: absolute; top: 24px; left: 30px; right: 26px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none; }
 .identity {
   position: relative;

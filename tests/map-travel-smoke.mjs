@@ -1,3 +1,4 @@
+import { clickThrow } from './throw-input.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -80,7 +81,7 @@ try {
   await page.waitForTimeout(130);
   await page.screenshot({ path: 'test-results/map-travel/fade-out.png' });
   // Inputs during the fade must not leak into the new scene.
-  await page.keyboard.press('x');
+  await clickThrow(page);
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('r');
   await page.waitForFunction(() => document.getElementById('map-transition').dataset.phase === 'entering');

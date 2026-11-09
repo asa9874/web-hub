@@ -24,10 +24,11 @@ let pausedBeforeCodex = false;
 const transition = new MapTransition(document.querySelector<HTMLElement>('.game-shell')!);
 const music = new VillageMusic();
 function togglePause(): void { dialogue?.close(); scene?.setPaused(!scene.paused); }
-const controls = new GameInput({
+const controls = new GameInput(element('game'), {
   pause: togglePause,
   reset: () => { dialogue?.close(); scene?.resetPlayer(); },
   blur: () => { dialogue?.close(); scene?.setPaused(true); },
+  aimAt: position => scene?.aimAt(position) ?? null,
   blocked: () => transition.active || (codex?.isOpen ?? false) || (dialogue?.blocksGameplay ?? false) || document.activeElement?.id === 'map-select',
 });
 

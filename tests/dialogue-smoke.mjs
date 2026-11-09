@@ -27,7 +27,7 @@ try {
   await page.keyboard.press('z');
   assert.equal((await dialogue()).index,0);assert.equal((await dialogue()).complete,true,'first press reveals the current line');
   const frozen=await state();
-  await page.keyboard.down('ArrowRight');await page.keyboard.down('ArrowUp');await page.keyboard.press('x');
+  await page.keyboard.down('ArrowRight');await page.keyboard.down('ArrowUp');
   await page.waitForTimeout(350);
   await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowUp');
   const during=await state();
@@ -71,6 +71,8 @@ try {
   await page.keyboard.press('Tab');
   assert.equal(await card.evaluate(element=>element===document.activeElement),true);
   await card.click();
+  assert.equal((await state()).shurikens.emitted,frozen.shurikens.emitted);
+  assert.equal((await state()).throwTime,null);
   assert.equal((await dialogue()).speaker,'seolwol');
   assert.match((await dialogue()).portrait,/rabbit-samurai-portrait/);
   await page.waitForTimeout(270);

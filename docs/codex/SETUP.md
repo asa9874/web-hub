@@ -63,7 +63,7 @@ Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령�
 
 ## 입력
 
-←→ 걷기, Shift+←→ 달리기, ↑ 가변 점프·이단점프, Z 3연격, X 표창, E 대화, Esc 닫기·일시정지, R 시작 위치. 1·2는 대화가 열린 동안 대화 용도 전환이다. 모바일은 배치 확인만 지원하며 터치 입력은 없다.
+←→ 걷기, Shift+←→ 달리기, ↑ 가변 점프·이단점프, Z 3연격, 마우스 좌클릭 표창, E 대화, Esc 닫기·일시정지, R 시작 위치. 1·2는 대화가 열린 동안 대화 용도 전환이다. 모바일은 배치 확인만 지원하며 터치 입력은 없다.
 
 ## 검증 명령과 전용 포트
 
@@ -100,7 +100,7 @@ Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령�
 
 표창은 사용자 요청으로 기존 1번만 사용한다. 현재 검증은 `npm run test:throw`이며 2·3번 미로딩과 연속 투척의 기본 모션 고정도 검사한다. 이전 `test:throw-cycle` 명령은 제거했고 3모션 영상·내보내기 도구는 미사용 시안 이력이다. [현재 표창 동작](../throw-cycle.md).
 
-이동 표창 도트는 `python tools/export_moving_throw.py`로 내보낸다(Pillow 필요). `test:moving-throw`는 실제 키보드 입력을 검증하고 Chrome VP9 MediaRecorder로 `recordings/moving-throw-v1.webm`을 만든다. [현재 이동 투척](../moving-throw.md).
+이동 표창 도트는 `python tools/export_moving_throw.py`로 내보낸다(Pillow 필요). `test:moving-throw`는 실제 키보드 이동과 마우스 투척을 검증하고 Chrome VP9 MediaRecorder로 `test-results/moving-throw-aimed.webm`을 만든다. [현재 이동 투척](../moving-throw.md).
 
 `test:travel`의 녹화에는 Playwright FFmpeg가 필요하다. 없으면 `npx playwright install ffmpeg`를 실행한다. 별도 `PLAYWRIGHT_BROWSERS_PATH`를 쓰는 환경은 설치와 실행에 같은 경로를 지정한다. 자세한 동작은 [맵 이동](../map-travel.md)을 참고한다.
 

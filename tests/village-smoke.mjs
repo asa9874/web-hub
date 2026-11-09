@@ -1,3 +1,4 @@
+import { clickThrow } from './throw-input.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -61,7 +62,7 @@ try {
   await page.keyboard.down('ArrowUp');await page.waitForTimeout(300);await page.keyboard.up('ArrowUp');
   await page.waitForFunction(()=>window.__seolwol.snapshot().grounded);
   assert.equal((await snapshot()).y,304);
-  await page.keyboard.press('x');await page.waitForTimeout(300);
+  await clickThrow(page);await page.waitForTimeout(300);
   assert.ok((await snapshot()).shurikens.emitted>0);
   await page.getByRole('button',{name:'설정집',exact:true}).click();
   assert.equal((await snapshot()).paused,true);

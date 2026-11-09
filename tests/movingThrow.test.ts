@@ -4,7 +4,7 @@ import { movingThrowPose } from '../src/game/movingThrow.ts';
 import { locomotionPose } from '../src/game/movingMelee.ts';
 
 const state = { vx: 105, grounded: true, landTimer: 0, airJumpsRemaining: 1, airTime: 0.2, vy: 0,
-  throwAction: { time: 0.08, facing: 1 as const, released: false, queued: false } };
+  throwAction: { time: 0.08, facing: 1 as const, released: false, queued: null } };
 
 test('moving throws keep every original gait phase independently of all six throw frames', () => {
   for (const vx of [105, 250, -105, -250]) for (let phase = 0; phase < 2; phase += 0.13) {

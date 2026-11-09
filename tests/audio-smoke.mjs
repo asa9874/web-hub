@@ -1,3 +1,4 @@
+import { clickThrow } from './throw-input.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -87,7 +88,7 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().facing === -1);
   await page.keyboard.up('ArrowLeft');
   const beforeThrow = (await calls()).length;
-  await page.keyboard.press('x');
+  await clickThrow(page, { x: 1350, y: 260 });
   await waitForCue('shurikenHit', beforeThrow);
   assert.deepEqual((await calls()).slice(beforeThrow).map(sound => sound.cue), ['throw', 'shurikenHit']);
 

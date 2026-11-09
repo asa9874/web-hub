@@ -2,6 +2,7 @@ import type { Surface } from './world.ts';
 import { COMBO, COMBO_GRACE } from './combat.ts';
 import type { ComboStep, HitBounds } from './combat.ts';
 import { THROW } from './throwing.ts';
+import type { AimPoint } from './throwing.ts';
 
 export const MOVEMENT = {
   walkSpeed: 105,
@@ -38,6 +39,7 @@ export interface PlayerInput {
   jumpReleased: boolean;
   attackPressed: boolean;
   throwPressed: boolean;
+  throwAim?: AimPoint;
 }
 
 export interface Attack {
@@ -75,7 +77,7 @@ export interface PlayerState {
   landTimer: number;
   wallSlide: WallSlide | null;
   attack: Attack | null;
-  throwAction: { time: number; facing: 1 | -1; released: boolean; queued: boolean } | null;
+  throwAction: { time: number; facing: 1 | -1; released: boolean; aim?: AimPoint; queued: { aim?: AimPoint } | null } | null;
   comboStep: 0 | ComboStep;
   comboTimer: number;
 }
@@ -84,7 +86,7 @@ export type PlayerEvent =
   | { type: 'jump'; airborne: boolean }
   | { type: 'land'; impact: number }
   | { type: 'attack' }
-  | { type: 'throwRelease'; x: number; y: number; facing: 1 | -1 }
+  | { type: 'throwRelease'; x: number; y: number; facing: 1 | -1; aim?: AimPoint }
   | { type: 'respawn' };
 
 function approach(value: number, target: number, change: number): number {
@@ -177,8 +179,10 @@ export class PlayerController {
     events.push({ type: 'attack' });
   }
 
-  private startThrow(facing: 1 | -1): void {
-    this.state.throwAction = { time: 0, facing, released: false, queued: false };
+  private startThrow(aim?: AimPoint, fallback = this.state.facing): void {
+    const state = this.state;
+    const facing = !aim || aim.x === state.x ? fallback : aim.x > state.x ? 1 : -1;
+    state.throwAction = { time: 0, facing, released: false, aim, queued: null };
     this.state.facing = facing;
     this.state.comboStep = 0; this.state.comboTimer = 0;
   }
@@ -247,18 +251,19 @@ export class PlayerController {
     if (axis !== 0) state.facing = axis > 0 ? 1 : -1;
     if (state.throwAction) {
       const action = state.throwAction;
-      if (input.throwPressed) action.queued = true;
+      if (input.throwPressed && !action.queued) action.queued = { aim: input.throwAim };
       action.time += dt;
       if (!action.released && action.time >= THROW.releaseAt) {
         action.released = true;
-        events.push({ type: 'throwRelease', x: state.x + action.facing * THROW.handX, y: state.y + THROW.handY, facing: action.facing });
+        events.push({ type: 'throwRelease', x: state.x + action.facing * THROW.handX, y: state.y + THROW.handY,
+          facing: action.facing, aim: action.aim });
       }
       if (action.time >= THROW.duration) {
         state.throwAction = null;
-        if (action.queued) this.startThrow(input.axis === 0 ? action.facing : input.axis > 0 ? 1 : -1);
+        if (action.queued) this.startThrow(action.queued.aim, axis === 0 ? action.facing : state.facing);
       }
     } else if (input.throwPressed && !state.attack) {
-      this.startThrow(state.facing);
+      this.startThrow(input.throwAim);
     } else if (state.attack) {
       const attack = state.attack;
       const timing = COMBO[attack.stage];
