@@ -5,11 +5,12 @@ import { VILLAGE_DIMENSIONS } from './villageAssets.ts';
 import { MOMO_ANIMATIONS, MOMO_WALK } from './npcAssets.ts';
 import { NpcRoam } from './npcRoam.ts';
 import { timedFrame } from './assets.ts';
-import { BRIDGE_DECK_Y, CANALS, HOUSES, NAMED_RESIDENTS, RESIDENTS, STALLS } from './villageData.ts';
+import { BRIDGE_DECK_Y, CANALS, HOUSES, LANTERN_WORKSHOP, NAMED_RESIDENTS, RESIDENTS, STALLS, VILLAGE_LAYERS } from './villageData.ts';
 import type { VillageLight, VillageOccluder } from './villageData.ts';
 import windowRegions from '../../assets/environment/moon-market/light-regions.json';
 import { buildSacredSakura } from './sacredSakura.ts';
 import { WaterReflections, waterRippleShift } from './waterReflections.ts';
+import { buildLanternWorkshop } from './lanternWorkshop.ts';
 
 export interface VillageView {
   lights: Phaser.GameObjects.Image[];
@@ -18,6 +19,7 @@ export interface VillageView {
   residents: { id: string; named: boolean; visibleHeight: number; sprite: Phaser.GameObjects.Image; footY: number; groundY: number; shadow: Phaser.GameObjects.Ellipse; roam?: NpcRoam; occluder: VillageOccluder }[];
   sakura: ReturnType<typeof buildSacredSakura>;
   reflections: WaterReflections;
+  workshop: ReturnType<typeof buildLanternWorkshop>;
   update(time: number, dt: number, conversation: { talking: boolean; playerX: number }): void;
 }
 
@@ -124,6 +126,8 @@ export function buildVillage(scene: Phaser.Scene, reducedMotion: boolean): Villa
   }
   for(const house of HOUSES) building(house.asset,house.x,300,-24,'buildings');
   const sakura = buildSacredSakura(scene, lights, lightSources, occluders);
+  const workshop = buildLanternWorkshop(scene);
+  reflectedScenery.push(...workshop.scenery);
 
   // Feet stay on the collision baseline; lighting projects their alpha silhouettes separately.
   const residentDefinitions = [
@@ -153,15 +157,15 @@ export function buildVillage(scene: Phaser.Scene, reducedMotion: boolean): Villa
 
   const lanternBodies: { image: Phaser.GameObjects.Container; x:number; y:number; phase:number }[]=[];
   const cords=scene.add.graphics().setDepth(-3);
-  const lantern=(x:number,y:number,index:number) => {
+  const lantern=(x:number,y:number,index:number,depth = -2,intensity = .7) => {
     const body=scene.add.graphics();
     body.fillStyle(0x562e43);body.fillRect(-6,-10,12,20);body.fillRect(-4,-13,8,3);body.fillRect(-4,10,8,3);
     body.fillStyle(index%3===0?0xc35f6b:0xcf9b7d);body.fillRect(-5,-9,10,18);
     body.fillStyle(index%3===0?0xe79a8b:0xf4c994);body.fillRect(-3,-8,6,16);
     body.fillStyle(0x95606b,.7);for(const offset of [-5,0,5]) body.fillRect(-5,offset,10,1);
-    const container=scene.add.container(x,y,[body]).setDepth(-2);
+    const container=scene.add.container(x,y,[body]).setDepth(depth);
     lanternBodies.push({image:container,x,y,phase:index*1.9});
-    glow(`lantern-${index}`,x,y,48,.7,'street','lantern');
+    glow(`lantern-${index}`,x,y,48,intensity,'street','lantern');
   };
   const strings=[[90,590,185],[640,1280,190],[1295,1785,184],[1830,2340,179],[2390,3020,184],[3060,3540,182],[3600,4060,183],[4090,4580,181]];
   const poles=scene.add.graphics().setDepth(-4);
@@ -183,6 +187,7 @@ export function buildVillage(scene: Phaser.Scene, reducedMotion: boolean): Villa
       lantern(x,y+13,lanternIndex++);cords.lineStyle(1,0x9b7c82,.8);cords.lineBetween(x,y,x,y+4);
     }
   }
+  lantern(LANTERN_WORKSHOP.lamp.x,LANTERN_WORKSHOP.lamp.y,lanternIndex,VILLAGE_LAYERS.foreground.depth + .1,.95);
 
   const bankEnds=scene.add.graphics().setDepth(2);
   for(const canal of CANALS) {
@@ -206,7 +211,7 @@ export function buildVillage(scene: Phaser.Scene, reducedMotion: boolean): Villa
   const reflections = new WaterReflections(scene, reflectedScenery, residents, lightSources, reducedMotion);
 
   return {
-    lights, lightSources, occluders, residents, sakura, reflections,
+    lights, lightSources, occluders, residents, sakura, reflections, workshop,
     update(time:number, dt:number, conversation) {
       sakura.update(time, dt);
       for (const resident of residents) {

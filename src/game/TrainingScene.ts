@@ -36,7 +36,7 @@ import type { VillageView } from './villageScenery.ts';
 import { PixelLighting } from './pixelLighting.ts';
 import { LightTest } from './lightTest.ts';
 import type { DialogueContext } from './dialogue.ts';
-import { SACRED_SAKURA } from './villageData.ts';
+import { SACRED_SAKURA, VILLAGE_LAYERS } from './villageData.ts';
 
 interface Hud {
   loading: HTMLElement;
@@ -180,7 +180,7 @@ export class TrainingScene extends Phaser.Scene {
     this.lanternLights = this.villageView?.lights ?? (this.map.id === 'plain' ? buildPlain(this, this.map.width) : buildScenery(this)).lights;
     if (this.map.id === 'plain') this.lightTest = new LightTest(this, this.reducedMotion);
     this.shadow = this.add.ellipse(this.map.spawn.x, this.map.spawn.y, 22, 5, 0x101827, 0.45).setDepth(4);
-    this.actor = this.add.sprite(this.map.spawn.x, this.map.spawn.y, 'idle', 0).setOrigin(0.5, 92 / 96).setDepth(10);
+    this.actor = this.add.sprite(this.map.spawn.x, this.map.spawn.y, 'idle', 0).setOrigin(0.5, 92 / 96).setDepth(VILLAGE_LAYERS.play.depth);
     this.hurtFlash = this.add.sprite(0, 0, 'idle').setDepth(11).setTintFill(0xf5f2ff).setVisible(false);
     if (this.game.renderer.type === Phaser.CANVAS) this.hurtFlash.setBlendMode(Phaser.BlendModes.ADD);
     if (this.villageView) this.pixelLighting = new PixelLighting(this, this.villageView, this.map.width);

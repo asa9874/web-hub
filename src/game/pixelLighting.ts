@@ -56,6 +56,7 @@ export class PixelLighting {
     this.enabled = enabled;
     this.lightImage.setVisible(enabled);
     this.shadowImage.setVisible(enabled);
+    if (!enabled) this.village.workshop.hideShadow();
     for (const glow of this.village.lights) glow.setVisible(enabled);
   }
 
@@ -64,6 +65,7 @@ export class PixelLighting {
       enabled: this.enabled, dynamicShadows: true, cellSize: CELL, brightnessBands: BANDS,
       visibleSources: this.visible.length, renderedShadows: this.renderedShadows,
       heroShadow: { ...this.heroShadow }, renderMs: Math.round(this.renderMs * 100) / 100,
+      workshopShadow: this.village.workshop.snapshot(),
       sakuraSources: this.village.lightSources.filter(light => light.type === 'sakura').length, heroTint: this.heroTint,
       shadowMode: 'foot-anchored silhouette projection',
     };
@@ -164,6 +166,7 @@ export class PixelLighting {
     this.heroTint = hero.tintTopLeft;
     for (const resident of this.village.residents) this.lightActor(resident.sprite);
     if (!this.enabled) return;
+    this.village.workshop.updateShadow(hero, this.projection);
     const ctx = this.shadowTexture.getContext(); ctx.clearRect(0, 0, WIDTH, HEIGHT); ctx.imageSmoothingEnabled = false;
     this.renderedShadows = 0;
     for (const resident of this.village.residents) {

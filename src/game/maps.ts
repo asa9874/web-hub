@@ -1,6 +1,7 @@
 import { SPAWN, SURFACES, TRAINING_TARGETS, WORLD_WIDTH } from './world.ts';
 import type { Surface } from './world.ts';
 import type { MonsterSpawn } from './monsters.ts';
+import { LANTERN_WORKSHOP } from './villageData.ts';
 
 export type MapId = 'village' | 'training' | 'plain';
 
@@ -23,20 +24,21 @@ export const TRAINING_MAP: GameMap = {
   exits: [],
 };
 
+const VILLAGE_WIDTH = 5632;
 export const VILLAGE_MAP: GameMap = {
-  id: 'village', name: '달맞이 마을', width: 5200, spawn: { x: 190, y: 304 }, targets: [],
+  id: 'village', name: '달맞이 마을', width: VILLAGE_WIDTH, spawn: { x: 190, y: 304 }, targets: [],
   surfaces: [
     { x: 0, y: 304, width: 1340, depth: 200, kind: 'ground', material: 'stone' },
     { x: 1340, y: 304, width: 400, depth: 14, kind: 'bridge', material: 'wood' },
     { x: 1740, y: 304, width: 1360, depth: 200, kind: 'ground', material: 'stone' },
     { x: 3100, y: 304, width: 400, depth: 14, kind: 'bridge', material: 'wood' },
-    { x: 3500, y: 304, width: 1700, depth: 200, kind: 'ground', material: 'stone' },
+    { x: 3500, y: 304, width: VILLAGE_WIDTH - 3500, depth: 200, kind: 'ground', material: 'stone' },
   ],
   zones: [
     { from: 0, name: '등불 골목' }, { from: 880, name: '노점 거리' },
     { from: 1340, name: '달맞이 큰다리' }, { from: 1740, name: '강변 야시장' },
     { from: 3100, name: '반딧불 다리' }, { from: 3500, name: '달맞이 주택가' },
-    { from: 4480, name: '수호 벚나무 광장' },
+    { from: 4480, name: '수호 벚나무 광장' }, { from: LANTERN_WORKSHOP.zoneFrom, name: '등롱 공방' },
   ],
   exits: [{ side: 'left', destination: 'plain', arrival: { x: 1848, y: 304, facing: -1 } }],
 };

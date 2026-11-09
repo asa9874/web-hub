@@ -41,6 +41,22 @@ export const RESIDENTS = [
 
 export const CANALS = [{ x: 1340, width: 400 }, { x: 3100, width: 400 }] as const;
 export const SACRED_SAKURA = { x: 4820, rootY: 324, soilY: 304, width: 560, height: 340, plazaFrom: 4480 } as const;
+
+export const VILLAGE_LAYERS = {
+  background: { plane: 1, depth: -20 },
+  play: { plane: 0, depth: 10 },
+  foreground: { plane: -4, depth: 24 },
+} as const;
+
+const workshopX = 5182;
+export const LANTERN_WORKSHOP = {
+  zoneFrom: 5140,
+  rear: { x: workshopX, y: 300 },
+  floor: { x: workshopX + 33, y: 304, width: 300 },
+  porch: { x: workshopX + 15, y: 307 },
+  wall: { x: workshopX + 79, y: 185, width: 208, height: 101, projectionOffsetY: -42 },
+  lamp: { x: workshopX + 183, y: 209 },
+} as const;
 // Named character preview: retain the approved v1 native scale and a fixed walking-plane root.
 export const NAMED_RESIDENTS = [
   { id: 'pink-rabbit-child', x: 405, asset: 'pink-rabbit-child', flip: false, roam: { radius: 30, idleMin: 1.5, idleMax: 3.2 } },

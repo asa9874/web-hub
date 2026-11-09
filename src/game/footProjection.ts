@@ -43,4 +43,14 @@ export class FootProjection {
     ctx.drawImage(mask, -actor.displayOriginX, -actor.displayOriginY);
     ctx.restore();
   }
+
+  drawOnWall(ctx: CanvasRenderingContext2D, actor: ShadowActor, { x, y, scale, alpha }: Omit<Projection, 'spread' | 'flatten'>): void {
+    const mask = this.silhouette(actor);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.scale(actor.flipX ? -scale : scale, scale);
+    ctx.drawImage(mask, -actor.displayOriginX, -actor.displayOriginY);
+    ctx.restore();
+  }
 }

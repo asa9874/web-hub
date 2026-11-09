@@ -64,6 +64,8 @@
 
 ## 마을
 
+등롱 공방은 `lantern-workshop/rear.png`와 `lantern-workshop/porch.png`로 후경과 전경을 나눈다. [원화와 제작 기록](../../assets/environment/moon-market/lantern-workshop/generation-notes.md).
+
 벚나무는 최신 요청에 따라 **최초 정적 이미지 `sacred-sakura-v1.png`**로 되돌렸다. 같은 크기의 `sacred-sakura-v1-emission.png`를 고정 밝기로 겹친다. 나무 프레임 교체·흔들림·밝기 맥동 없이 독립 꽃잎 낙화만 움직인다. `sacred-sakura/idle-v1/`의 3프레임 시트는 거절된 시안으로 보존하며 현재 import·프리로드에서 제외했다.
 
 벚나무의 현재 접지는 기본 이미지 하단 y=324, 보행 지면 y=304로 뿌리 20px를 지면 아래에 묻힌 배치다. 래스터 에셋을 다시 그리지 않고 배치·기존 지면 가림·접촉 그림자를 수정했다.
