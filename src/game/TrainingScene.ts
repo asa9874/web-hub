@@ -73,7 +73,7 @@ interface ImpactSlash {
 
 const FIXED_STEP = 1 / 120;
 const DUMMY_HEALTH = 4;
-const ACTION_LABELS = { idle: '대기', hurt: '피격', walk: '걷기', run: '달리기', jump: '점프', slash: '베기', throw: '표창 투척', walkSlash: '걸으며 베기', runSlash: '달리며 베기', jumpSlash: '점프 베기', walkThrow: '걸으며 표창', runThrow: '달리며 표창', jumpThrow: '점프 표창' };
+const ACTION_LABELS = { idle: '대기', hurt: '피격', walk: '걷기', run: '달리기', jump: '점프', wallSlide: '벽 미끄러짐', slash: '베기', throw: '표창 투척', walkSlash: '걸으며 베기', runSlash: '달리며 베기', jumpSlash: '점프 베기', walkThrow: '걸으며 표창', runThrow: '달리며 표창', jumpThrow: '점프 표창' };
 type CharacterAnimation = keyof typeof CHARACTER;
 
 export class TrainingScene extends Phaser.Scene {
@@ -517,7 +517,8 @@ export class TrainingScene extends Phaser.Scene {
     this.wallDustTimer = this.reducedMotion ? .17 : .09;
     const { surface, side } = wallSlide;
     const face = side === 1 ? surface.x : surface.x + surface.width;
-    const contactY = Phaser.Math.Clamp(y - 33, surface.y + 2, surface.y + surface.depth - 2);
+    const { contact, anchor } = CHARACTER.wallSlide.data;
+    const contactY = Phaser.Math.Clamp(y + contact.y - anchor.y, surface.y + 2, surface.y + surface.depth - 2);
     const colors = surface.material === 'wood' ? [0xbd9a80, 0x967383] : [0xd5c8d3, 0x9e94ae];
     const count = this.reducedMotion ? 1 : first ? 5 : 2;
     for (let index = 0; index < count; index++) {
@@ -662,7 +663,7 @@ export class TrainingScene extends Phaser.Scene {
       this.movingMelee = movingMeleePose(state.vx, state.grounded, this.stridePhase, frame, state.attack.facing);
       return this.movingMelee ?? { key: 'slash', frame };
     }
-    if (state.wallSlide) return { key: 'jump', frame: 4 };
+    if (state.wallSlide) return { key: 'wallSlide', frame: 0 };
     if (!state.grounded || state.landTimer > 0) return { key: 'jump', frame: jumpFrame(state) };
     if (Math.abs(state.vx) > 8) {
       return locomotionPose(state.vx, this.stridePhase);
@@ -691,8 +692,11 @@ export class TrainingScene extends Phaser.Scene {
     const pose = hurt && !state.attack && !state.throwAction ? { key: 'hurt' as const, frame: hurt.frame } : visual;
     this.currentAction = pose.key;
     const flip = (state.attack?.facing ?? state.throwAction?.facing ?? state.facing) < 0;
-    const wallOffset = state.wallSlide && !state.attack && !state.throwAction ? -state.wallSlide.side * 3 : 0;
-    const drawX = x + wallOffset + (hurt?.offsetX ?? 0);
+    let drawX = x + (hurt?.offsetX ?? 0);
+    if (pose.key === 'wallSlide' && state.wallSlide) {
+      const { contact, anchor } = CHARACTER.wallSlide.data;
+      drawX = state.x + state.wallSlide.side * (MOVEMENT.bodyHalfWidth - (contact.x - anchor.x));
+    }
     this.actor.setTexture(pose.key, pose.frame).setOrigin(0.5, 92 / 96);
     this.actor.setPosition(drawX, y).setFlipX(flip);
     this.hurtFlash.setVisible(Boolean(hurt?.flash));
@@ -908,8 +912,7 @@ export class TrainingScene extends Phaser.Scene {
     if (this.hudClock > 0.08) {
       this.hudClock = 0;
       this.hud.updateHealth(state.hp);
-      this.hud.action.textContent = state.attack ? `${this.movingMelee || this.jumpMelee ? `${ACTION_LABELS[this.currentAction]} · ` : ''}${state.attack.stage}격`
-        : state.wallSlide && !state.throwAction ? '벽 미끄러짐' : ACTION_LABELS[this.currentAction];
+      this.hud.action.textContent = state.attack ? `${this.movingMelee || this.jumpMelee ? `${ACTION_LABELS[this.currentAction]} · ` : ''}${state.attack.stage}격` : ACTION_LABELS[this.currentAction];
       const zone = [...this.map.zones].reverse().find(item => state.x >= item.from);
       const location = document.getElementById('location-label');
       if (location && zone) location.textContent = zone.name;

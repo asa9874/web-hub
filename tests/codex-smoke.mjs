@@ -75,6 +75,9 @@ try {
     await page.getByRole('button', { name, exact: true }).click();
     await page.waitForFunction(expected => new RegExp(expected).test(document.querySelector('#codex-animation').dataset.frame), pattern.source);
   }
+  await page.getByRole('button', { name: '벽 미끄러짐', exact: true }).click();
+  assert.equal(await canvas.getAttribute('data-frame'), 'wallSlide-0');
+  await page.screenshot({ path: 'test-results/codex-wall-slide.png' });
   await page.getByRole('button', { name: '달리기', exact: true }).click();
   await page.waitForTimeout(120);
   await page.getByRole('button', { name: '애니메이션 일시정지' }).click();

@@ -5,6 +5,7 @@ import { createServer } from 'vite';
 
 const port = 5205;
 const output = 'test-results/wall-slide';
+const pose = JSON.parse(await fs.readFile(new URL('../assets/characters/seolwol-wall-slide-v1/wall-slide-right.json', import.meta.url), 'utf-8'));
 await fs.mkdir(output, { recursive: true });
 const server = await createServer({ server: { host: '127.0.0.1', port, strictPort: true }, logLevel: 'error' });
 await server.listen();
@@ -29,16 +30,24 @@ try {
   assert.equal((await state()).y, 304);
   assert.equal((await state()).wallSlide, null);
 
-  async function grab() {
+  async function grab(side = 1) {
+    const toward = side === 1 ? 'ArrowRight' : 'ArrowLeft';
     await key.down('ArrowUp');
-    await key.down('ArrowRight');
-    await page.waitForFunction(() => window.__seolwol.snapshot().wallSlide?.hold > 0, null, { timeout: 4500 });
-    await key.up('ArrowRight');
+    await key.down(toward);
+    await page.waitForFunction(side => {
+      const snapshot = window.__seolwol.snapshot();
+      return snapshot.wallSlide?.side === side && snapshot.renderTexture === 'wallSlide';
+    }, side, { timeout: 4500 });
+    await key.up(toward);
     await key.up('ArrowUp');
     const snapshot = await state();
-    assert.equal(snapshot.x, 982);
-    assert.equal(snapshot.wallSlide.side, 1);
+    const surface = snapshot.wallSlide.surface;
+    const face = side === 1 ? surface.x : surface.x + surface.width;
+    assert.equal(snapshot.x, face - side * 10);
+    assert.equal(snapshot.facing, side);
     assert.equal(snapshot.grounded, false);
+    assert.equal(snapshot.frame, 0);
+    assert.equal(snapshot.renderX + side * (pose.contact.x - pose.anchor.x), face, 'the palm stays on the wall face');
     return snapshot;
   }
 
@@ -50,7 +59,7 @@ try {
   const sliding = await state();
   assert.equal(sliding.x, attached.x);
   assert.ok(sliding.vy <= 24);
-  assert.equal(sliding.frame, 4);
+  assert.equal(sliding.renderTexture, 'wallSlide');
   await page.screenshot({ path: `${output}/sliding.png` });
 
   await key.press('Escape');
@@ -71,11 +80,18 @@ try {
   await key.down('ArrowLeft');
   await page.waitForFunction(() => !window.__seolwol.snapshot().wallSlide && window.__seolwol.snapshot().x < 980);
   await key.up('ArrowLeft');
+  await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
+  await key.down('ArrowRight');
+  await page.waitForFunction(() => window.__seolwol.snapshot().x >= 1086);
+  await key.up('ArrowRight');
+  await stopped();
+  await grab(-1);
+  await page.screenshot({ path: `${output}/sliding-left-facing.png` });
   await key.press('r');
   assert.equal((await state()).wallSlide, null);
   assert.equal((await state()).wallDust, 0);
   assert.deepEqual(errors, []);
-  console.log('Wall slide: ground passage, grab, dust, slow fall, pause, landing and manual release verified.');
+  console.log('Wall slide: dedicated pose and palm alignment in both directions, slow fall, dust and release verified.');
 } finally {
   await browser?.close();
   await server.close();

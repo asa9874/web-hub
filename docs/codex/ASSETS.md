@@ -17,6 +17,7 @@
 | 걷기 | `assets/characters/seolwol-walk/walk-right-sheet.png`와 JSON | 64×96, 8장 |
 | 달리기 | `assets/characters/seolwol-run/run-right-sheet.png`와 JSON | 64×96, 8장 |
 | 점프 | `assets/characters/seolwol-jump/jump-right-sheet.png`와 JSON | 64×96, 8장, 실제 접지 연동 |
+| 벽 미끄러짐 | `assets/characters/seolwol-wall-slide-v1/wall-slide-right-sheet.png`와 JSON | 64×96, 1장, 손바닥 기준 (49,47) |
 | 점프 베기 | `assets/characters/seolwol-jump-slash-v1/jump-slash-right-sheet.png`와 JSON | 전용 전신 96×96·32장, 앵커 (48,92) |
 | 베기 | `assets/characters/seolwol-slash/slash-right-sheet.png`와 JSON | **96×96**, 4장, 앵커 (48,92) |
 | 이동 베기 | `assets/characters/seolwol-moving-slash-v2/`의 `walk-slash-right-sheet.png`·`run-slash-right-sheet.png`와 JSON | 전용 전신, 동작별 96×96·32장, 앵커 (48,92) |
@@ -24,6 +25,8 @@
 | 이동·점프 투척 | `assets/characters/seolwol-moving-throw-v1/`의 `walk-throw-right-sheet.png`·`run-throw-right-sheet.png`·`jump-throw-right-sheet.png`와 JSON | 전용 전신, 각각 96×96·48장, 앵커 (48,92) |
 
 각 JSON은 같은 폴더에서 같은 접두사의 `.json`이다. 연결은 `src/game/assets.ts`, 3연격 시간·순서는 `combat.ts`가 관리한다. 원본 기준 설월의 실제 실루엣은 약 80px다. 반복 프레임 시간과 이동 기반 재생 시간을 구분한다.
+
+벽 미끄러짐은 손바닥을 펴 벽을 짚고 양 무릎을 굽힌 전용 포즈다. 왼쪽 벽에는 같은 그림을 반전한다. [생성 원본과 제작 기록](../../assets/characters/seolwol-wall-slide-v1/generation-notes.md).
 
 투척 JSON은 제작 당시 1배속 타이밍(발사 240ms·총 525ms)을 보존한다. 현재 게임·설정집은 `THROW.playbackRate=3`으로 재생하여 발사 80ms·총 175ms다. 원본 도트는 변경하지 않았다.
 
