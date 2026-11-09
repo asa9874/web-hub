@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 
 const port = 5205;
 const output = 'test-results/wall-slide';
-const pose = JSON.parse(await fs.readFile(new URL('../assets/characters/seolwol-wall-slide-v1/wall-slide-right.json', import.meta.url), 'utf-8'));
+const pose = JSON.parse(await fs.readFile(new URL('../assets/characters/seolwol-wall-slide-v2/wall-slide-right.json', import.meta.url), 'utf-8'));
 await fs.mkdir(output, { recursive: true });
 const server = await createServer({ server: { host: '127.0.0.1', port, strictPort: true }, logLevel: 'error' });
 await server.listen();
@@ -47,7 +47,8 @@ try {
     assert.equal(snapshot.facing, side);
     assert.equal(snapshot.grounded, false);
     assert.equal(snapshot.frame, 0);
-    assert.equal(snapshot.renderX + side * (pose.contact.x - pose.anchor.x), face, 'the palm stays on the wall face');
+    assert.equal(snapshot.renderFacing, -side, 'Seolwol looks away from the wall');
+    assert.equal(snapshot.renderX + snapshot.renderFacing * (pose.contact.x - pose.anchor.x), face, 'the palm stays on the wall face');
     return snapshot;
   }
 
@@ -60,7 +61,7 @@ try {
   assert.equal(sliding.x, attached.x);
   assert.ok(sliding.vy <= 24);
   assert.equal(sliding.renderTexture, 'wallSlide');
-  await page.screenshot({ path: `${output}/sliding.png` });
+  await page.screenshot({ path: `${output}/sliding-wall-on-right.png` });
 
   await key.press('Escape');
   const paused = await state();
@@ -86,12 +87,12 @@ try {
   await key.up('ArrowRight');
   await stopped();
   await grab(-1);
-  await page.screenshot({ path: `${output}/sliding-left-facing.png` });
+  await page.screenshot({ path: `${output}/sliding-wall-on-left.png` });
   await key.press('r');
   assert.equal((await state()).wallSlide, null);
   assert.equal((await state()).wallDust, 0);
   assert.deepEqual(errors, []);
-  console.log('Wall slide: dedicated pose and palm alignment in both directions, slow fall, dust and release verified.');
+  console.log('Wall slide: looking away and palm alignment in both directions, slow fall, dust and release verified.');
 } finally {
   await browser?.close();
   await server.close();

@@ -20,7 +20,7 @@ export const PREVIEW_CLIPS = [
   { id: 'runSlash', label: '달리며 베기', note: '달리기를 끊지 않고 별도로 3연격.' },
   { id: 'jump', label: '점프', note: '도약 → 상승 → 정점 → 낙하 → 지면에 닿은 뒤 착지.' },
   { id: 'double', label: '이단점프', note: '공중에서 다시 도약한 뒤 착지하는 동작.' },
-  { id: 'wallSlide', label: '벽 미끄러짐', note: '손바닥으로 벽을 짚고 무릎을 굽혀 내려오는 전용 포즈.' },
+  { id: 'wallSlide', label: '벽 미끄러짐', note: '한 손과 등을 벽에 대고 반대쪽을 보며 내려오는 전용 포즈.' },
   { id: 'jumpSlash', label: '점프 베기', note: '점프 전용 전신 도트로 공중에서 베고, 현재 상승·정점·낙하 자세로 복귀한다.' },
   { id: 'strike1', label: '1격', note: '기본 베기와 가로로 뻗는 초승달 궤적.' },
   { id: 'strike2', label: '2격', note: '되베기와 위로 감아 올리는 칼날 궤적.' },
@@ -188,9 +188,9 @@ export class AnimationPreview {
       const { contact, anchor } = CHARACTER.wallSlide.data;
       const face = x + (contact.x - anchor.x) * this.facing;
       context.fillStyle = '#414052';
-      context.fillRect(this.facing > 0 ? face : face - 29, 133, 29, 95);
+      context.fillRect(this.facing > 0 ? face - 29 : face, 133, 29, 95);
       context.fillStyle = '#676375';
-      context.fillRect(this.facing > 0 ? face : face - 1, 133, 1, 95);
+      context.fillRect(this.facing > 0 ? face - 1 : face, 133, 1, 95);
     }
     const image = this.images.get(pose.key);
     if (image?.complete && image.naturalWidth) {

@@ -346,7 +346,7 @@ export class TrainingScene extends Phaser.Scene {
       vx: state.vx, vy: state.vy, facing: state.facing, grounded: state.grounded,
       jumpHold: state.jumpHold, airJumpsRemaining: state.airJumpsRemaining,
       airTime: state.airTime, landTimer: state.landTimer,
-      renderX: this.actor?.x, renderY: this.actor?.y, animation: this.currentAction,
+      renderX: this.actor?.x, renderY: this.actor?.y, renderFacing: this.actor?.flipX ? -1 : 1, animation: this.currentAction,
       frame: Number(this.actor?.frame.name ?? 0), attackTime: state.attack?.time ?? null,
       movingMelee: this.movingMelee, strideDistance: this.strideDistance, stridePhase: this.stridePhase, hitStop: this.hitStop,
       jumpMelee: this.jumpMelee,
@@ -691,11 +691,14 @@ export class TrainingScene extends Phaser.Scene {
     if (!hurt) this.playerHurt = null;
     const pose = hurt && !state.attack && !state.throwAction ? { key: 'hurt' as const, frame: hurt.frame } : visual;
     this.currentAction = pose.key;
-    const flip = (state.attack?.facing ?? state.throwAction?.facing ?? state.facing) < 0;
+    const wallSide = pose.key === 'wallSlide' ? state.wallSlide?.side : undefined;
+    const facing = wallSide ? -wallSide : state.attack?.facing ?? state.throwAction?.facing ?? state.facing;
+    const flip = facing < 0;
     let drawX = x + (hurt?.offsetX ?? 0);
-    if (pose.key === 'wallSlide' && state.wallSlide) {
+    if (wallSide) {
       const { contact, anchor } = CHARACTER.wallSlide.data;
-      drawX = state.x + state.wallSlide.side * (MOVEMENT.bodyHalfWidth - (contact.x - anchor.x));
+      const wallFace = state.x + wallSide * MOVEMENT.bodyHalfWidth;
+      drawX = wallFace - facing * (contact.x - anchor.x);
     }
     this.actor.setTexture(pose.key, pose.frame).setOrigin(0.5, 92 / 96);
     this.actor.setPosition(drawX, y).setFlipX(flip);
