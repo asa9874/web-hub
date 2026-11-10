@@ -14,6 +14,8 @@
 
 이 표는 이 대화에서 사용이 확인되는 핵심 작업 스킬을 정리한 것이다. 환경에 나열되었던 모든 스킬을 사용했다는 뜻은 아니다. 이번 인수인계 정리에는 추가로 `skill-creator`를 참고해 구조·프런트매터를 정리하고, `openai-docs`로 프로젝트 스킬 배치 방식을 공식 문서와 대조했다. 이 두 관리용 스킬의 전체 패키지를 게임 의존성으로 복사하지는 않았다.
 
+표창 충돌 먼지와 핏방울 제작에는 사용자 공용 Codex 스킬 `pixelfx`를 사용했다. 다른 PC에서 스킬을 다시 설치할 때는 [원본 스킬](https://github.com/patch-gg/pixelfx/tree/main/skills/pixelfx)을 사용한다. 게임은 저장소에 포함된 PNG·JSON으로 실행되며, 효과를 다시 만들 때 PixelFX 체크아웃이 필요하다. [내보내기 방법](../../assets/effects/shuriken-impact/generation-notes.md).
+
 ## 다른 PC에서 사용하기
 
 `.agents/skills`를 프로젝트와 같이 복사한다. Codex가 발견하면 작업에 맞는 스킬을 선택하게 하거나 `$seolwol-sprite-pipeline`처럼 이름을 지정한다. 자동 발견 여부와 관계없이 아래처럼 직접 파일 읽기를 요청할 수 있다.

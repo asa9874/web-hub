@@ -15,6 +15,7 @@
 | `src/game/jumpMelee.ts` | 게임·설정집 공통 점프 상태 프레임·점프 전용 전신 공격 선택 |
 | `src/game/movingThrow.ts` | 걷기/달리기/점프 전용 투척 전신 PNG의 상태·보행 위상 프레임 선택 |
 | `src/game/throwing.ts` | 기본 표창 손끝 위치·타이밍·조준 방향 비행·2차원 스윕 충돌·사거리 |
+| `src/game/shurikenImpactEffects.ts` | 지형 먼지·적 핏방울 PixelFX 시트의 피벗·프레임 재생 및 정리 |
 | `src/game/swingArc.ts` | 1·2·3격의 서로 다른 원호형 베기 효과 |
 | `src/game/damageNumbers.ts` | 명중 위치에서 튀어 오르는 피해 숫자와 3격 반짝임 |
 | `src/game/playerHurt.ts` | 지상·공중 피격 포즈와 그림 이동·은백색 섬광 샘플링 |

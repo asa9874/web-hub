@@ -15,6 +15,7 @@ import { DamageNumbers } from './damageNumbers.ts';
 import { samplePlayerHurt } from './playerHurt.ts';
 import { renderSwingArc } from './swingArc.ts';
 import { drawShuriken, ShurikenSystem, THROW } from './throwing.ts';
+import { ShurikenImpactEffects } from './shurikenImpactEffects.ts';
 import type { AimPoint } from './throwing.ts';
 import { buildScenery } from './scenery.ts';
 import { groundBelow, surfaceAtFeet } from './world.ts';
@@ -100,6 +101,7 @@ export class TrainingScene extends Phaser.Scene {
   private aimEffects!: Phaser.GameObjects.Graphics;
   private aim: (AimPoint & { origin: AimPoint }) | null = null;
   private readonly shurikens = new ShurikenSystem();
+  private readonly shurikenImpacts = new ShurikenImpactEffects(this);
   private slashEffects!: Phaser.GameObjects.Graphics;
   private swingEffects!: Phaser.GameObjects.Graphics;
   private swingArc: ReturnType<typeof renderSwingArc> = null;
@@ -159,6 +161,7 @@ export class TrainingScene extends Phaser.Scene {
 
   preload(): void {
     this.sfx.preload();
+    ShurikenImpactEffects.preload(this);
     const chopKey = MONSTERS.chopDummy.texture;
     if (this.map.monsters?.some(spawn => spawn.kind === 'chopDummy') && !this.textures.exists(chopKey)) {
       this.load.spritesheet(chopKey, chopDummyUrl, { frameWidth: chopDummyArt.frameWidth, frameHeight: chopDummyArt.frameHeight });
@@ -320,6 +323,7 @@ export class TrainingScene extends Phaser.Scene {
     this.wallDustTimer = 0;
     this.particles = [];
     this.shurikens.clear();
+    this.shurikenImpacts.clear();
     this.damageNumbers.clear();
     this.impactSlashes = [];
     this.swingArc = null;
@@ -367,6 +371,7 @@ export class TrainingScene extends Phaser.Scene {
       aim: this.aim,
       dash: state.dash,
       shurikens: { emitted: this.shurikens.emitted, active: this.shurikens.projectiles.map(({ x, y, facing, directionX, directionY }) => ({ x, y, facing, directionX, directionY })) },
+      shurikenImpacts: this.shurikenImpacts.snapshot(),
       swingArc: this.swingArc,
       hits: this.hitCount, cameraX: this.cameraX, cameraY: this.cameraY,
       groundParticles: { active: this.groundDust.particles.length, bursts: { ...this.groundDust.bursts } },
@@ -444,6 +449,7 @@ export class TrainingScene extends Phaser.Scene {
     this.player.state.comboStep = 0; this.player.state.comboTimer = 0;
     this.player.state.jumpBuffer = 0; this.player.state.landTimer = 0;
     this.shurikens.clear();
+    this.shurikenImpacts.clear();
     this.damageNumbers.clear();
     if (this.exitHint) this.exitHint.style.opacity = '0';
     if (this.reducedMotion) return Promise.resolve();
@@ -511,6 +517,7 @@ export class TrainingScene extends Phaser.Scene {
         this.groundDust.clear(); this.stepDistance = 0;
         this.impactSlashes = [];
         this.shurikens.clear();
+        this.shurikenImpacts.clear();
         this.damageNumbers.clear();
         this.burst(state.x, state.y - 28, 12);
       }
@@ -608,16 +615,28 @@ export class TrainingScene extends Phaser.Scene {
   private updateShurikens(): void {
     const targets = this.targets.flatMap((target, id) => target.health > 0 ? [{ id, ...target.bounds }] : []);
     for (const impact of this.shurikens.step(FIXED_STEP, targets, this.map.surfaces)) {
-      if (impact.targetId !== null && this.targets[impact.targetId].health > 0) {
-        const target = this.targets[impact.targetId];
-        const applied = this.damageTarget(target, target.x >= impact.x ? 1 : -1, SHURIKEN_DAMAGE);
-        this.sfx.play('shurikenHit', 0.20);
-        this.damageNumbers.show(applied, impact.x, impact.y, impact.facing, 'shuriken');
-        const state = this.player.state;
-        this.hitStop = state.grounded && this.controls.movementAxis === 0 && Math.abs(state.vx) <= 8 ? 0.025 : 0;
-        this.shake = this.reducedMotion ? 0 : 0.5;
+      if (impact.surface) {
+        const surface = impact.surface;
+        const x = Phaser.Math.Clamp(impact.x, surface.x, surface.x + surface.width);
+        const y = Phaser.Math.Clamp(impact.y, surface.y, surface.y + surface.depth);
+        const dx = impact.x - x, dy = impact.y - y;
+        const rotation = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) * Math.PI / 2 : dy > 0 ? Math.PI : 0;
+        this.shurikenImpacts.emit('dust', x, y, false, rotation);
+        continue;
       }
-      this.burst(impact.x, impact.y, 8, true);
+      if (impact.targetId === null) continue;
+      const target = this.targets[impact.targetId];
+      if (target.health <= 0) continue;
+      const fromLeft = impact.x <= target.x;
+      const applied = this.damageTarget(target, fromLeft ? 1 : -1, SHURIKEN_DAMAGE);
+      this.sfx.play('shurikenHit', 0.20);
+      this.damageNumbers.show(applied, impact.x, impact.y, impact.facing, 'shuriken');
+      const state = this.player.state;
+      this.hitStop = state.grounded && this.controls.movementAxis === 0 && Math.abs(state.vx) <= 8 ? 0.025 : 0;
+      this.shake = this.reducedMotion ? 0 : 0.5;
+      const { x, y, width, height } = target.bounds;
+      this.shurikenImpacts.emit('blood', Phaser.Math.Clamp(impact.x, x, x + width),
+        Phaser.Math.Clamp(impact.y, y, y + height), fromLeft);
     }
   }
 
@@ -766,6 +785,7 @@ export class TrainingScene extends Phaser.Scene {
 
   private renderEffects(dt: number): void {
     this.damageNumbers.update(dt);
+    this.shurikenImpacts.update(dt);
     this.projectileEffects.clear();
     const blend = this.hitStop > 0 ? 1 : Math.min(1, this.accumulator / FIXED_STEP);
     for (const projectile of this.shurikens.projectiles) {

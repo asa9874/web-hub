@@ -582,6 +582,7 @@ test('aimed stars sweep diagonally and vertically, picking the first target or s
   stars.spawn(51, 100, 1, { x: 51, y: 0 });
   const [vertical] = stars.step(0.1, [], [wall]);
   assert.equal(vertical.targetId, null);
+  assert.equal(vertical.surface, wall);
   assert.equal(vertical.x, 51);
   assert.equal(vertical.y, 62);
 });

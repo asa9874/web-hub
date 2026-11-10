@@ -11,7 +11,7 @@ export interface Shuriken {
 }
 
 export interface ProjectileTarget { id: number; x: number; y: number; width: number; height: number }
-export interface ProjectileImpact { targetId: number | null; x: number; y: number; facing: 1 | -1 }
+export interface ProjectileImpact { targetId: number | null; x: number; y: number; facing: 1 | -1; surface?: Surface }
 
 function impactTime(projectile: Shuriken, dx: number, dy: number, x: number, y: number, width: number, height: number): number {
   let enter = 0;
@@ -57,14 +57,14 @@ export class ShurikenSystem {
       const dy = projectile.directionY * travel;
       let nearest = Infinity;
       let hit: ProjectileImpact | null = null;
-      const test = (x: number, y: number, width: number, height: number, targetId: number | null) => {
+      const test = (x: number, y: number, width: number, height: number, targetId: number | null, surface?: Surface) => {
         const time = impactTime(projectile, dx, dy, x, y, width, height);
         if (time >= nearest) return;
         nearest = time;
-        hit = { targetId, x: projectile.x + dx * time, y: projectile.y + dy * time, facing: projectile.facing };
+        hit = { targetId, x: projectile.x + dx * time, y: projectile.y + dy * time, facing: projectile.facing, surface };
       };
       for (const target of targets) test(target.x, target.y, target.width, target.height, target.id);
-      for (const surface of surfaces) test(surface.x, surface.y, surface.width, surface.depth, null);
+      for (const surface of surfaces) test(surface.x, surface.y, surface.width, surface.depth, null, surface);
       if (hit) { impacts.push(hit); return false; }
       projectile.x += dx;
       projectile.y += dy;

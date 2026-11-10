@@ -20,6 +20,25 @@ try {
   await page.waitForFunction(() => window.__seolwol?.snapshot().ready);
   const snapshot = () => page.evaluate(() => window.__seolwol.snapshot());
   const reset = async () => { await page.keyboard.press('r'); await page.waitForTimeout(100); };
+  const captureImpact = async kind => {
+    const frame = await page.waitForFunction(kind => {
+      const state = window.__seolwol.snapshot();
+      const impact = state.shurikenImpacts.find(effect => effect.kind === kind && effect.frame >= 6);
+      if (!impact) return false;
+      const canvas = document.createElement('canvas');
+      canvas.width = 896;
+      canvas.height = 504;
+      const context = canvas.getContext('2d');
+      context.imageSmoothingEnabled = false;
+      const x = Math.max(0, Math.min(416, Math.round(impact.x - state.cameraX) - 124));
+      const y = Math.max(0, Math.min(234, Math.round(impact.y - state.cameraY) - 88));
+      context.drawImage(document.querySelector('#game canvas'), x, y, 224, 126, 0, 0, canvas.width, canvas.height);
+      return { impact, image: canvas.toDataURL() };
+    }, kind, { timeout: 3000 });
+    const { impact, image } = await frame.jsonValue();
+    await fs.writeFile(`test-results/seolwol-shuriken-${kind}.png`, Buffer.from(image.split(',')[1], 'base64'));
+    return impact;
+  };
 
   await page.evaluate(() => {
     window.__throwTrace = { frames: [], started: 0, active: true };
@@ -107,6 +126,13 @@ try {
   await page.setViewportSize({ width: 1280, height: 720 });
 
   await reset();
+  await clickThrow(page, { dx: 66, dy: 7 });
+  const dust = await captureImpact('dust');
+  assert.equal(dust.y, 304, 'dust starts at the floor, below the projectile collision radius');
+  assert.equal((await snapshot()).hits, 0);
+  await page.waitForFunction(() => !window.__seolwol.snapshot().shurikenImpacts.length);
+
+  await reset();
   for (let shot = 1; shot <= 3; shot++) {
     await clickThrow(page);
     await page.waitForFunction(() => window.__seolwol.snapshot().throwTime >= 0.02);
@@ -168,6 +194,9 @@ try {
   await clickThrow(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted === 1);
   await page.screenshot({ path: 'test-results/seolwol-shuriken-flight.png' });
+  const blood = await captureImpact('blood');
+  assert.ok(blood.x >= 795 && blood.x <= 820);
+  assert.equal(blood.y, 260);
   await page.waitForFunction(() => window.__seolwol.snapshot().hits === 1);
   assert.equal((await snapshot()).targets[0].health, 3);
   assert.equal((await snapshot()).shurikens.active.length, 0);
