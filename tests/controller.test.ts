@@ -48,6 +48,24 @@ test('all eight air dash directions travel the same distance without spending th
   }
 });
 
+test('dash cooldown runs from launch and rejects early presses without buffering them', () => {
+  const player = create();
+  const dash = input({ dashDirection: { x: 1, y: 0 } });
+  const startsDash = (controls: PlayerInput) => player.step(controls, dt).some(event => event.type === 'dashStart');
+
+  assert.equal(startsDash(input({ dashDirection: { x: 0, y: 1 } })), false);
+  assert.equal(player.state.dashCooldown, 0);
+  assert.equal(startsDash(dash), true);
+  assert.equal(player.state.dashCooldown, DASH.cooldown);
+  const cooldownTicks = Math.round(DASH.cooldown / dt);
+  for (let tick = 1; tick < cooldownTicks; tick++) assert.equal(startsDash(dash), false);
+  assert.equal(startsDash(empty), false, 'the last early press does not fire when the cooldown expires');
+  assert.equal(player.state.dashCooldown, 0);
+  assert.equal(startsDash(dash), true);
+  player.reset();
+  assert.equal(startsDash(dash), true);
+});
+
 test('a fast dash stops at side walls, ceilings and the floor', () => {
   const slab: Surface = { x: 250, y: 100, width: 8, depth: 110, kind: 'solid' };
   const side = new PlayerController([floor, slab], 2000, { x: 190, y: 180 });
@@ -55,6 +73,7 @@ test('a fast dash stops at side walls, ceilings and the floor', () => {
   assert.equal(finishDash(side)?.contact, 'wall');
   assert.equal(side.state.x, slab.x - MOVEMENT.bodyHalfWidth);
   assert.equal(side.state.wallSlide?.side, 1);
+  assert.ok(side.state.dashCooldown > 0, 'wall contact does not end the cooldown');
 
   const below = new PlayerController([floor, slab], 2000, { x: 254, y: 304 });
   below.step(input({ dashDirection: { x: 0, y: -1 } }), dt);

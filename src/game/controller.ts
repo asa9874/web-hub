@@ -31,7 +31,7 @@ export const MOVEMENT = {
   wallPushTime: 0.15,
 } as const;
 
-export const DASH = { speed: 1200, distance: 144 } as const;
+export const DASH = { speed: 1200, distance: 144, cooldown: 0.6 } as const;
 
 interface DashDirection {
   x: number;
@@ -92,6 +92,7 @@ export interface PlayerState {
   landTimer: number;
   wallSlide: WallSlide | null;
   dash: Dash | null;
+  dashCooldown: number;
   attack: Attack | null;
   throwAction: { time: number; facing: 1 | -1; released: boolean; aim?: AimPoint; queued: { aim?: AimPoint } | null } | null;
   comboStep: 0 | ComboStep;
@@ -143,6 +144,10 @@ export class PlayerController {
     if (this.state.grounded) this.state.vx = 0;
   }
 
+  get canDash(): boolean {
+    return !this.state.dash && this.state.dashCooldown === 0;
+  }
+
   changeHealth(amount: number): void {
     this.state.hp = Math.min(MAX_PLAYER_HP, Math.max(0, this.state.hp + amount));
   }
@@ -164,7 +169,7 @@ export class PlayerController {
       grounded: this.surfaces.some(surface => Math.abs(surface.y - this.spawn.y) < 0.1 && this.spawn.x >= surface.x && this.spawn.x <= surface.x + surface.width),
       coyote: 0, jumpBuffer: 0, jumpHold: 0, airJumpsRemaining: 1, airTime: 0,
       jumpOriginY: this.spawn.y, lastGroundY: this.spawn.y,
-      landTimer: 0, wallSlide: null, dash: null, attack: null, throwAction: null, comboStep: 0, comboTimer: 0,
+      landTimer: 0, wallSlide: null, dash: null, dashCooldown: 0, attack: null, throwAction: null, comboStep: 0, comboTimer: 0,
     };
   }
 
@@ -254,6 +259,7 @@ export class PlayerController {
     const length = Math.hypot(x, y);
     if (length === 0) return;
     state.dash = { directionX: x / length, directionY: y / length, remaining: DASH.distance };
+    state.dashCooldown = DASH.cooldown;
     events.push({ type: 'dashStart', x: state.x, y: state.y, directionX: state.dash.directionX,
       directionY: state.dash.directionY, grounded: state.grounded });
     state.wallSlide = null;
@@ -274,6 +280,7 @@ export class PlayerController {
     this.wallPush = Math.max(0, this.wallPush - dt);
     const state = this.state;
     const events: PlayerEvent[] = [];
+    state.dashCooldown = Math.max(0, state.dashCooldown - dt);
     state.landTimer = Math.max(0, state.landTimer - dt);
     state.jumpBuffer = Math.max(0, state.jumpBuffer - dt);
     state.coyote = state.grounded ? MOVEMENT.coyoteTime : Math.max(0, state.coyote - dt);
@@ -281,7 +288,7 @@ export class PlayerController {
       state.comboTimer = Math.max(0, state.comboTimer - dt);
       if (state.comboTimer === 0) state.comboStep = 0;
     }
-    if (input.dashDirection && !state.dash) this.startDash(input.dashDirection, events);
+    if (input.dashDirection && this.canDash) this.startDash(input.dashDirection, events);
     if (!state.dash) {
       if (input.jumpPressed) state.jumpBuffer = MOVEMENT.jumpBufferTime;
       const wallJump = input.jumpPressed && state.wallSlide;

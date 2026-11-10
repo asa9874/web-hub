@@ -462,6 +462,7 @@ export class TrainingScene extends Phaser.Scene {
       movingThrow: this.movingThrow,
       aim: this.aim,
       dash: state.dash,
+      dashCooldown: state.dashCooldown,
       dashEffects: this.dashEffects.snapshot(),
       shurikens: { emitted: this.shurikens.emitted, active: this.shurikens.projectiles.map(({ x, y, facing, directionX, directionY }) => ({ x, y, facing, directionX, directionY })) },
       shurikenImpacts: this.shurikenImpacts.snapshot(),
@@ -1042,7 +1043,7 @@ export class TrainingScene extends Phaser.Scene {
       this.options.onBossIntro?.(this.bossPortrait, () => this.boss?.completeDialogue());
     }
     // Starting to move also releases an impact freeze from a stationary swing.
-    if (this.controls.movementAxis !== 0 || this.controls.hasDashRequest) this.hitStop = 0;
+    if (this.controls.movementAxis !== 0 || (this.controls.hasDashRequest && this.player.canDash)) this.hitStop = 0;
     this.elapsed += dt;
     if (this.dialogueActive) {
       this.accumulator = 0;
@@ -1055,8 +1056,10 @@ export class TrainingScene extends Phaser.Scene {
         this.previousX = this.player.state.x;
         this.previousY = this.player.state.y;
         const input = this.controls.consume();
-        const dashing = Boolean(this.player.state.dash || input.dashDirection);
-        this.handleEvents(this.player.step(input, FIXED_STEP));
+        const wasDashing = this.player.state.dash !== null;
+        const events = this.player.step(input, FIXED_STEP);
+        const dashing = wasDashing || events.some(event => event.type === 'dashStart');
+        this.handleEvents(events);
         if (this.player.state.dash) this.dashEffects.advance(this.player.state.x, this.player.state.y, this.actor);
         this.emitWallDust();
         const exit = !dashing && !this.npcTalking && this.player.state.grounded && crossedExit(this.map, this.player.state.x, input.axis);

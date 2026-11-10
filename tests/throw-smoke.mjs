@@ -104,15 +104,25 @@ try {
   });
   await page.screenshot({ path: 'test-results/seolwol-dash-effects.png' });
   await page.waitForFunction(() => !window.__seolwol.snapshot().dash);
-  await page.waitForTimeout(180);
-  await page.keyboard.down('Shift');
-  await page.waitForTimeout(150);
   await page.keyboard.up('Shift');
   const groundEnd = await snapshot();
   assert.equal(groundEnd.x - groundStart.x, 144);
   assert.equal(groundEnd.y, groundStart.y);
   assert.equal(groundEnd.shurikens.emitted, 0);
   assert.equal(groundEnd.groundParticles.bursts.run, 2, 'dash launch and stop kick up dust at the feet');
+  assert.ok(groundEnd.dashCooldown > 0);
+  await page.keyboard.press('Escape');
+  const pausedCooldown = (await snapshot()).dashCooldown;
+  await page.waitForTimeout(180);
+  assert.equal((await snapshot()).dashCooldown, pausedCooldown);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Shift');
+  await page.waitForFunction(() => window.__seolwol.snapshot().dashCooldown === 0);
+  assert.equal((await snapshot()).x, groundEnd.x, 'early Shift does not dash or buffer');
+  await page.keyboard.press('Shift');
+  await page.waitForFunction(() => window.__seolwol.snapshot().dash?.directionX > 0);
+  await page.waitForFunction(() => !window.__seolwol.snapshot().dash);
+  assert.equal((await snapshot()).x - groundEnd.x, 144);
 
   await reset();
   const airStart = await snapshot();
