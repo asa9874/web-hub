@@ -74,7 +74,7 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
 .identity-readout {
   position: relative;
   width: clamp(128px, 22cqw, 203px);
-  margin-top: calc(0.59 * var(--portrait-size) - var(--hud-top) - 2px);
+  margin-top: calc(0.59 * var(--portrait-size) - var(--hud-top) - 3px);
 }
 .identity-heading {
   position: absolute;
@@ -99,8 +99,8 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
   --petal: #ffc5df;
   --tip: #fff1f5;
   position: relative;
-  height: 9px;
-  margin-left: calc(-0.30 * var(--portrait-size) - var(--identity-gap));
+  height: 11px;
+  margin-left: calc(-0.32 * var(--portrait-size) - var(--identity-gap));
   margin-right: 4px;
   border-radius: 1px 100% 100% 1px / 1px 35% 35% 1px;
   background: linear-gradient(90deg, #4a3048, #684a69 78%, #95758b);
