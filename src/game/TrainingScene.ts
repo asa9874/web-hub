@@ -9,6 +9,7 @@ import { COMBO, SHURIKEN_DAMAGE, hitBoxesOverlap } from './combat.ts';
 import type { ComboStep, HitBounds } from './combat.ts';
 import { GameInput } from './input.ts';
 import { GroundDust } from './groundDust.ts';
+import { DashEffects } from './dashEffects.ts';
 import { WALL_JUMP_SHAFT, WALL_PRACTICE } from './wallPractice.ts';
 import { GameSfx } from './gameSfx.ts';
 import { DamageNumbers } from './damageNumbers.ts';
@@ -116,6 +117,7 @@ export class TrainingScene extends Phaser.Scene {
   private impactSlashCount = 0;
   private groundEffects!: Phaser.GameObjects.Graphics;
   private readonly groundDust = new GroundDust();
+  private dashEffects!: DashEffects;
   private wallDustTimer = 0;
   private readonly sfx = new GameSfx(this);
   private vitals!: Phaser.GameObjects.Graphics;
@@ -175,6 +177,7 @@ export class TrainingScene extends Phaser.Scene {
 
   preload(): void {
     this.sfx.preload();
+    DashEffects.preload(this);
     ShurikenImpactEffects.preload(this);
     const chopKey = MONSTERS.chopDummy.texture;
     if (this.map.monsters?.some(spawn => spawn.kind === 'chopDummy') && !this.textures.exists(chopKey)) {
@@ -218,6 +221,7 @@ export class TrainingScene extends Phaser.Scene {
     this.slashEffects = this.add.graphics().setDepth(19);
     this.swingEffects = this.add.graphics().setDepth(12);
     this.groundEffects = this.add.graphics().setDepth(8);
+    this.dashEffects = new DashEffects(this, this.reducedMotion);
     this.vitals = this.add.graphics().setDepth(15);
     this.monsterEffects = this.add.graphics().setDepth(16);
     this.damageNumbers = new DamageNumbers(this, this.reducedMotion);
@@ -345,6 +349,7 @@ export class TrainingScene extends Phaser.Scene {
       || !state.grounded || state.y !== portal.y || state.dash || Math.abs(state.x - portal.x) > 26) return;
     this.traveling = true;
     this.player.haltGroundMotion();
+    this.dashEffects.clear();
     this.playUiSound();
     this.options.onExit(portal);
   }
@@ -369,6 +374,7 @@ export class TrainingScene extends Phaser.Scene {
     this.stridePhase = 0;
     this.stepDistance = 0;
     this.groundDust.clear();
+    this.dashEffects.clear();
     this.wallDustTimer = 0;
     this.particles = [];
     this.shurikens.clear();
@@ -430,6 +436,7 @@ export class TrainingScene extends Phaser.Scene {
       movingThrow: this.movingThrow,
       aim: this.aim,
       dash: state.dash,
+      dashEffects: this.dashEffects.snapshot(),
       shurikens: { emitted: this.shurikens.emitted, active: this.shurikens.projectiles.map(({ x, y, facing, directionX, directionY }) => ({ x, y, facing, directionX, directionY })) },
       shurikenImpacts: this.shurikenImpacts.snapshot(),
       swingArc: this.swingArc,
@@ -508,6 +515,7 @@ export class TrainingScene extends Phaser.Scene {
     this.hitStop = 0; this.shake = 0;
     this.player.state.attack = null; this.player.state.throwAction = null;
     this.player.state.dash = null;
+    this.dashEffects.clear();
     this.player.state.comboStep = 0; this.player.state.comboTimer = 0;
     this.player.state.jumpBuffer = 0; this.player.state.landTimer = 0;
     this.shurikens.clear();
@@ -558,6 +566,18 @@ export class TrainingScene extends Phaser.Scene {
   private handleEvents(events: PlayerEvent[]): void {
     const state = this.player.state;
     for (const event of events) {
+      if (event.type === 'dashStart') {
+        this.dashEffects.start(event, this.actor);
+        this.sfx.play('dash', 0.17, 1.6);
+        if (event.grounded) this.groundDust.emit(this.map.surfaces, 'run', event.x, event.y, Math.sign(event.directionX), 250 * event.directionX);
+      }
+      if (event.type === 'dashEnd') {
+        this.dashEffects.end(event, this.actor);
+        if (event.grounded && event.contact !== 'floor') {
+          this.groundDust.emit(this.map.surfaces, 'run', event.x, event.y, -Math.sign(event.directionX), 0);
+        }
+        if (event.contact && !this.reducedMotion) this.shake = Math.max(this.shake, 0.7);
+      }
       if (event.type === 'throwRelease') {
         this.sfx.play('throw', 0.24, 1.38);
         const hand = this.throwHand(event.facing);
@@ -577,6 +597,7 @@ export class TrainingScene extends Phaser.Scene {
         this.previousX = state.x; this.previousY = state.y;
         this.cameraX = 0; this.cameraY = 0; this.accumulator = 0;
         this.groundDust.clear(); this.stepDistance = 0;
+        this.dashEffects.clear();
         this.impactSlashes = [];
         this.shurikens.clear();
         this.shurikenImpacts.clear();
@@ -755,6 +776,7 @@ export class TrainingScene extends Phaser.Scene {
       this.movingMelee = movingMeleePose(state.vx, state.grounded, this.stridePhase, frame, state.attack.facing);
       return this.movingMelee ?? { key: 'slash', frame };
     }
+    if (state.dash) return state.grounded ? { key: 'run', frame: 2 } : { key: 'jump', frame: 2 };
     if (state.wallSlide) return { key: 'wallSlide', frame: 0 };
     if (!state.grounded || state.landTimer > 0) return { key: 'jump', frame: jumpFrame(state) };
     if (Math.abs(state.vx) > 8) {
@@ -848,6 +870,7 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   private renderEffects(dt: number): void {
+    this.dashEffects.update(dt);
     this.damageNumbers.update(dt);
     this.shurikenImpacts.update(dt);
     this.projectileEffects.clear();
@@ -983,7 +1006,7 @@ export class TrainingScene extends Phaser.Scene {
     this.shake = Math.max(0, this.shake - dt * 7);
     const x = this.reducedMotion ? 0 : Math.sin(this.elapsed * 97) * this.shake;
     const y = this.reducedMotion ? 0 : Math.cos(this.elapsed * 79) * this.shake * 0.45;
-    applyCameraFrame(camera, frame, this.map.width, { x, y });
+    applyCameraFrame(camera, frame, this.map.width, { x: x + this.dashEffects.kick.x, y: y + this.dashEffects.kick.y });
   }
 
   update(_time: number, delta: number): void {
@@ -1011,6 +1034,7 @@ export class TrainingScene extends Phaser.Scene {
         const input = this.controls.consume();
         const dashing = Boolean(this.player.state.dash || input.dashAim);
         this.handleEvents(this.player.step(input, FIXED_STEP));
+        if (this.player.state.dash) this.dashEffects.advance(this.player.state.x, this.player.state.y, this.actor);
         this.emitWallDust();
         const exit = !dashing && !this.npcTalking && this.player.state.grounded && crossedExit(this.map, this.player.state.x, input.axis);
         if (exit && this.options.onExit) {

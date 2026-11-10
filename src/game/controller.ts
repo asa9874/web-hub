@@ -97,7 +97,13 @@ export type PlayerEvent =
   | { type: 'land'; impact: number }
   | { type: 'attack' }
   | { type: 'throwRelease'; x: number; y: number; facing: 1 | -1; aim?: AimPoint }
+  | (DashEventPosition & { type: 'dashStart' })
+  | (DashEventPosition & { type: 'dashEnd'; contact: 'wall' | 'floor' | 'ceiling' | null })
   | { type: 'respawn' };
+
+interface DashEventPosition {
+  x: number; y: number; directionX: number; directionY: number; grounded: boolean;
+}
 
 function approach(value: number, target: number, change: number): number {
   if (value < target) return Math.min(value + change, target);
@@ -235,7 +241,7 @@ export class PlayerController {
     return nextY;
   }
 
-  private startDash(aim: AimPoint): void {
+  private startDash(aim: AimPoint, events: PlayerEvent[]): void {
     const state = this.state;
     const dx = aim.x - state.x;
     const dy = aim.y - (state.y - DASH.aimHeight);
@@ -243,6 +249,8 @@ export class PlayerController {
     const length = Math.hypot(dx, vertical);
     if (length < 1) return;
     state.dash = { directionX: dx / length, directionY: vertical / length, remaining: DASH.distance };
+    events.push({ type: 'dashStart', x: state.x, y: state.y, directionX: state.dash.directionX,
+      directionY: state.dash.directionY, grounded: state.grounded });
     state.wallSlide = null;
     state.landTimer = 0;
     state.jumpBuffer = 0;
@@ -268,7 +276,7 @@ export class PlayerController {
       state.comboTimer = Math.max(0, state.comboTimer - dt);
       if (state.comboTimer === 0) state.comboStep = 0;
     }
-    if (input.dashAim && !state.dash) this.startDash(input.dashAim);
+    if (input.dashAim && !state.dash) this.startDash(input.dashAim, events);
     if (!state.dash) {
       if (input.jumpPressed) state.jumpBuffer = MOVEMENT.jumpBufferTime;
       const wallJump = input.jumpPressed && state.wallSlide;
@@ -337,10 +345,13 @@ export class PlayerController {
     if (!state.grounded) state.airTime += dt;
     this.moveVertically(hitSide ? state.y : nextY, input.jumpHeld, events);
     dash.remaining -= travel;
-    if (dash.remaining <= 0 || hitSide || state.y !== nextY || (dash.directionY > 0 && state.grounded)) {
+    const hitVertical = state.y !== nextY || (dash.directionY > 0 && state.grounded);
+    if (dash.remaining <= 0 || hitSide || hitVertical) {
       state.dash = null;
       state.vx = 0;
       state.vy = 0;
+      events.push({ type: 'dashEnd', x: state.x, y: state.y, directionX: dash.directionX, directionY: dash.directionY,
+        grounded: state.grounded, contact: hitSide ? 'wall' : hitVertical ? (dash.directionY < 0 ? 'ceiling' : 'floor') : null });
     }
   }
 

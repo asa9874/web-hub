@@ -109,6 +109,10 @@
 
 PixelFX에서 내보낸 투명 시트 두 장을 사용한다. 지형에는 작은 먼지와 모래알, 적에게는 짧은 붉은 핏방울을 표시한다. [규격·원본·내보내기 방법](../../assets/effects/shuriken-impact/generation-notes.md).
 
+## 돌진 파동
+
+출발과 끝에 은보라색 PixelFX 도트 파동 시트를 사용한다. [규격·원본·내보내기 방법](../../assets/effects/dash/generation-notes.md).
+
 ## 효과음
 
 - Kenney의 RPG Audio·Impact Sounds·Interface Sounds에서 고른 14개 OGG를 사용한다. 파일별 이름과 배포 출처는 [효과음 출처](../../assets/audio/kenney/credits.md)에 기록했다.

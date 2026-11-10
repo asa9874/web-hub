@@ -78,6 +78,11 @@ try {
   await pointAtThrowTarget(page, { dx: 166, dy: -25 });
   await page.mouse.down({ button: 'right' });
   await page.waitForFunction(() => window.__seolwol.snapshot().dash?.directionX > 0);
+  await page.waitForFunction(() => {
+    const { dashEffects } = window.__seolwol.snapshot();
+    return dashEffects.echoes >= 3 && dashEffects.bursts >= 1;
+  });
+  await page.screenshot({ path: 'test-results/seolwol-dash-effects.png' });
   await page.waitForFunction(() => !window.__seolwol.snapshot().dash);
   await page.waitForTimeout(180);
   await page.mouse.up({ button: 'right' });
@@ -85,6 +90,7 @@ try {
   assert.equal(groundEnd.x - groundStart.x, 144);
   assert.equal(groundEnd.y, groundStart.y);
   assert.equal(groundEnd.shurikens.emitted, 0);
+  assert.equal(groundEnd.groundParticles.bursts.run, 2, 'dash launch and stop kick up dust at the feet');
   assert.equal(await page.evaluate(() => window.__dashContextMenuBlocked), true);
 
   await reset();
@@ -95,8 +101,13 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().dash?.directionY < 0);
   await page.waitForFunction(() => !window.__seolwol.snapshot().dash);
   const airEnd = await snapshot();
+  assert.ok(airEnd.dashEffects.echoes >= 3);
   assert.ok(airEnd.x > airStart.x + 115 && airEnd.y < airStart.y - 65);
   assert.equal(airEnd.airJumpsRemaining, airStart.airJumpsRemaining);
+  await page.waitForFunction(() => {
+    const { dashEffects } = window.__seolwol.snapshot();
+    return dashEffects.echoes === 0 && dashEffects.bursts === 0;
+  });
 
   await reset();
   await pointAtThrowTarget(page, { dx: 166, dy: -138 });

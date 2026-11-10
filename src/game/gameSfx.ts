@@ -10,6 +10,7 @@ const cues = {
   stone: ['stone-1', 'stone-2'],
   wood: ['wood-1', 'wood-2'],
   slash: ['blade-air-1', 'blade-air-2'],
+  dash: ['blade-air-2'],
   throw: ['throw-air'],
   chop: ['blade-air-1'],
   hit: ['wood-impact'],

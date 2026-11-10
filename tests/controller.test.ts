@@ -13,17 +13,21 @@ const empty: PlayerInput = { axis: 0, run: false, jumpHeld: false, jumpPressed: 
 const input = (changes: Partial<PlayerInput> = {}): PlayerInput => ({ ...empty, ...changes });
 const create = () => new PlayerController([floor], 2000, { x: 190, y: 304 });
 
-function finishDash(player: PlayerController): void {
-  for (let tick = 0; tick < 30 && player.state.dash; tick++) player.step(empty, dt);
+function finishDash(player: PlayerController) {
+  for (let tick = 0; tick < 30 && player.state.dash; tick++) {
+    const end = player.step(empty, dt).find(event => event.type === 'dashEnd');
+    if (end) return end;
+  }
   assert.equal(player.state.dash, null);
 }
 
 test('a ground dash travels exactly its range and ignores new aim during the burst', () => {
   const player = create();
-  player.step(input({ dashAim: { x: 390, y: 300 } }), dt);
+  const start = player.step(input({ dashAim: { x: 390, y: 300 } }), dt);
+  assert.deepEqual(start[0], { type: 'dashStart', x: 190, y: 304, directionX: 1, directionY: 0, grounded: true });
   assert.equal(player.state.vx, DASH.speed);
   player.step(input({ dashAim: { x: 10, y: 100 }, axis: -1 }), dt);
-  finishDash(player);
+  assert.equal(finishDash(player)?.contact, null);
   assert.equal(player.state.x, 190 + DASH.distance);
   assert.equal(player.state.y, 304);
   assert.equal(player.state.vx, 0);
@@ -47,18 +51,18 @@ test('a fast dash stops at side walls, ceilings and the floor', () => {
   const slab: Surface = { x: 250, y: 100, width: 8, depth: 110, kind: 'solid' };
   const side = new PlayerController([floor, slab], 2000, { x: 190, y: 180 });
   side.step(input({ dashAim: { x: 450, y: 136 } }), dt);
-  finishDash(side);
+  assert.equal(finishDash(side)?.contact, 'wall');
   assert.equal(side.state.x, slab.x - MOVEMENT.bodyHalfWidth);
   assert.equal(side.state.wallSlide?.side, 1);
 
   const below = new PlayerController([floor, slab], 2000, { x: 254, y: 304 });
   below.step(input({ dashAim: { x: 254, y: 100 } }), dt);
-  finishDash(below);
+  assert.equal(finishDash(below)?.contact, 'ceiling');
   assert.equal(below.state.y, slab.y + slab.depth + MOVEMENT.bodyHeight);
 
   const above = new PlayerController([floor], 2000, { x: 190, y: 230 });
   above.step(input({ dashAim: { x: 190, y: 350 } }), dt);
-  finishDash(above);
+  assert.equal(finishDash(above)?.contact, 'floor');
   assert.equal(above.state.y, floor.y);
   assert.equal(above.state.grounded, true);
 });
