@@ -120,7 +120,8 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().animation === 'jumpSlash');
   assert.equal((await state()).attackFacing, -1);
   await page.screenshot({ path: 'test-results/jump-melee-left.png' }); await reset();
-  await page.getByRole('button', { name: '설정집', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '설정집 보기', exact: true }).click();
   await page.getByRole('button', { name: '설월 상세 보기' }).click();
   await page.getByRole('tab', { name: '동작 애니메이션' }).click();
   await page.getByRole('button', { name: '점프 베기', exact: true }).click(); await page.waitForTimeout(230);

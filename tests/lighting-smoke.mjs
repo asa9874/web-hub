@@ -69,7 +69,8 @@ try {
     }
     return values.sort((a,b) => a-b);
   });
-  await page.getByRole('button', { name: '설정집', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '설정집 보기', exact: true }).click();
   const paused = await snapshot(); await page.waitForTimeout(150);
   assert.equal((await snapshot()).lighting.heroShadow.direction, paused.lighting.heroShadow.direction);
   await page.keyboard.press('Escape');

@@ -82,7 +82,7 @@
   text-shadow: 0 1px 3px #000,0 0 9px #000a;
 }
 .talking .controls-hint,.talking .context-hint { opacity: 0; }
-.talking .hud,.talking .location { opacity: .3; transition: opacity 150ms; }
+.talking .hud { opacity: .3; transition: opacity 150ms; }
 .dialogue-card[data-mode="floating"].dialogue-line-enter .dialogue-portrait { animation: dialogue-portrait-fade 160ms ease-out; }
 @keyframes dialogue-portrait-fade { from { opacity: .5; } to { opacity: 1; } }
 @media (max-width: 700px) {

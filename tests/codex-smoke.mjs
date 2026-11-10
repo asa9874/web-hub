@@ -18,7 +18,8 @@ try {
   await page.waitForFunction(() => window.__seolwol?.snapshot().ready);
   const snapshot = () => page.evaluate(() => window.__seolwol.snapshot());
   const book = page.locator('.codex-dialog');
-  await page.getByRole('button', { name: '설정집', exact: true }).click();
+  await page.getByRole('button', { name: '일시정지', exact: true }).click();
+  await page.getByRole('button', { name: '설정집 보기', exact: true }).click();
   assert.equal((await snapshot()).paused, true);
   await page.getByRole('button', { name: '설월 상세 보기' }).waitFor();
   await page.waitForFunction(() => document.querySelector('.codex-character img').complete && document.querySelector('.codex-character img').naturalWidth > 0);
@@ -104,8 +105,9 @@ try {
   const overflow = await book.evaluate(dialog => dialog.scrollWidth > dialog.clientWidth);
   assert.equal(overflow, false);
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !window.__seolwol.snapshot().paused);
-  assert.equal(await page.locator('#codex-button').evaluate(button => button === document.activeElement), true);
+  await page.waitForFunction(() => document.activeElement?.id === 'codex-button');
+  assert.equal((await snapshot()).paused, true);
+  await page.locator('#resume-button').click();
   await page.keyboard.down('d');
   await page.waitForTimeout(140);
   await page.keyboard.up('d');

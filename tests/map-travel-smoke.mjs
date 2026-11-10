@@ -177,10 +177,10 @@ try {
   const pausedX = (await snapshot()).x;
   await page.keyboard.down('a'); await page.waitForTimeout(500); await page.keyboard.up('a');
   assert.equal((await snapshot()).x, pausedX);
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: '설정집', exact: true }).click();
+  await page.getByRole('button', { name: '설정집 보기', exact: true }).click();
   assert.equal((await snapshot()).paused, true);
   await page.keyboard.press('Escape');
+  await page.locator('#resume-button').click();
   await page.waitForFunction(() => !window.__seolwol.snapshot().paused);
   assert.equal((await snapshot()).paused, false);
   for (let trip = 0; trip < 2; trip++) {

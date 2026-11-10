@@ -87,7 +87,8 @@ try{
   assert.equal((await state()).namedResidents[0].roam.action,'idle');
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>window.__seolwol.snapshot().namedResidents[0].roam.action==='walk',null,{timeout:7000});
-  await page.getByRole('button',{name:'설정집',exact:true}).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'설정집 보기',exact:true}).click();
   const paused=await state();await page.waitForTimeout(300);
   assert.deepEqual((await state()).namedResidents,paused.namedResidents);
   await page.keyboard.press('Escape');

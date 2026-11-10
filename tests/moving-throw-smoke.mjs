@@ -117,7 +117,8 @@ try {
   assert.ok(hitTrace.frames.every(s => s.vx === 250 && s.hitStop === 0));
   results.movingHit = { speed: 250, hitStop: 0, health: (await state()).targets[0].health };
 
-  await visit('village'); await page.getByRole('button', { name: '설정집', exact: true }).click();
+  await visit('village'); await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '설정집 보기', exact: true }).click();
   await page.getByRole('button', { name: '설월 상세 보기' }).click(); await page.getByRole('tab', { name: '동작 애니메이션' }).click();
   for (const [label, key] of [['걸으며 표창', 'walkThrow'], ['달리며 표창', 'runThrow'], ['점프 표창', 'jumpThrow']]) {
     await page.getByRole('button', { name: label, exact: true }).click(); await page.waitForTimeout(200);

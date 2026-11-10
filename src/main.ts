@@ -13,6 +13,9 @@ import { VillageMusic } from './game/villageMusic.ts';
 import { isRainyVillage, MAPS, selectedMap } from './game/maps.ts';
 import type { GameMap, MapConnection } from './game/maps.ts';
 import { TEST_BOSS } from './game/bossEncounter.ts';
+import { LocationQuest } from './game/locationQuest.ts';
+import type { QuestStage } from './game/locationQuest.ts';
+import { QUEST_TEST_FLOOR } from './game/questTestFloor.ts';
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -60,10 +63,30 @@ function updateBoss(fill: number | null, health = TEST_BOSS.health, trailHealth 
   }
 }
 const testZones = element('test-zones');
+const quest = new LocationQuest(QUEST_TEST_FLOOR.triggers);
+const showObjectivePreview = new URLSearchParams(window.location.search).get('objective') === 'preview';
+const objectiveTracker = element('objective-tracker');
+const objectivePreview = element('objective-preview');
+const objectiveLive = element('objective-live');
+const objectiveName = element('objective-name');
+const objectiveCount = element('objective-count');
+const objectiveHint = element('objective-hint');
+objectiveName.textContent = QUEST_TEST_FLOOR.objective;
+
+function updateObjective(stage: QuestStage): void {
+  const accepted = stage !== 'available';
+  objectiveTracker.hidden = !accepted && !showObjectivePreview;
+  objectivePreview.hidden = accepted || !showObjectivePreview;
+  objectiveLive.hidden = !accepted;
+  objectiveCount.textContent = stage === 'active' ? '0/1' : '1/1';
+  objectiveName.parentElement!.classList.toggle('objective-complete', stage === 'completed');
+  objectiveHint.hidden = stage !== 'ready';
+}
+updateObjective(quest.stage);
 
 const hud = {
   loading: element('loading'), hits: element('hits'), testZones,
-  updateHealth: (current: number, instant?: boolean) => healthHUD.update(current, instant),
+  updateHealth: (current: number, instant?: boolean) => healthHUD.update(current, instant), updateObjective,
   hint: element('context-hint'), pause: element('pause-overlay'), help, helpButton,
   updateBoss, setBossPortrait: (src: string) => { bossPortrait.src = src; },
   pauseButton: element<HTMLButtonElement>('pause-button'), error: element('error'),
@@ -71,7 +94,7 @@ const hud = {
 function createScene(map: GameMap, arrival?: MapConnection['arrival']): TrainingScene {
   const bossStart = new URLSearchParams(location.search).get('bossStart') === 'trigger' ? 'trigger' : 'dialogue';
   return new TrainingScene(controls, hud, map, {
-    arrival, onExit: exit => { void travelTo(exit); }, bossStart,
+    arrival, onExit: exit => { void travelTo(exit); }, quest: map.id === 'plain' ? quest : undefined, bossStart,
     onBossIntro: (portrait, complete) => dialogue?.openCinematic(TEST_BOSS.dialogue, { name: TEST_BOSS.name, portrait, complete }),
   });
 }
@@ -192,11 +215,11 @@ function onUiClick(id: string, action: () => void): void {
   element(id).addEventListener('click', () => { scene.playUiSound(); action(); });
 }
 onUiClick('codex-button', () => codex.open());
-onUiClick('pause-codex-button', () => codex.open());
 
 onUiClick('help-button', () => {
   help.hidden = !help.hidden;
   helpButton.setAttribute('aria-expanded', String(!help.hidden));
+  if (!help.hidden) help.scrollIntoView({ block: 'nearest' });
 });
 onUiClick('pause-button', togglePause);
 onUiClick('resume-button', () => scene.setPaused(false));

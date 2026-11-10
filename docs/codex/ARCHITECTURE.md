@@ -32,6 +32,8 @@
 | `src/game/monsters.ts` | 몬스터 종류별 체력·접촉 피해·몸체·그림 설정 |
 | `src/game/monsterAttack.ts`, `monsterAttackVisual.ts` | 몬스터의 공격 시간·방향·판정과 상태별 도트·바닥 예고 |
 | `src/game/testZones.ts` | 테스트 존 스탠드·이름표·카메라에 맞춘 클릭 영역과 정리 |
+| `src/game/questTestFloor.ts`, `questTestScenery.ts` | 테스트 맵 2층의 공유 보행면·위치 표식 데이터와 Phaser 표시 |
+| `src/game/locationQuest.ts`, `src/main.ts` | 접지·위치 기반 퀘스트 순서 판정, 세션 진행 및 목표 HUD 연결 |
 | `src/ui/playerHealthHUD.ts` | 플레이어 체력선·숫자와 피격 잔상·회복 빛 |
 | `src/ui/bossHealth.css`, `src/main.ts` | 하단 보스 체력바·원형 프로필·이름 표시, 입장 대화 완료 연결 |
 | `src/main.ts`, `src/ui/mapTransition.ts` | 맵 이동 시 장면 수명·입력 차단·암전·도착 지역명 |

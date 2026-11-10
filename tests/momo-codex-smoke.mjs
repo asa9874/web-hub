@@ -14,7 +14,8 @@ try {
   page.on('response',response=>{if(response.status()>=400)errors.push(`${response.status()} ${response.url()}`);});
   await page.goto('http://127.0.0.1:5186/?map=village',{waitUntil:'networkidle'});
   await page.waitForFunction(()=>window.__seolwol?.snapshot().ready);
-  await page.getByRole('button',{name:'설정집',exact:true}).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'설정집 보기',exact:true}).click();
   assert.equal(await page.locator('.codex-character').count(),2);
   await page.waitForFunction(()=>[...document.querySelectorAll('.codex-character img')].every(img=>img.complete&&img.naturalWidth>0));
   await page.screenshot({path:'test-results/momo-codex-collection.png'});
@@ -102,6 +103,7 @@ try {
   await page.getByRole('tab',{name:'설정 텍스트'}).click();
   await page.screenshot({path:'test-results/momo-codex-mobile-profile.png'});
   await page.keyboard.press('Escape');
+  await page.locator('#resume-button').click();
   await page.waitForFunction(()=>!window.__seolwol.snapshot().paused);
   await page.setViewportSize({width:1280,height:720});
   await page.keyboard.down('d');await page.waitForFunction(()=>window.__seolwol.snapshot().x>365);

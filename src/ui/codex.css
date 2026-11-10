@@ -1,6 +1,3 @@
-.codex-button { height: 32px; display: flex; align-items: center; gap: 7px; padding: 0 12px; color: #e0d2dc; background: #242131a6; border: 1px solid #9c7f9659; border-radius: 3px; font-size: 11px; letter-spacing: .09em; }
-.codex-button:hover { background: #493044bf; border-color: #c79aaf99; }
-.book-icon { display: inline-block; width: 13px; height: 12px; border: 1px solid #c1a7b8; border-radius: 1px 3px 3px 1px; box-shadow: inset 3px 0 #b28a9d4d; }
 body.codex-open .pause-overlay { visibility: hidden; }
 .codex-dialog, .codex-lightbox { --book-paper: #ede1e5; --book-muted: #b6a8bb; --book-line: #90738b40; color: var(--book-paper); background: #191c2b; border: 1px solid #8b6e875e; padding: 0; box-shadow: 0 32px 120px #000a; border-radius: 6px; }
 .codex-dialog { width: min(1100px, calc(100vw - 48px)); height: min(780px, calc(100dvh - 48px)); max-width: none; max-height: none; overflow: hidden; }

@@ -18,7 +18,8 @@ try {
   const dialogue=()=>page.evaluate(()=>window.__dialogue.snapshot());
   await page.keyboard.press('e');assert.equal((await dialogue()).active,false,'cannot talk from across the street');
   await page.keyboard.down('d');
-  await page.waitForFunction(()=>window.__seolwol.snapshot().x>365);
+  // Start near Momo's roam center so the short walk stays in range for switching modes.
+  await page.waitForFunction(()=>window.__seolwol.snapshot().x>410);
   await page.keyboard.up('d');await page.waitForTimeout(250);
   assert.ok(await page.getByRole('button',{name:'모모와 대화'}).isVisible());
   await page.keyboard.press('e');
@@ -132,8 +133,10 @@ try {
   await page.setViewportSize({width:1280,height:720});
   await page.keyboard.down('a');await page.waitForTimeout(250);await page.keyboard.up('a');
   assert.ok((await state()).x<frozen.x-10,'movement resumes after closing');
-  await page.getByRole('button',{name:'설정집',exact:true}).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'설정집 보기',exact:true}).click();
   assert.equal((await state()).paused,true);await page.keyboard.press('Escape');
+  await page.locator('#resume-button').click();
   await page.waitForFunction(()=>!window.__seolwol.snapshot().paused);
   assert.deepEqual(errors,[]);
   const result={rangeGate:true,bottomFullWidth:true,bottomGradient:true,twoPortraits:true,speakerOpacitySwaps:true,speakerScaleSwaps:true,widerTextArea:true,lowerTextPosition:true,unclippedBottomPortrait:true,buttonlessClickAdvance:true,bottomMovementLocked:true,shortTalkMovementAllowed:true,shortTalkAutoDismiss:true,minimalFloatingUI:true,sceneryContinues:true,portraitChanges:true,mobileFits:true,errors};

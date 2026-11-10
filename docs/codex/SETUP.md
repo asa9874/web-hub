@@ -55,7 +55,7 @@ Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령�
 - 기본: `/?map=village`
 - 비 오는 달맞이 마을: `/?map=village&weather=rain`
 - 전투 연무장: `/?map=training`
-- 테스트 맵 `/?map=plain`은 마을 왼쪽 끝과 연결된다. **체력 테스트** 존의 스탠드로 체력을 10씩 변경할 수 있다.
+- 테스트 맵 `/?map=plain`은 마을 왼쪽 끝과 연결된다. **체력 테스트** 존의 스탠드로 체력을 10씩 변경하고 위층에서 위치 트리거 퀘스트를 시험할 수 있다.
 - 하단 대화부터 확인: `/?map=village&dialogue=bottom`
 - 짧은 대화부터 확인: `/?map=village&dialogue=floating`
 
@@ -90,6 +90,7 @@ Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령�
 | `npm run test:travel` | 5190 | 맵 왕복·목적지·암전·입력 격리·모바일·실제 DOM 포함 WebM |
 | `npm run test:monster` | 5197 | 목인 체력·근접/표창 피해·접촉 피해·피격 간격·초기화 |
 | `npm run test:audio` | 5200 | Web Audio 활성화·발소리/착지·카타나/표창·피격·버튼 |
+| `npm run test:quest` | 5201 | 2층 실제 점프·수락/조건/완료 HUD·일시정지·맵 왕복·초기화 |
 | `npm run test:sakura` | 5192 | 정적 벚나무·고정 접지/발광·낙화·정지·모바일·움직임 감소·녹화 |
 | `node tools/record-moving-melee.mjs` | 5194 | 실제 이동 베기 캔버스 시연·VP9 WebM 녹화 |
 | `npm run test:jump-melee` | 5196 | 점프 전용 도트·상태/복귀/접지·이단점프·공중 명중·시연 녹화 |

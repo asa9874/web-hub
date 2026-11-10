@@ -263,7 +263,8 @@ try {
   assert.equal((await snapshot()).targets[0].health, 2);
   await page.waitForTimeout(350);
 
-  await page.getByRole('button', { name: '설정집', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '설정집 보기', exact: true }).click();
   await page.getByRole('button', { name: '설월 상세 보기' }).click();
   await page.getByRole('tab', { name: '동작 애니메이션' }).click();
   await page.getByRole('button', { name: '표창 투척', exact: true }).click();

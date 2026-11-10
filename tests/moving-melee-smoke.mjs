@@ -99,7 +99,8 @@ try {
   await page.keyboard.up('d'); await page.keyboard.press('Escape');
   await page.waitForTimeout(250); assert.equal((await snapshot()).vx, 0);
 
-  await page.getByRole('button', { name: '설정집', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '설정집 보기', exact: true }).click();
   await page.getByRole('button', { name: '설월 상세 보기' }).click();
   await page.getByRole('tab', { name: '동작 애니메이션' }).click();
   for (const [label, id] of [['걸으며 베기', 'walkSlash'], ['달리며 베기', 'runSlash']]) {

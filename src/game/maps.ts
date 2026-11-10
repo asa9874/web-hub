@@ -1,6 +1,7 @@
 import { SPAWN, SURFACES, TRAINING_TARGETS, WORLD_WIDTH } from './world.ts';
 import type { Surface } from './world.ts';
 import type { MonsterSpawn } from './monsters.ts';
+import { QUEST_TEST_FLOOR } from './questTestFloor.ts';
 import { LANTERN_WORKSHOP } from './villageData.ts';
 import { WALL_JUMP_SHAFT, WALL_PRACTICE } from './wallPractice.ts';
 import { BOSS_ARENA_SPAWN, BOSS_ARENA_WIDTH } from './bossEncounter.ts';
@@ -60,6 +61,8 @@ export const PLAIN_MAP: GameMap = {
     { x: 0, y: 304, width: 1920, depth: 200, kind: 'ground', material: 'earth' },
     WALL_PRACTICE,
     ...WALL_JUMP_SHAFT,
+    QUEST_TEST_FLOOR.step,
+    QUEST_TEST_FLOOR.deck,
   ],
   zones: [
     { from: 0, name: '조명 테스트 · 그늘' },

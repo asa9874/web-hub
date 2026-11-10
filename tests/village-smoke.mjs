@@ -55,7 +55,7 @@ try {
     await page.waitForTimeout(350);
     const state=await snapshot();assert.equal(state.grounded,true);assert.equal(state.y,304);
     await page.screenshot({path:`test-results/village-${name}.png`});
-    shots.push({name,x:state.x,zone:await page.locator('#location-label').innerText()});
+    shots.push({name,x:state.x,zone:await page.locator('#location-label').textContent()});
   }
   const walk=await page.evaluate(()=>window.__villageWalk);
   assert.ok(walk.count>600);assert.deepEqual(walk.invalid,[],'both bridge decks join the streets without falling');
@@ -64,18 +64,23 @@ try {
   assert.equal((await snapshot()).y,304);
   await clickThrow(page);await page.waitForTimeout(300);
   assert.ok((await snapshot()).shurikens.emitted>0);
-  await page.getByRole('button',{name:'설정집',exact:true}).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'설정집 보기',exact:true}).click();
   assert.equal((await snapshot()).paused,true);
   await page.keyboard.press('Escape');
+  await page.locator('#resume-button').click();
   await page.waitForFunction(()=>!window.__seolwol.snapshot().paused);
   await page.setViewportSize({width:390,height:844});
   await page.screenshot({path:'test-results/village-mobile.png'});
+  assert.equal(await page.getByLabel('맵 선택').isVisible(),false);
+  await page.getByRole('button',{name:'일시정지',exact:true}).click();
   assert.ok(await page.getByLabel('맵 선택').isVisible());
   await page.setViewportSize({width:1280,height:720});
   await page.getByLabel('맵 선택').selectOption('training');
   await page.waitForURL('**/?map=training');
   await page.waitForFunction(()=>window.__seolwol?.snapshot().ready);
   assert.equal((await snapshot()).mapId,'training');assert.equal((await snapshot()).targets.length,3);
+  await page.keyboard.press('Escape');
   await page.getByLabel('맵 선택').selectOption('village');
   await page.waitForURL('**/?map=village');
   await page.waitForFunction(()=>window.__seolwol?.snapshot().ready);

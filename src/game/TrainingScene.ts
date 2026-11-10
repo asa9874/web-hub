@@ -31,6 +31,9 @@ import type { BossStart } from './bossEncounter.ts';
 import { buildBossArena, drawPortal } from './bossScenery.ts';
 import { TestZoneStands } from './testZones.ts';
 import type { TestZone } from './testZones.ts';
+import { QUEST_TEST_FLOOR } from './questTestFloor.ts';
+import { buildQuestTestFloor } from './questTestScenery.ts';
+import type { LocationQuest, QuestStage } from './locationQuest.ts';
 import { MONSTERS } from './monsters.ts';
 import type { MonsterDefinition, MonsterKind } from './monsters.ts';
 import { monsterAttackPhase, stepMonsterAttack } from './monsterAttack.ts';
@@ -52,6 +55,7 @@ interface Hud {
   updateHealth: (current: number, instant?: boolean) => void;
   updateBoss: (fill: number | null, health?: number, trailHealth?: number) => void;
   setBossPortrait: (src: string) => void;
+  updateObjective: (stage: QuestStage) => void;
   testZones: HTMLElement;
   hits: HTMLElement;
   hint: HTMLElement;
@@ -95,6 +99,7 @@ export class TrainingScene extends Phaser.Scene {
   private exitHint?: HTMLDivElement;
   private exitHintAlpha = 0;
   private testZones?: TestZoneStands;
+  private renderQuestTriggers?: (nextTrigger: number) => void;
   private boundaryWalk?: { motion: BoundaryWalk; phase: 'out' | 'in'; finish: () => void };
   private readonly controls: GameInput;
   private readonly hud: Hud;
@@ -142,7 +147,6 @@ export class TrainingScene extends Phaser.Scene {
   private hitStop = 0;
   private shake = 0;
   private hitCount = 0;
-  private hitNotice = 0;
   private hudClock = 0;
   private currentAction: CharacterAnimation = 'idle';
   private movingMelee: ReturnType<typeof movingMeleePose> = null;
@@ -156,7 +160,7 @@ export class TrainingScene extends Phaser.Scene {
   private bossStarted = false;
 
   constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap(), private readonly options: {
-    arrival?: MapConnection['arrival']; onExit?: (exit: MapConnection) => void;
+    arrival?: MapConnection['arrival']; onExit?: (exit: MapConnection) => void; quest?: LocationQuest;
     bossStart?: BossStart; onBossIntro?: (portrait: string, complete: () => void) => void;
   } = {}) {
     super('TrainingGround');
@@ -251,7 +255,16 @@ export class TrainingScene extends Phaser.Scene {
         groundY: WALL_PRACTICE.y + WALL_PRACTICE.depth, stands: [] });
       const [leftWall, rightWall] = WALL_JUMP_SHAFT;
       zones.push({ title: '벽 점프', x: (leftWall.x + leftWall.width + rightWall.x) / 2,
-        groundY: this.map.spawn.y, stands: [] });
+        groundY: this.map.spawn.y, titleHeight: 64, stands: [] });
+      const { deck, step, triggers } = QUEST_TEST_FLOOR;
+      const center = deck.x + deck.width / 2;
+      zones.push({
+        title: '2층 · 퀘스트 테스트', titleHeight: 113, x: center, groundY: deck.y, stands: [],
+        notes: triggers.map(({ x, label }, index) => ({ offsetX: x - center, height: 84, label: `${index + 1}. ${label}` })),
+      }, {
+        x: step.x + step.width / 2, groundY: step.y, stands: [],
+        notes: [{ offsetX: 0, height: 9, label: 'W 길게 눌러 2층으로' }],
+      });
       const dummy = this.targets.find(target => target.monster === MONSTERS.woodenDummy);
       if (dummy) {
         zones.push({
@@ -263,6 +276,8 @@ export class TrainingScene extends Phaser.Scene {
           }],
         });
       }
+      this.renderQuestTriggers = buildQuestTestFloor(this, this.map.spawn.y);
+      this.syncQuest();
     }
     const portal = this.map.portal;
     if (portal) {
@@ -331,9 +346,14 @@ export class TrainingScene extends Phaser.Scene {
     this.accumulator = 0;
     this.controls.clear();
     this.hud.pause.hidden = !value;
+    this.hud.pauseButton.hidden = value;
     this.hud.help.hidden = true;
     this.hud.helpButton.setAttribute('aria-expanded', 'false');
-    this.hud.pauseButton.setAttribute('aria-label', value ? '이어서 하기' : '일시정지');
+    if (value) {
+      this.hud.pause.scrollTop = 0;
+      this.hud.hits.hidden = this.hitCount === 0;
+      this.hud.hits.textContent = `정타 ${this.hitCount}`;
+    }
   }
 
   playUiSound(): void {
@@ -352,6 +372,13 @@ export class TrainingScene extends Phaser.Scene {
     this.options.onExit(portal);
   }
 
+  private syncQuest(): void {
+    const quest = this.options.quest;
+    if (!quest) return;
+    this.renderQuestTriggers?.(quest.nextTrigger);
+    this.hud.updateObjective(quest.stage);
+  }
+
   resetPlayer(): void {
     if (this.traveling) return;
     this.player.reset();
@@ -366,7 +393,6 @@ export class TrainingScene extends Phaser.Scene {
     this.hitStop = 0;
     this.shake = 0;
     this.hitCount = 0;
-    this.hitNotice = 0;
     this.idleTime = 0;
     this.strideDistance = 0;
     this.stridePhase = 0;
@@ -382,6 +408,8 @@ export class TrainingScene extends Phaser.Scene {
     this.swingArc = null;
     this.impactSlashCount = 0;
     for (const target of this.targets) this.resetTarget(target);
+    this.options.quest?.reset();
+    this.syncQuest();
     this.boss?.reset();
     this.bossStarted = false;
     this.setCameraShot(FOLLOW_SHOT, 0);
@@ -658,7 +686,6 @@ export class TrainingScene extends Phaser.Scene {
       if (!target.monster) target.broken = 0.8;
     }
     this.hitCount++;
-    this.hitNotice = 1.4;
     return applied;
   }
 
@@ -1017,7 +1044,6 @@ export class TrainingScene extends Phaser.Scene {
     // Starting to move also releases an impact freeze from a stationary swing.
     if (this.controls.movementAxis !== 0 || this.controls.hasDashRequest) this.hitStop = 0;
     this.elapsed += dt;
-    this.hitNotice = Math.max(0, this.hitNotice - dt);
     if (this.dialogueActive) {
       this.accumulator = 0;
     } else if (this.hitStop > 0) {
@@ -1042,6 +1068,7 @@ export class TrainingScene extends Phaser.Scene {
           return;
         }
         const state = this.player.state;
+        if (this.options.quest?.step(state)) this.syncQuest();
         const distance = Math.abs(state.vx) * FIXED_STEP;
         this.strideDistance += distance;
         this.stridePhase += strideAdvance(state.vx, distance);
@@ -1102,8 +1129,6 @@ export class TrainingScene extends Phaser.Scene {
       const zone = [...this.map.zones].reverse().find(item => state.x >= item.from);
       const location = document.getElementById('location-label');
       if (location && zone) location.textContent = zone.name;
-      this.hud.hits.textContent = `정타 ${this.hitCount}`;
-      this.hud.hits.classList.toggle('visible', this.hitNotice > 0);
       this.hud.hint.classList.toggle('quiet', this.elapsed > 7);
     }
   }
