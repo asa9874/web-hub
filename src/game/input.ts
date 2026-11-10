@@ -11,11 +11,12 @@ export class GameInput {
   private attackPressed = false;
   private pointer: AimPoint | null = null;
   private throwAim: AimPoint | null = null;
+  private throwHeld = false;
   private dashDirection: PlayerInput['dashDirection'];
   private readonly onKeyDown: (event: KeyboardEvent) => void;
   private readonly onKeyUp: (event: KeyboardEvent) => void;
 
-  constructor(private readonly surface: HTMLElement, commands: { pause: () => void; reset: () => void; blur: () => void; interact: () => void; blocked?: () => boolean; aimAt: (position: AimPoint) => AimPoint | null }) {
+  constructor(private readonly surface: HTMLElement, private readonly commands: { pause: () => void; reset: () => void; blur: () => void; interact: () => void; blocked?: () => boolean; aimAt: (position: AimPoint) => AimPoint | null }) {
     const captured = new Set(['KeyA', 'KeyS', 'KeyD', ...JUMP_KEYS, ...DASH_KEYS, 'ControlLeft', 'ControlRight', 'Escape', 'KeyR', 'KeyE']);
     this.onKeyDown = event => {
       if (commands.blocked?.()) { this.clear(); return; }
@@ -58,8 +59,14 @@ export class GameInput {
       const aim = position && commands.aimAt(position);
       if (!aim) return;
       if (event.button === 0) this.attackPressed = true;
-      else this.throwAim = aim;
+      else {
+        this.throwAim = aim;
+        this.throwHeld = true;
+      }
     });
+    window.addEventListener('mouseup', event => {
+      if (event.button === 2) this.throwHeld = false;
+    }, { capture: true });
     surface.addEventListener('contextmenu', event => event.preventDefault());
     window.addEventListener('blur', () => { this.pointer = null; this.clear(); commands.blur(); });
   }
@@ -80,6 +87,7 @@ export class GameInput {
   get hasDashRequest(): boolean { return this.dashDirection !== undefined; }
 
   consume(): PlayerInput {
+    const pointer = this.throwHeld && !this.commands.blocked?.() ? this.pointerPosition : null;
     const snapshot = {
       axis: this.movementAxis,
       run: !this.down.has('ControlLeft') && !this.down.has('ControlRight'),
@@ -89,6 +97,7 @@ export class GameInput {
       attackPressed: this.attackPressed,
       throwPressed: this.throwAim !== null,
       throwAim: this.throwAim ?? undefined,
+      throwHeldAim: pointer ? this.commands.aimAt(pointer) ?? undefined : undefined,
       dashDirection: this.dashDirection,
     };
     this.jumpPressed = false;
@@ -104,6 +113,7 @@ export class GameInput {
     this.jumpPressed = false;
     this.attackPressed = false;
     this.throwAim = null;
+    this.throwHeld = false;
     this.dashDirection = undefined;
     this.jumpReleased = true;
   }

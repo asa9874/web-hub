@@ -57,6 +57,7 @@ try {
   });
   await pointAtThrowTarget(page);
   await page.mouse.down({ button: 'right' });
+  await page.mouse.up({ button: 'right' });
   await page.waitForFunction(() => { const s = window.__seolwol.snapshot(); return s.shurikens.emitted === 1 && s.throwTime === null; });
   const trace = await page.evaluate(() => { window.__throwTrace.active = false; return window.__throwTrace; });
   const retrieval = trace.frames.find(s => s.animation === 'throw' && s.frame === 1 && s.shurikens.emitted === 0);
@@ -68,13 +69,31 @@ try {
   const recovery = trace.frames.find(s => s.shurikens.emitted === 1 && s.throwTime === null);
   assert.ok(recovery.elapsed < 230, `complete motion ${recovery.elapsed}ms`);
   await fs.writeFile('test-results/seolwol-throw-release.png', Buffer.from(trace.releaseImage.split(',')[1], 'base64'));
-  await page.waitForTimeout(800);
-  assert.equal((await snapshot()).shurikens.emitted, 1, 'holding the mouse button never throws repeatedly');
-  await page.mouse.up({ button: 'right' });
   assert.equal(await page.evaluate(() => window.__throwContextMenuBlocked), true);
 
   await reset();
   await page.setViewportSize({ width: 1000, height: 720 });
+  await pointAtThrowTarget(page, { dx: 166, dy: -125 });
+  await page.mouse.down({ button: 'right' });
+  await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted === 1);
+  assert.ok((await snapshot()).shurikens.active[0].directionX > 0);
+  await pointAtThrowTarget(page, { dx: -150, dy: -125 });
+  await page.waitForFunction(() => {
+    const { shurikens } = window.__seolwol.snapshot();
+    return shurikens.emitted >= 3 && shurikens.active.some(star => star.directionX < 0);
+  });
+  await page.mouse.move(5, 5);
+  await page.mouse.up({ button: 'right' });
+  await page.waitForFunction(() => !window.__seolwol.snapshot().aim);
+  const emittedAtRelease = (await snapshot()).shurikens.emitted;
+  await pointAtThrowTarget(page);
+  await page.waitForFunction(() => window.__seolwol.snapshot().throwTime === null);
+  const emittedAfterRecovery = (await snapshot()).shurikens.emitted;
+  assert.ok(emittedAfterRecovery <= emittedAtRelease + 1, 'only a throw already in progress can release after mouseup');
+  await page.waitForTimeout(400);
+  assert.equal((await snapshot()).shurikens.emitted, emittedAfterRecovery, 'mouse release outside the game stops the volley');
+
+  await reset();
   const groundStart = await snapshot();
   await pointAtThrowTarget(page, { dx: -125, dy: -25 });
   await page.keyboard.down('Shift');

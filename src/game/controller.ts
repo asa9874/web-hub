@@ -47,6 +47,7 @@ export interface PlayerInput {
   attackPressed: boolean;
   throwPressed: boolean;
   throwAim?: AimPoint;
+  throwHeldAim?: AimPoint;
   dashDirection?: DashDirection;
 }
 
@@ -305,9 +306,10 @@ export class PlayerController {
       if (action.time >= THROW.duration) {
         state.throwAction = null;
         if (action.queued) this.startThrow(action.queued.aim, axis === 0 ? action.facing : state.facing);
+        else if (input.throwHeldAim) this.startThrow(input.throwHeldAim);
       }
-    } else if (input.throwPressed && !state.attack) {
-      this.startThrow(input.throwAim);
+    } else if ((input.throwPressed || input.throwHeldAim) && !state.attack) {
+      this.startThrow(input.throwPressed ? input.throwAim : input.throwHeldAim);
     } else if (state.attack) {
       const attack = state.attack;
       const timing = COMBO[attack.stage];
