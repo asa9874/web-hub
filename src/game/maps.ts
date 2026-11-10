@@ -3,7 +3,7 @@ import type { Surface } from './world.ts';
 import type { MonsterSpawn } from './monsters.ts';
 import { LANTERN_WORKSHOP } from './villageData.ts';
 import { WALL_JUMP_SHAFT, WALL_PRACTICE } from './wallPractice.ts';
-import { BOSS_ARENA_WIDTH } from './bossEncounter.ts';
+import { BOSS_ARENA_SPAWN, BOSS_ARENA_WIDTH } from './bossEncounter.ts';
 
 export type MapId = 'village' | 'training' | 'plain' | 'boss';
 
@@ -72,11 +72,11 @@ export const PLAIN_MAP: GameMap = {
     { from: 1240, name: '테스트 맵' },
   ],
   exits: [{ side: 'right', destination: 'village', arrival: { x: 72, y: 304, facing: 1 } }],
-  portal: { x: 1872, y: 304, label: '보스존', destination: 'boss', arrival: { x: 198, y: 304, facing: 1 } },
+  portal: { x: 1872, y: 304, label: '보스존', destination: 'boss', arrival: { ...BOSS_ARENA_SPAWN, facing: 1 } },
 };
 
 const BOSS_MAP: GameMap = {
-  id: 'boss', name: '테스트보스', width: BOSS_ARENA_WIDTH, spawn: { x: 198, y: 304 }, targets: [],
+  id: 'boss', name: '테스트보스', width: BOSS_ARENA_WIDTH, spawn: BOSS_ARENA_SPAWN, targets: [],
   surfaces: [{ x: 0, y: 304, width: BOSS_ARENA_WIDTH, depth: 200, kind: 'ground', material: 'stone' }],
   zones: [{ from: 0, name: '달그늘 뜰' }], exits: [],
   portal: { x: 56, y: 304, label: '테스트 맵', destination: 'plain', arrival: { x: 1840, y: 304, facing: -1 } },

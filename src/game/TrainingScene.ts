@@ -1031,7 +1031,7 @@ export class TrainingScene extends Phaser.Scene {
       const fill = this.boss.fill;
       if (fill !== null && !this.bossStarted) {
         this.bossStarted = true;
-        this.setCameraShot(BOSS_WIDE_SHOT);
+        this.setCameraShot(BOSS_WIDE_SHOT, 1);
       }
       this.hud.updateBoss(fill);
     }

@@ -1,12 +1,13 @@
 import type { DialogueLine } from './dialogue.ts';
 import type { CameraShot } from './cameraFraming.ts';
 
-export const BOSS_ARENA_WIDTH = 854;
-export const BOSS_WIDE_SHOT: CameraShot = { zoom: 0.75, focus: { x: BOSS_ARENA_WIDTH / 2, y: 142 } };
+export const BOSS_ARENA_WIDTH = 1280;
+export const BOSS_ARENA_SPAWN = { x: 518, y: 304 };
+export const BOSS_WIDE_SHOT: CameraShot = { zoom: 0.5, focus: { x: BOSS_ARENA_WIDTH / 2, y: 84 } };
 
 export const TEST_BOSS = {
-  name: '달그늘 목인', texture: 'training-dummy', x: 438, y: 304, health: 100,
-  trigger: { x: 318, y: 304, width: 42 },
+  name: '달그늘 목인', texture: 'training-dummy', x: 758, y: 304, health: 100,
+  trigger: { x: 638, y: 304, width: 42 },
   dialogue: [
     { speaker: 'boss', expression: 'default', text: '달빛 아래 여기까지 온 검객이군.' },
     { speaker: 'seolwol', expression: 'default', text: '잠깐. 목인이 말을 해?' },

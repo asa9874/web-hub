@@ -8,14 +8,14 @@ export function buildBossArena(scene: Phaser.Scene, width: number, withTrigger: 
   const floor = scene.add.graphics().setDepth(1);
   floor.fillStyle(0x262535); floor.fillRect(0, 304, width, 200);
   floor.fillStyle(0x706171); floor.fillRect(0, 304, width, 2);
-  for (let row = 0; row < 6; row++) {
+  for (let row = 0; row < 13; row++) {
     for (let x = (row % 2) * 21 - 42; x < width; x += 42) {
       floor.fillStyle((x + row) % 3 === 0 ? 0x363244 : 0x302c3d);
       floor.fillRect(x + 1, 307 + row * 15, 41, 14);
     }
   }
   const arena = scene.add.graphics().setDepth(-2);
-  for (const x of [120, 515, width - 74]) {
+  for (const x of [136, 392, 912, width - 100]) {
     arena.fillStyle(0x343047); arena.fillRect(x - 7, 158, 14, 146);
     arena.fillStyle(0x574558); arena.fillRect(x - 5, 162, 3, 135);
     arena.fillStyle(0x413548); arena.fillRect(x - 11, 295, 22, 9);

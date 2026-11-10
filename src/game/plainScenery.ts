@@ -18,9 +18,10 @@ export function buildPlain(scene: Phaser.Scene, width: number, withPracticeFloor
     [0.12, 208, 21, 0x37384f], [0.28, 251, 12, 0x303749], [0.5, 286, 6, 0x2b3741],
   ]) {
     const hill = scene.add.graphics().setScrollFactor(parallax, 0.1).setDepth(-90 + parallax * 10);
-    const ridge = [{ x: -100, y: 400 }];
+    const bottom = 600;
+    const ridge = [{ x: -100, y: bottom }];
     for (let x = -100; x <= width + 700; x += 16) ridge.push({ x, y: Math.round(baseline + Math.sin(x * 0.009 + parallax * 7) * amplitude) });
-    ridge.push({ x: width + 700, y: 400 });
+    ridge.push({ x: width + 700, y: bottom });
     hill.fillStyle(color); hill.fillPoints(ridge, true);
   }
   keepInScreenSpace(scene.cameras.main, scene.add.image(0, 0, 'vignette').setOrigin(0).setDepth(100));

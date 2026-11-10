@@ -65,7 +65,7 @@ try {
   await panel.waitFor({ state: 'hidden' });
   await page.waitForFunction(() => {
     const { boss, cameraZoom } = window.__seolwol.snapshot();
-    return boss.fill > 0 && boss.fill < 0.9 && cameraZoom < 0.99 && cameraZoom > 0.75;
+    return boss.fill > 0 && boss.fill < 0.9 && cameraZoom < 0.99 && cameraZoom > 0.5;
   });
   await press('Escape');
   const pausedFill = (await state()).boss.fill;
@@ -78,9 +78,10 @@ try {
   await press('Escape');
   await page.waitForFunction(() => window.__seolwol.snapshot().boss.fill === 1);
   const wide = await state();
-  assert.equal(wide.cameraZoom, 0.75);
+  assert.equal(wide.cameraZoom, 0.5);
   assert.equal(await sampling(), 'pixelated');
-  assert.ok(wide.cameraView.width > 850);
+  assert.equal(wide.cameraView.width, 1280);
+  assert.equal(wide.cameraView.x, 0);
   const raster = await page.locator('#game canvas').evaluate(canvas => [canvas.width, canvas.height]);
   assert.deepEqual(raster, [2560, 1440]);
   assert.equal(await bar.getAttribute('aria-valuenow'), '100');
@@ -92,27 +93,29 @@ try {
     picture.src = `data:image/png;base64,${png}`;
     await picture.decode();
     const sample = document.createElement('canvas');
-    sample.width = 5; sample.height = 3;
+    sample.width = 4; sample.height = 2;
     const ctx = sample.getContext('2d');
-    ctx.drawImage(picture, x - 1, y, 5, 3, 0, 0, 5, 3);
-    const rgba = ctx.getImageData(0, 0, 5, 3).data;
-    return Array.from({ length: 3 }, (_, row) => Array.from({ length: 5 }, (_, col) => rgba[(row * 5 + col) * 4]));
-  }, { png: image.toString('base64'), x: Math.round((438 - wide.cameraView.x) * 3), y: Math.round((258 - wide.cameraView.y) * 3) });
-  for (const [left, a, b, c, right] of tip) {
-    assert.ok(Math.max(a, b, c) - Math.min(a, b, c) <= 2 && Math.min(left, right) - Math.max(a, b, c) > 10,
-      `the one-pixel tip should occupy three crisp raster columns: ${tip}`);
+    ctx.drawImage(picture, x - 1, y, 4, 2, 0, 0, 4, 2);
+    const rgba = ctx.getImageData(0, 0, 4, 2).data;
+    return Array.from({ length: 2 }, (_, row) => Array.from({ length: 4 }, (_, col) => rgba[(row * 4 + col) * 4]));
+  }, { png: image.toString('base64'), x: Math.round((758 - wide.cameraView.x) * 2), y: Math.round((258 - wide.cameraView.y) * 2) });
+  for (const [left, a, b, right] of tip) {
+    assert.ok(Math.abs(a - b) <= 2 && Math.min(left, right) - Math.max(a, b) > 10,
+      `the one-pixel tip should occupy two crisp raster columns: ${tip}`);
   }
   const canvas = await page.locator('#game canvas').boundingBox();
   const portal = await page.locator('.test-zone-title', { hasText: '테스트 맵' }).boundingBox();
   assert.ok(Math.abs(portal.x + portal.width / 2 - canvas.x - (56 - wide.cameraView.x) / wide.cameraView.width * canvas.width) < 2);
-  const target = { x: 780, y: 230 };
+  const target = { x: 1160, y: 230 };
   await page.mouse.move(canvas.x + (target.x - wide.cameraView.x) / wide.cameraView.width * canvas.width,
     canvas.y + (target.y - wide.cameraView.y) / wide.cameraView.height * canvas.height);
   await page.waitForFunction(({ x, y }) => {
     const aim = window.__seolwol.snapshot().aim;
     return aim && Math.abs(aim.x - x) < 2 && Math.abs(aim.y - y) < 2;
   }, target);
+  await page.keyboard.down('Shift');
   await walkTo(69, 'ArrowLeft');
+  await page.keyboard.up('Shift');
   await press('e');
   await arrived('plain');
   assert.equal(await bar.isVisible(), false);
@@ -130,15 +133,15 @@ try {
   await load('map=boss&bossStart=trigger');
   assert.equal(await panel.isVisible(), false);
   assert.equal(await bar.isVisible(), false);
-  await walkTo(251, 'ArrowRight');
+  await walkTo(571, 'ArrowRight');
   await page.keyboard.down('ArrowUp');
-  await walkTo(313, 'ArrowRight');
+  await walkTo(633, 'ArrowRight');
   assert.equal((await state()).grounded, false);
   assert.equal(await bar.isVisible(), false);
   await page.keyboard.up('ArrowUp');
   await bar.waitFor();
   assert.equal((await state()).boss.fill, 1, 'reduced motion fills immediately after the ground trigger');
-  assert.equal((await state()).cameraZoom, 0.75);
+  assert.equal((await state()).cameraZoom, 0.5);
   const bounds = await bar.boundingBox();
   assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 390);
   const identity = await page.locator('.identity').boundingBox();
