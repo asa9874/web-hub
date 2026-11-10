@@ -49,7 +49,6 @@ import { SACRED_SAKURA, VILLAGE_LAYERS } from './villageData.ts';
 
 interface Hud {
   loading: HTMLElement;
-  action: HTMLElement;
   updateHealth: (current: number, instant?: boolean) => void;
   updateBoss: (fill: number | null, health?: number, trailHealth?: number) => void;
   setBossPortrait: (src: string) => void;
@@ -83,7 +82,6 @@ interface ImpactSlash {
 
 const FIXED_STEP = 1 / 120;
 const DUMMY_HEALTH = 4;
-const ACTION_LABELS = { idle: '대기', hurt: '피격', walk: '걷기', run: '달리기', jump: '점프', wallSlide: '벽 미끄러짐', slash: '베기', throw: '표창 투척', walkSlash: '걸으며 베기', runSlash: '달리며 베기', jumpSlash: '점프 베기', walkThrow: '걸으며 표창', runThrow: '달리며 표창', jumpThrow: '점프 표창' };
 type CharacterAnimation = keyof typeof CHARACTER;
 
 export class TrainingScene extends Phaser.Scene {
@@ -543,7 +541,6 @@ export class TrainingScene extends Phaser.Scene {
     this.renderEffects(this.paused ? 0 : dt);
     this.villageView?.rain?.update(this.elapsed);
     this.pixelLighting?.update(this.elapsed, this.actor, this.player.state.y);
-    this.hud.action.textContent = '걷기';
     if (walk.motion.done) {
       this.player.state.vx = 0;
       this.boundaryWalk = undefined;
@@ -1102,8 +1099,6 @@ export class TrainingScene extends Phaser.Scene {
     if (this.hudClock > 0.08) {
       this.hudClock = 0;
       this.hud.updateHealth(state.hp);
-      this.hud.action.textContent = state.dash ? '돌진'
-        : state.attack ? `${this.movingMelee || this.jumpMelee ? `${ACTION_LABELS[this.currentAction]} · ` : ''}${state.attack.stage}격` : ACTION_LABELS[this.currentAction];
       const zone = [...this.map.zones].reverse().find(item => state.x >= item.from);
       const location = document.getElementById('location-label');
       if (location && zone) location.textContent = zone.name;

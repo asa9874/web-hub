@@ -33,11 +33,13 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
   pointer-events: none;
 }
 .identity {
+  --portrait-size: clamp(58px, 8.9cqw, 116px);
+  --identity-gap: clamp(6px, 1.05cqw, 11px);
   position: relative;
   isolation: isolate;
   display: flex;
   align-items: flex-start;
-  gap: clamp(6px, 1.05cqw, 11px);
+  gap: var(--identity-gap);
   color: #f9eef0;
   text-shadow: 0 1px 3px #100b1e, 0 0 12px #1d1428;
 }
@@ -51,7 +53,7 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
 .identity-portrait {
   position: relative;
   flex: none;
-  width: clamp(54px, 8cqw, 104px);
+  width: var(--portrait-size);
   aspect-ratio: 1;
   margin: calc(-1 * var(--hud-top)) 0 0 calc(-1 * var(--hud-left));
   overflow: hidden;
@@ -63,23 +65,31 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
 }
 .identity-portrait img {
   position: absolute;
-  top: 3%;
-  left: -12%;
-  width: 100%;
+  top: -10%;
+  left: -23%;
+  width: 123%;
   height: auto;
 }
-.identity-readout { width: clamp(128px, 22cqw, 203px); padding-top: clamp(3px, 0.7cqw, 8px); }
-.identity-heading, .identity-caption { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
-.identity-heading { margin-bottom: 7px; }
+.identity-readout {
+  position: relative;
+  width: clamp(128px, 22cqw, 203px);
+  margin-top: calc(0.59 * var(--portrait-size) - var(--hud-top));
+}
+.identity-heading {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 7px);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
 .identity h1 {
   margin: 0;
   font: 600 clamp(18px, 2.75cqw, 28px)/1.07 'Noto Serif KR', 'Batang', serif;
   letter-spacing: 0.16em;
 }
-.identity-caption { margin-top: 7px; color: #e0cbdc; font-size: 11px; }
-.identity-caption p { margin: 0; letter-spacing: 0.18em; }
-.identity h1, .identity-caption, .hp-values { white-space: nowrap; }
-.action { color: #c0b7c4; }
+.identity h1, .hp-values { white-space: nowrap; }
 .hp-values { font: 500 14px/1.12 Georgia, 'Times New Roman', serif; font-variant-numeric: lining-nums tabular-nums; }
 .hp-label { color: #e9c5d8; font-size: 11px; letter-spacing: 0.1em; }
 .hp-max { color: #ddcbdc; font-size: 12px; }
@@ -89,6 +99,7 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
   --tip: #fff1f5;
   position: relative;
   height: 5px;
+  margin-left: calc(-0.27 * var(--portrait-size) - var(--identity-gap));
   margin-right: 4px;
   border-radius: 1px 100% 100% 1px / 1px 35% 35% 1px;
   background: linear-gradient(90deg, #4a3048, #684a69 78%, #95758b);
@@ -234,7 +245,7 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; height: 20px; 
 @container (max-width: 700px) {
   .hud { --hud-top: 12px; --hud-left: 14px; right: 12px; }
   .map-select { max-width: 88px; font-size: 9px; }
-  .action, .location, .hits { display: none; }
+  .location, .hits { display: none; }
   .moon-mark { width: 21px; height: 21px; }
   .controls-hint { left: 14px; bottom: 9px; gap: 10px; font-size: 9px; }
   .controls-hint > span:nth-child(3) { font-size: 0; }
@@ -258,9 +269,8 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; height: 20px; 
   .pause-actions .reset-button { padding-block: 6px; }
   .hud { --hud-top: 9px; --hud-left: 10px; right: 10px; }
   .identity-readout { width: 94px; }
-  .identity-heading { margin-bottom: 5px; }
+  .identity-heading { bottom: calc(100% + 5px); }
   .identity h1 { font-size: 16px; letter-spacing: 0.08em; }
-  .identity-caption { margin-top: 5px; }
   .hp-values { font-size: 12px; }
   .hp-label, .hp-max { font-size: 10px; }
   .hud-tools { gap: 4px; }

@@ -25,7 +25,7 @@ try {
   await page.getByLabel('맵 선택').selectOption('village-rain');
   await page.waitForURL(url => url.searchParams.get('weather') === 'rain');
   await ready();
-  assert.equal(await page.locator('#map-title').textContent(), '비 오는 달맞이 마을');
+  assert.equal(await page.locator('#pause-map-title').textContent(), '비 오는 달맞이 마을');
   assert.equal(await page.locator('#map-select').inputValue(), 'village-rain');
   await page.waitForFunction(() => window.__seolwol.snapshot().rain.groundSplashes >= 4);
   const openRain = (await state()).rain;

@@ -107,7 +107,7 @@ try {
   await page.screenshot({ path: 'test-results/map-travel/plain-arrival.png' });
   await page.waitForTimeout(1000);
   assert.equal((await snapshot()).mapId, 'plain', 'arrival cannot immediately bounce back');
-  assert.equal(await page.locator('#map-title').textContent(), '테스트 맵');
+  assert.equal(await page.locator('#pause-map-title').textContent(), '테스트 맵');
   const damage = healthTest.getByRole('button', { name: '체력 −10' });
   const heal = healthTest.getByRole('button', { name: '체력 +10' });
   assert.equal(await healthTest.locator('.test-zone-title').textContent(), '체력 테스트');

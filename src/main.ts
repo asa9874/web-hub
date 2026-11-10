@@ -62,7 +62,7 @@ function updateBoss(fill: number | null, health = TEST_BOSS.health, trailHealth 
 const testZones = element('test-zones');
 
 const hud = {
-  loading: element('loading'), action: element('action'), hits: element('hits'), testZones,
+  loading: element('loading'), hits: element('hits'), testZones,
   updateHealth: (current: number, instant?: boolean) => healthHUD.update(current, instant),
   hint: element('context-hint'), pause: element('pause-overlay'), help, helpButton,
   updateBoss, setBossPortrait: (src: string) => { bossPortrait.src = src; },
@@ -84,7 +84,6 @@ function syncMapUI(): void {
   updateBoss(null);
   music.setInVillage(scene.map.id === 'village');
   const name = mapDisplayName(scene.map);
-  element('map-title').textContent = name;
   element('pause-map-title').textContent = name;
   element<HTMLSelectElement>('map-select').value = scene.map.id === 'village' && isRainyVillage() ? 'village-rain' : scene.map.id;
   element('location-label').textContent = [...scene.map.zones].reverse().find(zone => scene.player.state.x >= zone.from)!.name;
