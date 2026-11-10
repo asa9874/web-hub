@@ -24,7 +24,7 @@ import type { GameMap, MapConnection, MapExit } from './maps.ts';
 import { BoundaryWalk, crossedExit, nearbyExit, WALK_OFFSCREEN_DISTANCE } from './mapTravel.ts';
 import { buildPlain } from './plainScenery.ts';
 import { BossEncounter, BOSS_WIDE_SHOT, TEST_BOSS } from './bossEncounter.ts';
-import { applyCameraFrame, CameraFraming, cameraView, FOLLOW_SHOT } from './cameraFraming.ts';
+import { applyCameraFrame, CameraFraming, cameraView, FOLLOW_SHOT, LOGICAL_VIEW } from './cameraFraming.ts';
 import type { CameraShot } from './cameraFraming.ts';
 import type { BossStart } from './bossEncounter.ts';
 import { buildBossArena, drawPortal } from './bossScenery.ts';
@@ -290,7 +290,8 @@ export class TrainingScene extends Phaser.Scene {
     const state = this.player.state;
     const camera = this.cameras.main;
     const view = cameraView(camera);
-    const anchor = (x: number, top: number) => ({ x: (x - view.x) * camera.zoom, top: (top - view.y) * camera.zoom });
+    const zoom = LOGICAL_VIEW.width / view.width;
+    const anchor = (x: number, top: number) => ({ x: (x - view.x) * zoom, top: (top - view.y) * zoom });
     return {
       canStart: Boolean(child && !this.paused && !this.traveling && state.grounded && !state.attack && !state.throwAction && Math.abs(state.x - child.sprite.x) <= 70),
       paused: this.paused,
@@ -377,6 +378,7 @@ export class TrainingScene extends Phaser.Scene {
   snapshot() {
     const state = this.player.state;
     const camera = this.cameras.main;
+    const view = camera ? cameraView(camera) : null;
     return {
       mapId: this.map.id, mapWidth: this.map.width,
       boss: this.boss ? { start: this.boss.start, fill: this.boss.fill } : null,
@@ -418,7 +420,7 @@ export class TrainingScene extends Phaser.Scene {
       shurikenImpacts: this.shurikenImpacts.snapshot(),
       swingArc: this.swingArc,
       hits: this.hitCount, cameraX: this.cameraX, cameraY: this.cameraY,
-      cameraZoom: camera?.zoom ?? 1, cameraView: camera ? cameraView(camera) : null,
+      cameraZoom: view ? LOGICAL_VIEW.width / view.width : 1, cameraView: view,
       groundParticles: { active: this.groundDust.particles.length, bursts: { ...this.groundDust.bursts } },
       wallSlide: state.wallSlide, wallDust: this.particles.filter(particle => particle.wallDust).length,
       impactSlashes: { emitted: this.impactSlashCount, active: this.impactSlashes.map(slash => ({ targetX: slash.target.x, direction: slash.direction, stage: slash.stage })) },
@@ -959,7 +961,7 @@ export class TrainingScene extends Phaser.Scene {
 
   private syncCamera(dt: number): void {
     const camera = this.cameras.main;
-    const frame = this.framing.step(dt, { x: this.cameraX + camera.width / 2, y: this.cameraY + camera.height / 2 });
+    const frame = this.framing.step(dt, { x: this.cameraX + LOGICAL_VIEW.width / 2, y: this.cameraY + LOGICAL_VIEW.height / 2 });
     this.shake = Math.max(0, this.shake - dt * 7);
     const x = this.reducedMotion ? 0 : Math.sin(this.elapsed * 97) * this.shake;
     const y = this.reducedMotion ? 0 : Math.cos(this.elapsed * 79) * this.shake * 0.45;

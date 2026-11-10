@@ -22,6 +22,6 @@ test('reduced motion applies the target shot immediately and world bounds use th
   framing.step(0, follow);
   framing.setShot({ zoom: 0.8, focus: { x: 400, y: 160 } }, 1);
   assert.deepEqual(framing.step(0, follow), { x: 400, y: 160, zoom: 0.8 });
-  assert.deepEqual(cameraView({ width: 640, height: 360, scrollX: 80.4, scrollY: -20, zoom: 0.8, roundPixels: true }),
+  assert.deepEqual(cameraView({ width: 2560, height: 1440, scrollX: 0.4, scrollY: -65, zoom: 3.2, roundPixels: true, originX: 0, originY: 0 }),
     { x: 0, y: -65, width: 800, height: 450 });
 });

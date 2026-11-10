@@ -5,6 +5,8 @@ export interface CameraShot { zoom: number; focus?: Point }
 interface CameraFrame extends Point { zoom: number }
 
 export const FOLLOW_SHOT: CameraShot = { zoom: 1 };
+export const LOGICAL_VIEW = { width: 640, height: 360 } as const;
+const ZOOM_OUT_RASTER_SCALE = 4;
 
 export class CameraFraming {
   private shot = FOLLOW_SHOT;
@@ -47,20 +49,25 @@ export function keepInScreenSpace(camera: Camera, layer: ScreenLayer): void {
 }
 
 export function applyCameraFrame(camera: Camera, frame: CameraFrame, worldWidth: number, shake: Point): void {
-  const halfWidth = camera.width / 2, halfHeight = camera.height / 2;
-  const edge = Math.min(worldWidth / 2, halfWidth / frame.zoom);
+  // Keep source texels when a shot shows more world pixels than the logical viewport can hold.
+  const rasterScale = frame.zoom < 1 ? ZOOM_OUT_RASTER_SCALE : 1;
+  const width = LOGICAL_VIEW.width * rasterScale, height = LOGICAL_VIEW.height * rasterScale;
+  if (camera.width !== width || camera.height !== height) camera.scene.scale.setGameSize(width, height);
+  const zoom = frame.zoom * rasterScale;
+  const halfWidth = width / (2 * zoom), halfHeight = height / (2 * zoom);
+  const edge = Math.min(worldWidth / 2, halfWidth);
   const x = Math.max(edge, Math.min(worldWidth - edge, frame.x));
-  camera.setZoom(frame.zoom).setScroll(x - halfWidth + shake.x, frame.y - halfHeight + shake.y);
+  camera.setOrigin(0).setZoom(zoom).setScroll(x - halfWidth + shake.x, frame.y - halfHeight + shake.y);
   const scale = 1 / frame.zoom;
   for (const screen of screenLayers.get(camera) ?? []) {
-    screen.layer.setPosition(halfWidth + (screen.x - halfWidth) * scale, halfHeight + (screen.y - halfHeight) * scale)
+    screen.layer.setPosition(screen.x * scale, screen.y * scale)
       .setScale(screen.scaleX * scale, screen.scaleY * scale);
   }
 }
 
-export function cameraView(camera: Pick<Camera, 'width' | 'height' | 'scrollX' | 'scrollY' | 'zoom' | 'roundPixels'>) {
+export function cameraView(camera: Pick<Camera, 'width' | 'height' | 'scrollX' | 'scrollY' | 'zoom' | 'roundPixels' | 'originX' | 'originY'>) {
   const width = camera.width / camera.zoom, height = camera.height / camera.zoom;
   const x = camera.roundPixels ? Math.floor(camera.scrollX) : camera.scrollX;
   const y = camera.roundPixels ? Math.floor(camera.scrollY) : camera.scrollY;
-  return { x: x + (camera.width - width) / 2, y: y + (camera.height - height) / 2, width, height };
+  return { x: x + (camera.width - width) * camera.originX, y: y + (camera.height - height) * camera.originY, width, height };
 }

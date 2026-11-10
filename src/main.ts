@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { LOGICAL_VIEW } from './game/cameraFraming.ts';
 import './style.css';
 import './ui/bossHealth.css';
 import { GameInput } from './game/input.ts';
@@ -100,8 +101,7 @@ element('map-select').addEventListener('change', event => {
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: 640,
-  height: 360,
+  ...LOGICAL_VIEW,
   backgroundColor: '#1a2032',
   pixelArt: true,
   antialias: false,

@@ -11,7 +11,7 @@ let browser;
 try {
   await fs.mkdir(output, { recursive: true });
   browser = await chromium.launch({ channel: 'chrome', headless: true });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const state = () => page.evaluate(() => window.__seolwol.snapshot());
@@ -78,9 +78,27 @@ try {
   const wide = await state();
   assert.equal(wide.cameraZoom, 0.75);
   assert.ok(wide.cameraView.width > 850);
+  const raster = await page.locator('#game canvas').evaluate(canvas => [canvas.width, canvas.height]);
+  assert.deepEqual(raster, [2560, 1440]);
   assert.equal(await bar.getAttribute('aria-valuenow'), '100');
   assert.equal(await page.evaluate(() => localStorage.getItem('seolwol-dialogue-mode')), 'floating');
-  await page.screenshot({ path: `${output}/03-health.png` });
+  const image = await page.screenshot({ path: `${output}/03-health.png` });
+  // The bottom tip of the dummy's head is one dark pixel on the lighter post.
+  const tip = await page.evaluate(async ({ png, x, y }) => {
+    const picture = new Image();
+    picture.src = `data:image/png;base64,${png}`;
+    await picture.decode();
+    const sample = document.createElement('canvas');
+    sample.width = 5; sample.height = 3;
+    const ctx = sample.getContext('2d');
+    ctx.drawImage(picture, x - 1, y, 5, 3, 0, 0, 5, 3);
+    const rgba = ctx.getImageData(0, 0, 5, 3).data;
+    return Array.from({ length: 3 }, (_, row) => Array.from({ length: 5 }, (_, col) => rgba[(row * 5 + col) * 4]));
+  }, { png: image.toString('base64'), x: (438 - wide.cameraView.x) * 3, y: (258 - wide.cameraView.y) * 3 });
+  for (const [left, a, b, c, right] of tip) {
+    assert.ok(Math.max(a, b, c) - Math.min(a, b, c) <= 2 && Math.min(left, right) - Math.max(a, b, c) > 10,
+      `the one-pixel tip should occupy three crisp raster columns: ${tip}`);
+  }
   const canvas = await page.locator('#game canvas').boundingBox();
   const portal = await page.locator('.test-zone-title', { hasText: '테스트 맵' }).boundingBox();
   assert.ok(Math.abs(portal.x + portal.width / 2 - canvas.x - (56 - wide.cameraView.x) / wide.cameraView.width * canvas.width) < 2);
@@ -96,6 +114,7 @@ try {
   await arrived('plain');
   assert.equal(await bar.isVisible(), false);
   assert.equal((await state()).cameraZoom, 1);
+  assert.equal(await page.locator('#game canvas').evaluate(canvas => canvas.width), 640);
   await walkTo(1860, 'ArrowRight');
   await press('e');
   await arrived('boss');
@@ -126,7 +145,7 @@ try {
   assert.equal(await bar.isVisible(), false);
   assert.equal((await state()).cameraZoom, 1);
   assert.deepEqual(errors, []);
-  console.log('Boss portal, dialogue, smooth zoom and pause, zoomed aim and portal label, ground trigger, mobile reduced motion passed.');
+  console.log('Boss portal, dialogue, smooth zoom and pause, crisp source pixels, zoomed aim, ground trigger, and mobile reduced motion passed.');
 } finally {
   await browser?.close();
   await server.close();

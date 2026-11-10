@@ -2,7 +2,7 @@
 
 ## 실행 구조
 
-`index.html` → `src/main.ts` → Phaser `TrainingScene`과 DOM `CharacterCodex`·`DialogueUI`를 생성한다. 이름은 TrainingScene이지만 마을·연무장 모두 처리한다. 렌더 해상도는 **640×360**, 픽셀 아트·최근접 표시, 화면에는 비율을 유지해 확대한다.
+`index.html` → `src/main.ts` → Phaser `TrainingScene`과 DOM `CharacterCodex`·`DialogueUI`를 생성한다. 이름은 TrainingScene이지만 마을·연무장도 처리한다. 기준 화면은 **640×360**, 픽셀 아트·최근접 표시, 화면에는 비율을 유지해 표시한다.
 
 | 파일 | 책임 |
 | --- | --- |
@@ -99,6 +99,8 @@
 ## 카메라 연출
 
 장면 이벤트에서 `setCameraShot({ zoom, focus: { x, y } }, seconds)`로 배율과 월드 중심을 함께 바꾼다. `focus`를 생략하면 플레이어 추적을 유지하며, `FOLLOW_SHOT`은 기본 추적과 1배율로 복귀한다. 전환은 장면 시간으로 진행하고, 진행 중 목표를 바꾸면 현재 구도에서 이어진다. `cameraView`로 마우스·월드 표식·가시 범위를 계산하고, 하늘·비네트처럼 화면에 붙는 레이어는 `keepInScreenSpace`에 등록한다.
+
+`LOGICAL_VIEW`는 구도와 UI 좌표의 기준이다. 1배 미만의 구도는 내부 캔버스를 가로·세로 4배로 늘려 그린 뒤 최근접으로 표시한다. 보스전 75% 구도에서는 원본 월드 픽셀마다 렌더 픽셀 3×3을 확보한다. 1배 구도로 돌아오면 기준 캔버스 크기로 복귀한다.
 
 ## 개발용 관측값
 
