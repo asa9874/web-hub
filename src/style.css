@@ -21,7 +21,17 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
 #game { position: absolute; inset: 0; outline: 0; }
 #game canvas { display: block; width: 100% !important; height: 100% !important; image-rendering: pixelated; }
 #game canvas.aim-cursor-hidden { cursor: none; }
-.hud { position: absolute; top: 24px; left: 30px; right: 26px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none; }
+.hud {
+  --hud-top: 24px;
+  --hud-left: 30px;
+  position: absolute;
+  inset: var(--hud-top) 26px auto var(--hud-left);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
 .identity {
   position: relative;
   isolation: isolate;
@@ -39,15 +49,24 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
   background: radial-gradient(ellipse at 36% 41%, #121322ce 8%, #12132267 53%, transparent 73%);
 }
 .identity-portrait {
-  display: block;
+  position: relative;
   flex: none;
-  width: clamp(44px, 5.9cqw, 64px);
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  border: 1px solid #c7a6bf70;
-  border-radius: 9px;
-  background: radial-gradient(ellipse at 50% 35%, #554153, #21182c 84%);
+  width: clamp(54px, 8cqw, 104px);
+  aspect-ratio: 1;
+  margin: calc(-1 * var(--hud-top)) 0 0 calc(-1 * var(--hud-left));
+  overflow: hidden;
+  border: solid #c7a6bf70;
+  border-width: 0 1px 1px 0;
+  border-bottom-right-radius: 100%;
+  background: radial-gradient(ellipse at 36% 44%, #554153, #21182c 84%);
   box-shadow: 0 2px 6px #100b1e99;
+}
+.identity-portrait img {
+  position: absolute;
+  top: 3%;
+  left: -12%;
+  width: 100%;
+  height: auto;
 }
 .identity-readout { width: clamp(128px, 22cqw, 203px); padding-top: clamp(3px, 0.7cqw, 8px); }
 .identity-heading, .identity-caption { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
@@ -213,7 +232,7 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; height: 20px; 
 
 @media (max-width: 1100px) { .context-hint { display: none; } }
 @container (max-width: 700px) {
-  .hud { top: 12px; left: 14px; right: 12px; }
+  .hud { --hud-top: 12px; --hud-left: 14px; right: 12px; }
   .map-select { max-width: 88px; font-size: 9px; }
   .action, .location, .hits { display: none; }
   .moon-mark { width: 21px; height: 21px; }
@@ -237,8 +256,7 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; height: 20px; 
   .pause-volume input { height: 26px; }
   .pause-overlay .resume-button { padding-block: 6px; }
   .pause-actions .reset-button { padding-block: 6px; }
-  .hud { top: 9px; left: 10px; right: 10px; }
-  .identity-portrait { width: 36px; }
+  .hud { --hud-top: 9px; --hud-left: 10px; right: 10px; }
   .identity-readout { width: 94px; }
   .identity-heading { margin-bottom: 5px; }
   .identity h1 { font-size: 16px; letter-spacing: 0.08em; }
