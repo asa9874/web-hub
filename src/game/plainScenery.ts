@@ -1,11 +1,13 @@
 import type Phaser from 'phaser';
+import { keepInScreenSpace } from './cameraFraming.ts';
 import { makeTextures } from './scenery.ts';
 import { WALL_JUMP_SHAFT, WALL_PRACTICE } from './wallPractice.ts';
 
 // The floor remains continuous under the suspended practice slab.
 export function buildPlain(scene: Phaser.Scene, width: number, withPracticeFloor = true): { lights: Phaser.GameObjects.Image[] } {
   makeTextures(scene);
-  const sky = scene.add.graphics().setScrollFactor(0).setDepth(-100);
+  const sky = scene.add.graphics().setDepth(-100);
+  keepInScreenSpace(scene.cameras.main, sky);
   sky.fillGradientStyle(0x171c32, 0x25223d, 0x51435a, 0x353348, 1);
   sky.fillRect(0, 0, 640, 360);
   sky.fillStyle(0xd3c5d2, 0.4);
@@ -21,7 +23,7 @@ export function buildPlain(scene: Phaser.Scene, width: number, withPracticeFloor
     ridge.push({ x: width + 700, y: 400 });
     hill.fillStyle(color); hill.fillPoints(ridge, true);
   }
-  scene.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(100);
+  keepInScreenSpace(scene.cameras.main, scene.add.image(0, 0, 'vignette').setOrigin(0).setDepth(100));
   if (!withPracticeFloor) return { lights: [] };
   const ground = scene.add.graphics().setDepth(0);
   ground.fillStyle(0x292e38); ground.fillRect(0, 304, width, 200);

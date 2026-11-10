@@ -45,6 +45,7 @@ try {
   await arrived('boss');
   await panel.waitFor();
   assert.equal((await talk()).mode, 'bottom');
+  assert.equal((await state()).cameraZoom, 1);
   assert.equal(await bar.isVisible(), false);
   const startingX = (await state()).x;
   await press('ArrowRight');
@@ -62,23 +63,39 @@ try {
   }
   await panel.waitFor({ state: 'hidden' });
   await page.waitForFunction(() => {
-    const fill = window.__seolwol.snapshot().boss.fill;
-    return fill > 0 && fill < 0.9;
+    const { boss, cameraZoom } = window.__seolwol.snapshot();
+    return boss.fill > 0 && boss.fill < 0.9 && cameraZoom < 0.99 && cameraZoom > 0.75;
   });
   await press('Escape');
   const pausedFill = (await state()).boss.fill;
+  const pausedZoom = (await state()).cameraZoom;
   assert.ok(pausedFill > 0 && pausedFill < 1);
   await page.waitForTimeout(180);
   assert.equal((await state()).boss.fill, pausedFill);
+  assert.equal((await state()).cameraZoom, pausedZoom);
   await press('Escape');
   await page.waitForFunction(() => window.__seolwol.snapshot().boss.fill === 1);
+  const wide = await state();
+  assert.equal(wide.cameraZoom, 0.75);
+  assert.ok(wide.cameraView.width > 850);
   assert.equal(await bar.getAttribute('aria-valuenow'), '100');
   assert.equal(await page.evaluate(() => localStorage.getItem('seolwol-dialogue-mode')), 'floating');
   await page.screenshot({ path: `${output}/03-health.png` });
+  const canvas = await page.locator('#game canvas').boundingBox();
+  const portal = await page.locator('.test-zone-title', { hasText: '테스트 맵' }).boundingBox();
+  assert.ok(Math.abs(portal.x + portal.width / 2 - canvas.x - (56 - wide.cameraView.x) / wide.cameraView.width * canvas.width) < 2);
+  const target = { x: 780, y: 230 };
+  await page.mouse.move(canvas.x + (target.x - wide.cameraView.x) / wide.cameraView.width * canvas.width,
+    canvas.y + (target.y - wide.cameraView.y) / wide.cameraView.height * canvas.height);
+  await page.waitForFunction(({ x, y }) => {
+    const aim = window.__seolwol.snapshot().aim;
+    return aim && Math.abs(aim.x - x) < 2 && Math.abs(aim.y - y) < 2;
+  }, target);
   await walkTo(69, 'ArrowLeft');
   await press('e');
   await arrived('plain');
   assert.equal(await bar.isVisible(), false);
+  assert.equal((await state()).cameraZoom, 1);
   await walkTo(1860, 'ArrowRight');
   await press('e');
   await arrived('boss');
@@ -99,6 +116,7 @@ try {
   await page.keyboard.up('ArrowUp');
   await bar.waitFor();
   assert.equal((await state()).boss.fill, 1, 'reduced motion fills immediately after the ground trigger');
+  assert.equal((await state()).cameraZoom, 0.75);
   const bounds = await bar.boundingBox();
   assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 390);
   const identity = await page.locator('.identity').boundingBox();
@@ -106,8 +124,9 @@ try {
   await page.screenshot({ path: `${output}/04-trigger-mobile.png` });
   await press('r');
   assert.equal(await bar.isVisible(), false);
+  assert.equal((await state()).cameraZoom, 1);
   assert.deepEqual(errors, []);
-  console.log('Boss portal round trip, automatic dialogue and skip, animated bar and pause, ground trigger, mobile reduced motion passed.');
+  console.log('Boss portal, dialogue, smooth zoom and pause, zoomed aim and portal label, ground trigger, mobile reduced motion passed.');
 } finally {
   await browser?.close();
   await server.close();

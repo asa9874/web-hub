@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { keepInScreenSpace } from './cameraFraming.ts';
 import { makeTextures, pine } from './scenery.ts';
 import { VILLAGE_MAP } from './maps.ts';
 import { VILLAGE_DIMENSIONS } from './villageAssets.ts';
@@ -57,7 +58,8 @@ export function buildVillage(scene: Phaser.Scene, reducedMotion: boolean, rainy:
     lights.push(image); flickers.push({ image, alpha: intensity*.65, phase: sequence++ * 1.71 });
   };
 
-  const sky = scene.add.graphics().setDepth(-100).setScrollFactor(0);
+  const sky = scene.add.graphics().setDepth(-100);
+  keepInScreenSpace(scene.cameras.main, sky);
   if (rainy) sky.fillGradientStyle(0x1c2537, 0x202b3c, 0x405167, 0x334256, 1);
   else sky.fillGradientStyle(0x171c32,0x25223d,0x51435a,0x353348,1);
   sky.fillRect(0,0,640,360);
@@ -221,7 +223,7 @@ export function buildVillage(scene: Phaser.Scene, reducedMotion: boolean, rainy:
     foreground.fillStyle(0x454a48);foreground.fillRect(x+6,325,5,8);foreground.fillRect(x+20,323,4,10);
     foreground.fillStyle(0x716071);foreground.fillRect(x+2,332,24,1);
   }
-  scene.add.image(0,0,'vignette').setOrigin(0).setScrollFactor(0).setDepth(100).setAlpha(.5);
+  keepInScreenSpace(scene.cameras.main, scene.add.image(0,0,'vignette').setOrigin(0).setDepth(100).setAlpha(.5));
   const reflections = new WaterReflections(scene, reflectedScenery, residents, lightSources, reducedMotion);
   const rain = rainy ? new VillageRain(scene, width, VILLAGE_MAP.surfaces, VILLAGE_RAIN_ROOFS, reducedMotion) : undefined;
 

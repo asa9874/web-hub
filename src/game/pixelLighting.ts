@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { cameraView } from './cameraFraming.ts';
 import type { VillageView } from './villageScenery.ts';
 import type { VillageLight } from './villageData.ts';
 import { FootProjection } from './footProjection.ts';
@@ -42,8 +43,7 @@ export class PixelLighting {
     // This keeps emission behind characters and combat effects in front of the lightmap.
     this.lightImage = scene.add.image(0, LIGHT_TOP, this.lightTexture).setOrigin(0).setScale(CELL)
       .setDepth(3).setBlendMode(Phaser.BlendModes.MULTIPLY);
-    this.shadowImage = scene.add.image(0, 0, this.shadowTexture).setOrigin(0)
-      .setScrollFactor(0).setDepth(3.4);
+    this.shadowImage = scene.add.image(0, 0, this.shadowTexture).setOrigin(0).setDepth(3.4);
     this.bakeLightmap();
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.projection.clear();
@@ -155,22 +155,27 @@ export class PixelLighting {
 
   update(time: number, hero: ShadowActor, groundY: number): void {
     const started = performance.now();
-    const camera = this.scene.cameras.main;
-    const scrollX = Math.floor(camera.scrollX), scrollY = Math.floor(camera.scrollY);
-    const ox = Math.floor(scrollX / CELL) * CELL, oy = Math.floor(scrollY / CELL) * CELL;
-    this.shadowImage.setPosition(ox - scrollX, oy - scrollY);
+    const view = cameraView(this.scene.cameras.main);
+    const ox = Math.floor(view.x / CELL) * CELL, oy = Math.floor(view.y / CELL) * CELL;
+    const width = Math.ceil(view.width) + CELL * 2, height = Math.ceil(view.height) + CELL * 2;
+    this.shadowImage.setPosition(ox, oy);
     this.visible = this.village.lightSources.map((light, index) => this.source(light, time, index))
-      .filter(light => light.x + light.reach > ox && light.x - light.reach < ox + WIDTH
-      && light.y + light.reach > oy && light.y - light.reach < oy + HEIGHT);
+      .filter(light => light.x + light.reach > ox && light.x - light.reach < ox + width
+      && light.y + light.reach > oy && light.y - light.reach < oy + height);
     this.lightActor(hero);
     this.heroTint = hero.tintTopLeft;
     for (const resident of this.village.residents) this.lightActor(resident.sprite);
     if (!this.enabled) return;
+    const texture = this.shadowTexture;
+    if (width > texture.width || height > texture.height) {
+      texture.setSize(Math.max(texture.width, Math.ceil(width / 128) * 128), Math.max(texture.height, Math.ceil(height / 128) * 128));
+      this.shadowImage.setSizeToFrame();
+    }
     this.village.workshop.updateShadow(hero, this.projection);
-    const ctx = this.shadowTexture.getContext(); ctx.clearRect(0, 0, WIDTH, HEIGHT); ctx.imageSmoothingEnabled = false;
+    const ctx = texture.getContext(); ctx.clearRect(0, 0, texture.width, texture.height); ctx.imageSmoothingEnabled = false;
     this.renderedShadows = 0;
     for (const resident of this.village.residents) {
-      if (resident.sprite.x > ox - 60 && resident.sprite.x < ox + WIDTH + 60) this.cast(resident.sprite, resident.groundY, ox, oy);
+      if (resident.sprite.x > ox - 60 && resident.sprite.x < ox + width + 60) this.cast(resident.sprite, resident.groundY, ox, oy);
     }
     this.cast(hero, groundY, ox, oy, true);
     this.shadowTexture.refresh();

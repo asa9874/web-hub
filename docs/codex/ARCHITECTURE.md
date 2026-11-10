@@ -26,6 +26,7 @@
 | `src/game/world.ts`, `maps.ts` | 충돌면·재질·시작점·맵 선택 |
 | `src/game/mapTravel.ts` | 연결된 경계의 근접·바깥 방향 이동 판정 |
 | `src/game/bossEncounter.ts`, `bossScenery.ts` | 달그늘 목인 설정·대사, 대화/접지 시작 조건, 체력바 충전과 보스존 배경·포탈 |
+| `src/game/cameraFraming.ts` | 화면 배율과 월드 초점 전환, 가시 범위 계산, 화면 고정 레이어 |
 | `src/game/plainScenery.ts` | 단차 없는 테스트 맵 배경 |
 | `src/game/monsters.ts` | 몬스터 종류별 체력·접촉 피해·몸체·그림 설정 |
 | `src/game/monsterAttack.ts`, `monsterAttackVisual.ts` | 몬스터의 공격 시간·방향·판정과 상태별 도트·바닥 예고 |
@@ -94,6 +95,10 @@
 ## 맵 이동
 
 맵 이동은 `maps.ts`의 출구·포탈·도착점과 `mapTravel.ts`의 경계 판정을 따른다. 포탈은 접지 상태에서 `E`로 작동하며 경계 걷기 없이 공통 암전을 사용한다. 기존 장면은 **stop 후 remove**하여 조명 SHUTDOWN 정리를 실행한다. 새 장면을 등록한 뒤 CREATE를 기다린다. 장면 등록 전에는 주입된 `scene.events`를 사용하지 않는다. 정적 생성 텍스처는 재사용한다. 상세는 [맵 이동](../map-travel.md)에 있다.
+
+## 카메라 연출
+
+장면 이벤트에서 `setCameraShot({ zoom, focus: { x, y } }, seconds)`로 배율과 월드 중심을 함께 바꾼다. `focus`를 생략하면 플레이어 추적을 유지하며, `FOLLOW_SHOT`은 기본 추적과 1배율로 복귀한다. 전환은 장면 시간으로 진행하고, 진행 중 목표를 바꾸면 현재 구도에서 이어진다. `cameraView`로 마우스·월드 표식·가시 범위를 계산하고, 하늘·비네트처럼 화면에 붙는 레이어는 `keepInScreenSpace`에 등록한다.
 
 ## 개발용 관측값
 

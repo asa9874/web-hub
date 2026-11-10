@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { keepInScreenSpace } from './cameraFraming.ts';
 import { SURFACES, WORLD_WIDTH } from './world.ts';
 
 function randomSequence(seed: number): () => number {
@@ -138,7 +139,8 @@ function lantern(scene: Phaser.Scene, x: number, y: number): Phaser.GameObjects.
 export function buildScenery(scene: Phaser.Scene): { lights: Phaser.GameObjects.Image[] } {
   makeTextures(scene);
   const random = randomSequence(9874);
-  const sky = scene.add.graphics().setScrollFactor(0).setDepth(-100);
+  const sky = scene.add.graphics().setDepth(-100);
+  keepInScreenSpace(scene.cameras.main, sky);
   sky.fillGradientStyle(0x171d30, 0x20243a, 0x3b3a51, 0x2b334b, 1);
   sky.fillRect(0, 0, 640, 360);
   sky.fillStyle(0xc8bbbc, 0.28);
@@ -212,6 +214,6 @@ export function buildScenery(scene: Phaser.Scene): { lights: Phaser.GameObjects.
   foreground.fillRect(-8, 0, 18, 310);
   foreground.fillPoints([{ x: 0, y: 130 }, { x: 48, y: 85 }, { x: 62, y: 86 }, { x: 8, y: 147 }], true);
   for (const [x, y, w] of [[28, 82, 39], [8, 108, 36], [49, 72, 24], [-10, 152, 26]]) foreground.fillRect(x, y, w, 8);
-  scene.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(100);
+  keepInScreenSpace(scene.cameras.main, scene.add.image(0, 0, 'vignette').setOrigin(0).setDepth(100));
   return { lights };
 }

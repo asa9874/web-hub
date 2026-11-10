@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { cameraView } from './cameraFraming.ts';
 import { createRainDrops, rainFrame } from './rainMotion.ts';
 import type { RainRoof } from './rainMotion.ts';
 import { VILLAGE_LAYERS } from './villageData.ts';
@@ -43,17 +44,17 @@ export class VillageRain {
   snapshot() { return { time: this.time, reducedMotion: this.reducedMotion, ...this.counts }; }
 
   update(time: number): void {
-    const camera = this.scene.cameras.main;
+    const view = cameraView(this.scene.cameras.main);
     this.time = time * (this.reducedMotion ? .45 : 1);
     let streaks = 0, groundSplashes = 0, roofSplashes = 0;
     for (const { settings, graphics, drops } of this.layers) {
       graphics.clear();
       for (const drop of drops) {
         // The impact anchors the whole slanted trajectory in world space as the camera scrolls.
-        if (drop.impact.x < camera.scrollX - 6 || drop.impact.x > camera.scrollX + camera.width + 126) continue;
+        if (drop.impact.x < view.x - 6 || drop.impact.x > view.x + view.width + 126) continue;
         const sample = rainFrame(drop, this.time);
-        if (!sample || sample.x < camera.scrollX - 6 || sample.x > camera.scrollX + camera.width + 6
-          || sample.y < camera.scrollY - 6 || sample.y > camera.scrollY + camera.height + drop.length) continue;
+        if (!sample || sample.x < view.x - 6 || sample.x > view.x + view.width + 6
+          || sample.y < view.y - 6 || sample.y > view.y + view.height + drop.length) continue;
         const x = Math.round(sample.x), y = Math.round(sample.y);
         if (sample.kind === 'splash') {
           splash(graphics, x, y, sample.progress, sample.roof);

@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { cameraView } from './cameraFraming.ts';
 
 const STAND_HEIGHT = 44;
 const LABEL_HEIGHT = STAND_HEIGHT + 9;
@@ -68,6 +69,7 @@ export class TestZoneStands {
   private readonly refreshers: (() => void)[] = [];
   private scrollX = NaN;
   private scrollY = NaN;
+  private zoom = NaN;
 
   constructor(scene: Phaser.Scene, host: HTMLElement, zones: readonly TestZone[], canPress: () => boolean, onPress: () => void) {
     this.layer.className = 'test-zone-layer';
@@ -146,17 +148,17 @@ export class TestZoneStands {
 
   sync(camera: Phaser.Cameras.Scene2D.Camera): void {
     for (const refresh of this.refreshers) refresh();
-    const scrollX = Math.round(camera.scrollX);
-    const scrollY = Math.round(camera.scrollY);
-    if (scrollX === this.scrollX && scrollY === this.scrollY) return;
+    const { x: scrollX, y: scrollY, width, height: viewHeight } = cameraView(camera);
+    if (scrollX === this.scrollX && scrollY === this.scrollY && this.zoom === camera.zoom) return;
     this.scrollX = scrollX;
     this.scrollY = scrollY;
+    this.zoom = camera.zoom;
     const place = ({ node, x, y, height = 0 }: Marker) => {
       const left = x - scrollX;
       const top = y - scrollY;
-      node.hidden = left < 0 || left > camera.width || top < 0 || top - height > camera.height;
-      node.style.left = `${left / camera.width * 100}%`;
-      node.style.top = `${top / camera.height * 100}%`;
+      node.hidden = left < 0 || left > width || top < 0 || top - height > viewHeight;
+      node.style.left = `${left / width * 100}%`;
+      node.style.top = `${top / viewHeight * 100}%`;
     };
     for (const { group, markers } of this.groups) {
       for (const marker of markers) place(marker);

@@ -23,7 +23,9 @@ import { isRainyVillage, MAPS, selectedMap } from './maps.ts';
 import type { GameMap, MapConnection, MapExit } from './maps.ts';
 import { BoundaryWalk, crossedExit, nearbyExit, WALK_OFFSCREEN_DISTANCE } from './mapTravel.ts';
 import { buildPlain } from './plainScenery.ts';
-import { BossEncounter, TEST_BOSS } from './bossEncounter.ts';
+import { BossEncounter, BOSS_WIDE_SHOT, TEST_BOSS } from './bossEncounter.ts';
+import { applyCameraFrame, CameraFraming, cameraView, FOLLOW_SHOT } from './cameraFraming.ts';
+import type { CameraShot } from './cameraFraming.ts';
 import type { BossStart } from './bossEncounter.ts';
 import { buildBossArena, drawPortal } from './bossScenery.ts';
 import { TestZoneStands } from './testZones.ts';
@@ -146,7 +148,9 @@ export class TrainingScene extends Phaser.Scene {
   private jumpMelee: ReturnType<typeof jumpMeleePose> = null;
   private movingThrow: ReturnType<typeof movingThrowPose> = null;
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly framing = new CameraFraming(this.reducedMotion);
   private readonly boss?: BossEncounter;
+  private bossStarted = false;
 
   constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap(), private readonly options: {
     arrival?: MapConnection['arrival']; onExit?: (exit: MapConnection) => void;
@@ -215,7 +219,7 @@ export class TrainingScene extends Phaser.Scene {
       ...(this.map.monsters ?? []).map(({ x, y, kind }) => this.addTarget(x, y, kind)),
     ];
     this.createExits();
-    this.cameras.main.setScroll(this.cameraX, 0);
+    this.syncCamera(0);
     const zones: TestZone[] = [];
     if (this.map.id === 'plain') {
       const adjustHealth = (amount: number) => () => {
@@ -285,13 +289,13 @@ export class TrainingScene extends Phaser.Scene {
     if (!this.ready || (!child && !this.boss)) return null;
     const state = this.player.state;
     const camera = this.cameras.main;
-    const x = Math.floor(camera.scrollX), y = Math.floor(camera.scrollY);
+    const view = cameraView(camera);
+    const anchor = (x: number, top: number) => ({ x: (x - view.x) * camera.zoom, top: (top - view.y) * camera.zoom });
     return {
       canStart: Boolean(child && !this.paused && !this.traveling && state.grounded && !state.attack && !state.throwAction && Math.abs(state.x - child.sprite.x) <= 70),
       paused: this.paused,
-      player: { x: this.actor.x - x, top: this.actor.y - 80 - y },
-      child: child ? { x: child.sprite.x - x, top: child.groundY - child.visibleHeight - y }
-        : { x: TEST_BOSS.x - x, top: TEST_BOSS.y - 66 - y },
+      player: anchor(this.actor.x, this.actor.y - 80),
+      child: child ? anchor(child.sprite.x, child.groundY - child.visibleHeight) : anchor(TEST_BOSS.x, TEST_BOSS.y - 66),
     };
   }
 
@@ -363,12 +367,16 @@ export class TrainingScene extends Phaser.Scene {
     this.impactSlashCount = 0;
     for (const target of this.targets) this.resetTarget(target);
     this.boss?.reset();
+    this.bossStarted = false;
+    this.setCameraShot(FOLLOW_SHOT, 0);
+    this.syncCamera(0);
     this.hud.updateBoss(null);
     this.setPaused(false);
   }
 
   snapshot() {
     const state = this.player.state;
+    const camera = this.cameras.main;
     return {
       mapId: this.map.id, mapWidth: this.map.width,
       boss: this.boss ? { start: this.boss.start, fill: this.boss.fill } : null,
@@ -410,6 +418,7 @@ export class TrainingScene extends Phaser.Scene {
       shurikenImpacts: this.shurikenImpacts.snapshot(),
       swingArc: this.swingArc,
       hits: this.hitCount, cameraX: this.cameraX, cameraY: this.cameraY,
+      cameraZoom: camera?.zoom ?? 1, cameraView: camera ? cameraView(camera) : null,
       groundParticles: { active: this.groundDust.particles.length, bursts: { ...this.groundDust.bursts } },
       wallSlide: state.wallSlide, wallDust: this.particles.filter(particle => particle.wallDust).length,
       impactSlashes: { emitted: this.impactSlashCount, active: this.impactSlashes.map(slash => ({ targetX: slash.target.x, direction: slash.direction, stage: slash.stage })) },
@@ -459,8 +468,9 @@ export class TrainingScene extends Phaser.Scene {
       const left = exit.side === 'left';
       this.exitHint.textContent = left ? `← ${caption}` : `${caption} →`;
       this.exitHint.dataset.side = exit.side;
-      this.exitHint.style.left = `${((left ? 22 : this.map.width - 22) - this.cameras.main.scrollX) / 640 * 100}%`;
-      this.exitHint.style.top = `${(126 - this.cameras.main.scrollY) / 360 * 100}%`;
+      const view = cameraView(this.cameras.main);
+      this.exitHint.style.left = `${((left ? 22 : this.map.width - 22) - view.x) / view.width * 100}%`;
+      this.exitHint.style.top = `${(126 - view.y) / view.height * 100}%`;
     }
   }
 
@@ -904,8 +914,8 @@ export class TrainingScene extends Phaser.Scene {
 
   aimAt(position: AimPoint): AimPoint | null {
     if (!this.ready || this.paused || this.traveling || this.dialogueActive) return null;
-    const camera = this.cameras.main;
-    return { x: camera.scrollX + position.x * camera.width, y: camera.scrollY + position.y * camera.height };
+    const view = cameraView(this.cameras.main);
+    return { x: view.x + position.x * view.width, y: view.y + position.y * view.height };
   }
 
   private throwHand(facing: 1 | -1): AimPoint {
@@ -941,6 +951,19 @@ export class TrainingScene extends Phaser.Scene {
     graphics.fillRect(x - 7, y, 4, 1); graphics.fillRect(x + 4, y, 4, 1);
     graphics.fillRect(x, y - 7, 1, 4); graphics.fillRect(x, y + 4, 1, 4);
     graphics.fillRect(x, y, 1, 1);
+  }
+
+  setCameraShot(shot: CameraShot, seconds = 0.65): void {
+    this.framing.setShot(shot, seconds);
+  }
+
+  private syncCamera(dt: number): void {
+    const camera = this.cameras.main;
+    const frame = this.framing.step(dt, { x: this.cameraX + camera.width / 2, y: this.cameraY + camera.height / 2 });
+    this.shake = Math.max(0, this.shake - dt * 7);
+    const x = this.reducedMotion ? 0 : Math.sin(this.elapsed * 97) * this.shake;
+    const y = this.reducedMotion ? 0 : Math.cos(this.elapsed * 79) * this.shake * 0.45;
+    applyCameraFrame(camera, frame, this.map.width, { x, y });
   }
 
   update(_time: number, delta: number): void {
@@ -1003,7 +1026,12 @@ export class TrainingScene extends Phaser.Scene {
     const state = this.player.state;
     if (this.boss) {
       this.boss.step(dt, state);
-      this.hud.updateBoss(this.boss.fill);
+      const fill = this.boss.fill;
+      if (fill !== null && !this.bossStarted) {
+        this.bossStarted = true;
+        this.setCameraShot(BOSS_WIDE_SHOT);
+      }
+      this.hud.updateBoss(fill);
     }
     if (!this.dialogueActive) {
       this.lookAhead = Phaser.Math.Linear(this.lookAhead, state.vx * 0.3, 1 - Math.exp(-dt * 3.5));
@@ -1017,10 +1045,7 @@ export class TrainingScene extends Phaser.Scene {
       this.cameraX = Phaser.Math.Linear(this.cameraX, targetX, 1 - Math.exp(-dt * 6));
       this.cameraY = Math.min(Phaser.Math.Linear(this.cameraY, targetY, 1 - Math.exp(-dt * 4)), state.y - 96);
     }
-    this.shake = Math.max(0, this.shake - dt * 7);
-    const shakeX = this.reducedMotion ? 0 : Math.sin(this.elapsed * 97) * this.shake;
-    const shakeY = this.reducedMotion ? 0 : Math.cos(this.elapsed * 79) * this.shake * 0.45;
-    this.cameras.main.setScroll(this.cameraX + shakeX, this.cameraY + shakeY);
+    this.syncCamera(dt);
     this.renderAim();
     this.testZones?.sync(this.cameras.main);
     this.villageView?.reflections.update(this.elapsed, this.actor);

@@ -1,4 +1,8 @@
 import type { DialogueLine } from './dialogue.ts';
+import type { CameraShot } from './cameraFraming.ts';
+
+export const BOSS_ARENA_WIDTH = 854;
+export const BOSS_WIDE_SHOT: CameraShot = { zoom: 0.75, focus: { x: BOSS_ARENA_WIDTH / 2, y: 142 } };
 
 export const TEST_BOSS = {
   name: '달그늘 목인', texture: 'training-dummy', x: 438, y: 304, health: 100,
@@ -15,8 +19,13 @@ const FILL_SECONDS = 1.2;
 
 export class BossEncounter {
   private age: number | null = null;
+  readonly start: BossStart;
+  private readonly reducedMotion: boolean;
 
-  constructor(readonly start: BossStart, private readonly reducedMotion: boolean) {}
+  constructor(start: BossStart, reducedMotion: boolean) {
+    this.start = start;
+    this.reducedMotion = reducedMotion;
+  }
 
   get awaitsDialogue(): boolean { return this.start === 'dialogue' && this.age === null; }
   get fill(): number | null {

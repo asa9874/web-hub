@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { cameraView } from './cameraFraming.ts';
 import { CANALS } from './villageData.ts';
 import type { VillageLight } from './villageData.ts';
 
@@ -89,11 +90,10 @@ export class WaterReflections {
 
   update(time: number, player: Phaser.GameObjects.Sprite): void {
     if (!this.enabled) return;
-    const camera = this.scene.cameras.main;
+    const view = cameraView(this.scene.cameras.main);
     const rippleTime = this.reducedMotion ? 0 : time;
     for (const { x, width, texture, image } of this.layers) {
-      const visible = x + width > camera.scrollX && x < camera.scrollX + camera.width
-        && SURFACE_Y < camera.scrollY + camera.height;
+      const visible = x + width > view.x && x < view.x + view.width && SURFACE_Y < view.y + view.height;
       image.setVisible(visible);
       if (!visible) continue;
 
