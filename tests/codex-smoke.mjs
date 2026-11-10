@@ -34,11 +34,11 @@ try {
   await page.screenshot({ path: 'test-results/codex-profile.png' });
   const frozen = await snapshot();
   await page.locator('#codex-profile').focus();
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('d');
   await page.keyboard.press('z');
   await page.keyboard.press('r');
   await page.waitForTimeout(200);
-  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('d');
   const stillFrozen = await snapshot();
   assert.equal(stillFrozen.x, frozen.x);
   assert.equal(stillFrozen.attackId, frozen.attackId);
@@ -105,9 +105,9 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !window.__seolwol.snapshot().paused);
   assert.equal(await page.locator('#codex-button').evaluate(button => button === document.activeElement), true);
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('d');
   await page.waitForTimeout(140);
-  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('d');
   assert.ok((await snapshot()).x > frozen.x);
 
   await page.keyboard.press('Escape');

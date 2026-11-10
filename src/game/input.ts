@@ -1,6 +1,8 @@
 import type { PlayerInput } from './controller.ts';
 import type { AimPoint } from './throwing.ts';
 
+const JUMP_KEYS = new Set(['KeyW', 'Space']);
+
 export class GameInput {
   private readonly down = new Set<string>();
   private jumpPressed = false;
@@ -13,14 +15,19 @@ export class GameInput {
   private readonly onKeyUp: (event: KeyboardEvent) => void;
 
   constructor(private readonly surface: HTMLElement, commands: { pause: () => void; reset: () => void; blur: () => void; interact: () => void; blocked?: () => boolean; aimAt: (position: AimPoint) => AimPoint | null }) {
-    const captured = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'ShiftLeft', 'ShiftRight', 'KeyZ', 'Escape', 'KeyR', 'KeyE']);
+    const captured = new Set(['KeyA', 'KeyD', ...JUMP_KEYS, 'ShiftLeft', 'ShiftRight', 'KeyZ', 'Escape', 'KeyR', 'KeyE']);
     this.onKeyDown = event => {
       if (commands.blocked?.()) { this.clear(); return; }
       if (!captured.has(event.code)) return;
+      if (event.code === 'Space' && event.target instanceof HTMLElement
+        && event.target.closest('button, input, select, textarea, [contenteditable=true]')) return;
       event.preventDefault();
       if (event.repeat || this.down.has(event.code)) return;
       this.down.add(event.code);
-      if (event.code === 'ArrowUp') this.jumpPressed = true;
+      if (JUMP_KEYS.has(event.code)) {
+        this.jumpPressed = true;
+        this.jumpReleased = false;
+      }
       if (event.code === 'KeyZ') this.attackPressed = true;
       if (event.code === 'Escape') commands.pause();
       if (event.code === 'KeyR') commands.reset();
@@ -29,9 +36,9 @@ export class GameInput {
     this.onKeyUp = event => {
       if (commands.blocked?.()) { this.clear(); return; }
       if (!captured.has(event.code)) return;
+      if (!this.down.delete(event.code)) return;
       event.preventDefault();
-      this.down.delete(event.code);
-      if (event.code === 'ArrowUp') this.jumpReleased = true;
+      if (JUMP_KEYS.has(event.code) && !this.jumpHeld) this.jumpReleased = true;
     };
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
@@ -63,16 +70,17 @@ export class GameInput {
   }
 
   get movementAxis(): number {
-    return Number(this.down.has('ArrowRight')) - Number(this.down.has('ArrowLeft'));
+    return Number(this.down.has('KeyD')) - Number(this.down.has('KeyA'));
   }
 
+  private get jumpHeld(): boolean { return this.down.has('KeyW') || this.down.has('Space'); }
   get hasDashRequest(): boolean { return this.dashAim !== null; }
 
   consume(): PlayerInput {
     const snapshot = {
       axis: this.movementAxis,
-      run: this.down.has('ShiftLeft') || this.down.has('ShiftRight'),
-      jumpHeld: this.down.has('ArrowUp'),
+      run: !this.down.has('ShiftLeft') && !this.down.has('ShiftRight'),
+      jumpHeld: this.jumpHeld,
       jumpPressed: this.jumpPressed,
       jumpReleased: this.jumpReleased,
       attackPressed: this.attackPressed,

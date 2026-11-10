@@ -21,25 +21,23 @@ try {
   const state = () => page.evaluate(() => window.__seolwol.snapshot());
   const key = page.keyboard;
   const stopped = () => page.waitForFunction(() => window.__seolwol.snapshot().vx === 0);
-  await key.down('Shift');
-  await key.down('ArrowLeft');
+  await key.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 957, null, { timeout: 12000 });
-  await key.up('ArrowLeft');
-  await key.up('Shift');
+  await key.up('a');
   await stopped();
   assert.equal((await state()).y, 304);
   assert.equal((await state()).wallSlide, null);
 
   async function grab(side = 1) {
-    const toward = side === 1 ? 'ArrowRight' : 'ArrowLeft';
-    await key.down('ArrowUp');
+    const toward = side === 1 ? 'd' : 'a';
+    await key.down('w');
     await key.down(toward);
     await page.waitForFunction(side => {
       const snapshot = window.__seolwol.snapshot();
       return snapshot.wallSlide?.side === side && snapshot.renderTexture === 'wallSlide';
     }, side, { timeout: 4500 });
     await key.up(toward);
-    await key.up('ArrowUp');
+    await key.up('w');
     const snapshot = await state();
     const surface = snapshot.wallSlide.surface;
     const face = side === 1 ? surface.x : surface.x + surface.width;
@@ -73,18 +71,18 @@ try {
   assert.equal((await state()).wallSlide, null);
   assert.equal((await state()).y, 304);
 
-  await key.down('ArrowLeft');
+  await key.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 945);
-  await key.up('ArrowLeft');
+  await key.up('a');
   await stopped();
   await grab();
-  await key.down('ArrowLeft');
+  await key.down('a');
   await page.waitForFunction(() => !window.__seolwol.snapshot().wallSlide && window.__seolwol.snapshot().x < 980);
-  await key.up('ArrowLeft');
+  await key.up('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
-  await key.down('ArrowRight');
+  await key.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x >= 1086);
-  await key.up('ArrowRight');
+  await key.up('d');
   await stopped();
   await grab(-1);
   await page.screenshot({ path: `${output}/sliding-wall-on-left.png` });

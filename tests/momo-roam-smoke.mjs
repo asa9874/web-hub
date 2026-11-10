@@ -14,7 +14,7 @@ try{
   await page.waitForFunction(()=>window.__seolwol?.snapshot().ready&&window.__dialogue);
   const state=()=>page.evaluate(()=>window.__seolwol.snapshot());
   const move=async x=>{
-    const before=await state(),direction=before.x<x?1:-1,key=direction>0?'ArrowRight':'ArrowLeft';
+    const before=await state(),direction=before.x<x?1:-1,key=direction>0?'d':'a';
     await page.keyboard.down(key);
     await page.waitForFunction(({x,direction})=>direction*(window.__seolwol.snapshot().x-x)>0,{x,direction});
     await page.keyboard.up(key);await page.waitForTimeout(220);
@@ -71,7 +71,7 @@ try{
   await page.waitForFunction(()=>window.__seolwol.snapshot().namedResidents[0].roam.talking);
   const floating=await state(),talkingX=floating.namedResidents[0].x;
   assert.equal(floating.dialogueActive,false,'floating dialogue does not lock the player');
-  await page.keyboard.down('ArrowLeft');await page.waitForTimeout(180);await page.keyboard.up('ArrowLeft');
+  await page.keyboard.down('a');await page.waitForTimeout(180);await page.keyboard.up('a');
   await page.waitForTimeout(300);
   assert.equal((await state()).namedResidents[0].x,talkingX);
   assert.ok((await state()).x<floating.x);

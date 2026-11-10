@@ -27,13 +27,15 @@ try {
     await page.goto(`http://127.0.0.1:${port}/?${query}`);
     await page.waitForFunction(() => window.__seolwol?.snapshot().ready && document.getElementById('loading').hidden);
   };
-  const walkTo = async (x, direction) => {
+  const walkTo = async (x, direction, run = false) => {
+    if (!run) await page.keyboard.down('Shift');
     await page.keyboard.down(direction);
     await page.waitForFunction(({ x, direction }) => {
       const at = window.__seolwol.snapshot().x;
-      return direction === 'ArrowLeft' ? at <= x : at >= x;
+      return direction === 'a' ? at <= x : at >= x;
     }, { x, direction }, { timeout: 5000 });
     await page.keyboard.up(direction);
+    if (!run) await page.keyboard.up('Shift');
   };
   const arrived = map => page.waitForFunction(map => {
     const state = window.__seolwol.snapshot();
@@ -65,7 +67,7 @@ try {
   await load('map=plain&dialogue=floating');
   await press('e');
   assert.equal((await state()).mapId, 'plain', 'the portal requires proximity');
-  await walkTo(1860, 'ArrowRight');
+  await walkTo(1860, 'd');
   await page.screenshot({ path: `${output}/01-portal.png` });
   await press('e');
   await arrived('boss');
@@ -74,7 +76,7 @@ try {
   assert.equal((await state()).cameraZoom, 1);
   assert.equal(await bar.isVisible(), false);
   const startingX = (await state()).x;
-  await press('ArrowRight');
+  await press('d');
   await press('2');
   assert.equal((await state()).x, startingX);
   assert.equal((await talk()).mode, 'bottom');
@@ -148,15 +150,13 @@ try {
   assert.equal(await healthValue.textContent(), '92/100');
   await page.waitForFunction(() => window.__seolwol.snapshot().boss.trailHealth === 92);
   await page.screenshot({ path: `${output}/05-damaged-health.png` });
-  await page.keyboard.down('Shift');
-  await walkTo(69, 'ArrowLeft');
-  await page.keyboard.up('Shift');
+  await walkTo(69, 'a', true);
   await press('e');
   await arrived('plain');
   assert.equal(await bar.isVisible(), false);
   assert.equal((await state()).cameraZoom, 1);
   assert.equal(await page.locator('#game canvas').evaluate(canvas => canvas.width), 640);
-  await walkTo(1860, 'ArrowRight');
+  await walkTo(1860, 'd');
   await press('e');
   await arrived('boss');
   await panel.waitFor();
@@ -171,12 +171,12 @@ try {
   await throwAt(758, 272);
   await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted > 0 && window.__seolwol.snapshot().shurikens.active.length === 0);
   assert.equal((await state()).boss.health, 100, 'shots before the fight do not damage the boss');
-  await walkTo(571, 'ArrowRight');
-  await page.keyboard.down('ArrowUp');
-  await walkTo(633, 'ArrowRight');
+  await walkTo(571, 'd');
+  await page.keyboard.down('w');
+  await walkTo(633, 'd');
   assert.equal((await state()).grounded, false);
   assert.equal(await bar.isVisible(), false);
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
   await bar.waitFor();
   assert.equal((await state()).boss.fill, 1, 'reduced motion fills immediately after the ground trigger');
   assert.equal((await state()).cameraZoom, 0.5);

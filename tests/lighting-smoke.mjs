@@ -44,20 +44,20 @@ try {
   assert.ok(difference.darkened > 20_000, 'cool ambient shadows affect the scenery');
   await page.evaluate(() => window.__seolwol.setLighting(true));
   // Cross the same key lamp: its cast shadow must turn to the opposite side without moving the sole.
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x > 260);
-  await page.keyboard.up('ArrowRight'); await page.waitForTimeout(180);
+  await page.keyboard.up('d'); await page.waitForTimeout(180);
   const otherSide = await snapshot();
   assert.ok(otherSide.lighting.heroShadow.direction < -.1);
   assert.equal(otherSide.lighting.heroShadow.groundY, 304);
   const groundAlpha = otherSide.lighting.heroShadow.alpha;
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('w');
   await page.waitForFunction(() => window.__seolwol.snapshot().lighting.heroShadow.elevation > 60);
   const airborne = await snapshot();
   assert.equal(airborne.lighting.heroShadow.groundY, 304);
   assert.ok(airborne.lighting.heroShadow.alpha < groundAlpha * .65, 'airborne shadow fades while staying on the floor');
   await page.screenshot({ path: 'test-results/lighting-jump.png' });
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
   await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
   const landed = await snapshot();
   assert.equal(landed.lighting.heroShadow.elevation, 0);
@@ -80,11 +80,11 @@ try {
   assert.deepEqual(baseline.lightTest.feet, [255, 255, 255], 'baseline keeps the original brightness');
   assert.equal(baseline.lightTest.surface, null, 'baseline adds no directional shading');
   const walkLeft = async (x, sprint = false) => {
-    if (sprint) await page.keyboard.down('Shift');
-    await page.keyboard.down('ArrowLeft');
+    if (!sprint) await page.keyboard.down('Shift');
+    await page.keyboard.down('a');
     await page.waitForFunction(limit => window.__seolwol.snapshot().x < limit, x);
-    await page.keyboard.up('ArrowLeft');
-    if (sprint) await page.keyboard.up('Shift');
+    await page.keyboard.up('a');
+    if (!sprint) await page.keyboard.up('Shift');
     await page.waitForTimeout(430);
     return snapshot();
   };
@@ -99,9 +99,9 @@ try {
   assert.equal(lampRight.facing, -1);
   assert.ok(lampRight.lightTest.surface.directionX < -0.25 && lampRight.lightTest.surface.directionY < 0,
     'above-left light shades the current pose');
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().facing === 1);
-  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('d');
   await page.waitForTimeout(200);
   const turned = await snapshot();
   assert.ok(Math.abs(turned.x - lampRight.x) < 10, 'the player turns on the same side of the lamp');
@@ -143,12 +143,12 @@ try {
   assert.ok(props.on.crateFloor[0] < props.on.crateFloor[1] * 0.88, 'the crate casts away from the lamp');
   assert.ok(props.on.stoneFloor[0] < props.on.stoneFloor[1] * 0.82, 'the tablet has a dark grounded shadow');
   assert.ok(Math.abs(props.on.belowFloor[0] - props.on.belowFloor[1]) < 5, 'the tablet shadow fades at the surface');
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('w');
   await page.waitForFunction(() => window.__seolwol.snapshot().y < 245);
   const coneJump = await snapshot();
   assert.ok(coneJump.lightTest.shadow.alpha < amber.lightTest.shadow.alpha * 0.65,
     'jumping through the cone fades the grounded projection');
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
   await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
   const lampLeft = await walkLeft(420);
   assert.ok(lampLeft.lightTest.shadow.direction < -0.1, 'the projection changes direction across the lamp');

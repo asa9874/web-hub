@@ -147,16 +147,16 @@ try {
   await reset();
   await clickThrow(page);
   await page.waitForTimeout(25);
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('w');
   await page.waitForTimeout(100);
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
   await page.waitForTimeout(400);
   assert.equal((await snapshot()).shurikens.emitted, 0, 'jump cancels the uncommitted throw');
 
   await reset();
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForTimeout(60);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   await page.waitForTimeout(80);
   await clickThrow(page);
   await page.waitForTimeout(260);
@@ -185,11 +185,9 @@ try {
   assert.equal((await snapshot()).x, pausedPlayerX);
 
   await reset();
-  await page.keyboard.down('ArrowRight');
-  await page.keyboard.down('Shift');
+  await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x > 690);
-  await page.keyboard.up('ArrowRight');
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('d');
   await page.waitForTimeout(150);
   await clickThrow(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted === 1);
@@ -201,15 +199,13 @@ try {
   assert.equal((await snapshot()).targets[0].health, 3);
   assert.equal((await snapshot()).shurikens.active.length, 0);
   await page.waitForTimeout(300);
-  await page.keyboard.down('ArrowRight');
-  await page.keyboard.down('Shift');
+  await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x > 875);
-  await page.keyboard.up('ArrowRight');
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('d');
   await page.waitForTimeout(130);
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForTimeout(25);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   await clickThrow(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted === 2);
   await page.screenshot({ path: 'test-results/seolwol-shuriken-left.png' });

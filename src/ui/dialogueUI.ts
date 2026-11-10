@@ -199,7 +199,9 @@ export class DialogueUI {
     }
     const consume = () => { event.preventDefault(); event.stopImmediatePropagation(); };
     if (event.code === 'Escape') { consume(); this.session.close(); this.finish(true); }
-    else if (['KeyE','Enter','Space'].includes(event.code) || (event.code === 'KeyZ' && this.mode === 'bottom')) { consume(); this.advance(); }
+    else if (['KeyE', 'Enter'].includes(event.code) || (this.mode === 'bottom' && ['KeyZ', 'Space'].includes(event.code))) {
+      consume(); this.advance();
+    }
     else if (event.code === 'Digit1' || event.code === 'Digit2') {
       consume();
       if (!this.cinematic) this.setMode(event.code === 'Digit1' ? 'bottom' : 'floating');

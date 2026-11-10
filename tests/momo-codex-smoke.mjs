@@ -104,8 +104,8 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!window.__seolwol.snapshot().paused);
   await page.setViewportSize({width:1280,height:720});
-  await page.keyboard.down('ArrowRight');await page.waitForFunction(()=>window.__seolwol.snapshot().x>365);
-  await page.keyboard.up('ArrowRight');await page.waitForTimeout(200);
+  await page.keyboard.down('d');await page.waitForFunction(()=>window.__seolwol.snapshot().x>365);
+  await page.keyboard.up('d');await page.waitForTimeout(200);
   assert.ok(await page.getByRole('button',{name:'모모와 대화'}).isVisible());
   await page.keyboard.press('e');
   await page.waitForFunction(()=>window.__dialogue.snapshot().active);

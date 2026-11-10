@@ -204,7 +204,7 @@ export function buildScenery(scene: Phaser.Scene): { lights: Phaser.GameObjects.
     const label = scene.add.text(x, 319, '수련목', { fontFamily: 'Malgun Gothic, sans-serif', fontSize: '8px', color: '#aaa0a9' }).setOrigin(0.5).setDepth(3).setAlpha(0.7);
     label.setResolution(2);
   }
-  const marker = scene.add.text(872, 276, '달려서 ↑', { fontFamily: 'Malgun Gothic, sans-serif', fontSize: '8px', color: '#b2a2ad' }).setDepth(1);
+  const marker = scene.add.text(872, 276, '달리며 W로 점프', { fontFamily: 'Malgun Gothic, sans-serif', fontSize: '8px', color: '#b2a2ad' }).setDepth(1);
   marker.setResolution(2);
   const end = scene.add.text(WORLD_WIDTH - 150, 278, '달빛이 머무는 곳', { fontFamily: 'Malgun Gothic, sans-serif', fontSize: '8px', color: '#bca7b5' }).setDepth(1);
   end.setResolution(2);

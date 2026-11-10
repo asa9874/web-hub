@@ -21,11 +21,11 @@ try {
   assert.equal((await state()).lighting.workshopShadow, null);
 
   async function moveTo(x, run = false) {
-    if (run) await page.keyboard.down('Shift');
-    await page.keyboard.down('ArrowRight');
+    if (!run) await page.keyboard.down('Shift');
+    await page.keyboard.down('d');
     await page.waitForFunction(x => window.__seolwol.snapshot().x >= x, x, { timeout: 32000 });
-    await page.keyboard.up('ArrowRight');
-    if (run) await page.keyboard.up('Shift');
+    await page.keyboard.up('d');
+    if (!run) await page.keyboard.up('Shift');
     await page.waitForFunction(() => window.__seolwol.snapshot().vx === 0);
     await page.waitForTimeout(450);
     const snapshot = await state();
@@ -42,13 +42,13 @@ try {
   assert.ok(left.lighting.workshopShadow.x < left.x, 'light on the right projects the shadow left');
   assert.ok(left.lighting.workshopShadow.alpha > .5);
   await page.screenshot({ path: `${output}/wall-shadow-left.png` });
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('w');
   await page.waitForFunction(y => {
     const shadow = window.__seolwol.snapshot().lighting.workshopShadow;
     return shadow?.y < y - 35;
   }, left.lighting.workshopShadow.y, { timeout: 3500 });
   await page.screenshot({ path: `${output}/wall-shadow-jump.png` });
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
   await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
 
   const right = await moveTo(5414);

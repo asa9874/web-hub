@@ -17,9 +17,9 @@ try {
   const state=()=>page.evaluate(()=>window.__seolwol.snapshot());
   const dialogue=()=>page.evaluate(()=>window.__dialogue.snapshot());
   await page.keyboard.press('e');assert.equal((await dialogue()).active,false,'cannot talk from across the street');
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('d');
   await page.waitForFunction(()=>window.__seolwol.snapshot().x>365);
-  await page.keyboard.up('ArrowRight');await page.waitForTimeout(250);
+  await page.keyboard.up('d');await page.waitForTimeout(250);
   assert.ok(await page.getByRole('button',{name:'모모와 대화'}).isVisible());
   await page.keyboard.press('e');
   await page.waitForFunction(()=>window.__dialogue.snapshot().active);
@@ -27,9 +27,9 @@ try {
   await page.keyboard.press('z');
   assert.equal((await dialogue()).index,0);assert.equal((await dialogue()).complete,true,'first press reveals the current line');
   const frozen=await state();
-  await page.keyboard.down('ArrowRight');await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('d');await page.keyboard.down('w');
   await page.waitForTimeout(350);
-  await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('d');await page.keyboard.up('w');
   const during=await state();
   assert.equal(during.x,frozen.x);assert.equal(during.y,304);
   assert.equal(during.cameraX,frozen.cameraX);assert.equal(during.shurikens.emitted,frozen.shurikens.emitted);
@@ -100,8 +100,14 @@ try {
   await page.waitForFunction(()=>window.__dialogue.snapshot().complete);
   await page.screenshot({path:'test-results/dialogue-floating.png'});
   const floatBox=await card.boundingBox();assert.ok(floatBox.height<110);
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => !window.__seolwol.snapshot().grounded);
+  assert.equal((await dialogue()).index, 0, 'Space jumps during short chatter');
+  await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
   const walkStart=(await state()).x;
-  await page.keyboard.down('ArrowLeft');await page.waitForTimeout(180);await page.keyboard.up('ArrowLeft');
+  await page.keyboard.down('Shift');
+  await page.keyboard.down('a');await page.waitForTimeout(180);await page.keyboard.up('a');
+  await page.keyboard.up('Shift');
   await page.waitForTimeout(100);
   assert.ok((await state()).x<walkStart-8,'short chatter permits normal movement');
   await page.keyboard.press('e');
@@ -124,7 +130,7 @@ try {
   assert.equal((await dialogue()).active,false);assert.equal((await state()).paused,false);
   assert.equal((await state()).dialogueActive,false);
   await page.setViewportSize({width:1280,height:720});
-  await page.keyboard.down('ArrowLeft');await page.waitForTimeout(250);await page.keyboard.up('ArrowLeft');
+  await page.keyboard.down('a');await page.waitForTimeout(250);await page.keyboard.up('a');
   assert.ok((await state()).x<frozen.x-10,'movement resumes after closing');
   await page.getByRole('button',{name:'설정집',exact:true}).click();
   assert.equal((await state()).paused,true);await page.keyboard.press('Escape');

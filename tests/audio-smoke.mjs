@@ -51,25 +51,25 @@ try {
   const waitForCue = (cue, since = 0) => page.waitForFunction(({ cue, since }) =>
     window.audioCalls.slice(since).some(sound => sound.cue === cue), { cue, since });
   const leftTo = async x => {
-    await page.keyboard.down('ArrowLeft');
+    await page.keyboard.down('a');
     await page.waitForFunction(x => window.__seolwol.snapshot().x < x, x);
-    await page.keyboard.up('ArrowLeft');
+    await page.keyboard.up('a');
     await page.waitForFunction(() => window.__seolwol.snapshot().vx === 0);
   };
 
   await enter('plain');
+  await page.keyboard.down('Shift');
   await leftTo(1708);
+  await page.keyboard.up('Shift');
   const walking = (await calls()).filter(sound => sound.cue === 'earth');
   assert.ok(walking.length >= 2 && walking.every(sound => sound.rate === 0.98), 'keyboard unlocks walking audio');
   assert.ok(walking.every(sound => Math.abs(sound.channelVolume - 0.3) < 0.001), 'fresh sessions use the quieter effects volume');
-  await page.keyboard.down('Shift');
   await leftTo(1600);
-  await page.keyboard.up('Shift');
   assert.ok((await calls()).some(sound => sound.cue === 'earth' && sound.rate === 1.08), 'running has a stronger footfall');
   const beforeJump = (await calls()).length;
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('w');
   await page.waitForFunction(() => !window.__seolwol.snapshot().grounded);
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
   await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
   assert.deepEqual((await calls()).slice(beforeJump).map(sound => [sound.cue, sound.rate]), [['earth', 0.84]]);
 
@@ -84,9 +84,9 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().attackId === null);
   assert.deepEqual((await calls()).slice(beforeMiss).map(sound => sound.cue), ['slash'], 'a missed swing plays once and has no impact');
 
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().facing === -1);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   const beforeThrow = (await calls()).length;
   await clickThrow(page, { x: 1350, y: 260 });
   await waitForCue('shurikenHit', beforeThrow);
@@ -94,10 +94,8 @@ try {
 
   await page.keyboard.press('r');
   await page.waitForFunction(() => window.__seolwol.snapshot().x === 1780);
-  await page.keyboard.down('Shift');
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1450);
-  await page.keyboard.up('Shift');
   await leftTo(1402);
   const beforeCombo = (await calls()).length;
   await page.keyboard.press('z');
@@ -124,11 +122,9 @@ try {
   assert.ok(starts.every(sound => sound.state === 'running' && sound.duration > 0));
 
   await enter('village');
-  await page.keyboard.down('Shift');
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x > 1470);
-  await page.keyboard.up('ArrowRight');
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('d');
   const village = await calls();
   assert.ok(village.some(sound => sound.cue === 'stone' && sound.started));
   assert.ok(village.some(sound => sound.cue === 'wood' && sound.started));

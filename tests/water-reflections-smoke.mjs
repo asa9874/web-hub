@@ -20,11 +20,9 @@ try {
   const state = () => page.evaluate(() => window.__seolwol.snapshot());
   const reflections = enabled => page.evaluate(enabled => window.__seolwol.setWaterReflections(enabled), enabled);
   const runTo = async x => {
-    await page.keyboard.down('Shift');
-    await page.keyboard.down('ArrowRight');
+    await page.keyboard.down('d');
     await page.waitForFunction(x => window.__seolwol.snapshot().x >= x, x, { timeout: 20000 });
-    await page.keyboard.up('ArrowRight');
-    await page.keyboard.up('Shift');
+    await page.keyboard.up('d');
     await page.waitForFunction(() => window.__seolwol.snapshot().vx === 0);
     await page.waitForTimeout(450);
   };
@@ -73,10 +71,10 @@ try {
   await reflections(true);
   await page.keyboard.press('Escape');
   await page.waitForFunction(time => window.__seolwol.snapshot().worldTime > time + .05, bridge.worldTime);
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('w');
   await page.waitForFunction(() => window.__seolwol.snapshot().y < 278, null, { timeout: 3500 });
   await page.screenshot({ path: `${output}/jump.png` });
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
   await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
   assert.equal((await state()).y, 304);
 

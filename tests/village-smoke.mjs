@@ -49,9 +49,9 @@ try {
   });
   const shots=[];
   for(const [name,x]of[['market-west',1030],['bridge-main',1510],['market-east',2220],['bridge-small',3290],['houses-east',4380]]){
-    await page.keyboard.down('ArrowRight');await page.keyboard.down('Shift');
+    await page.keyboard.down('d');
     await page.waitForFunction(target=>window.__seolwol.snapshot().x>target,x,{timeout:15000});
-    await page.keyboard.up('ArrowRight');await page.keyboard.up('Shift');
+    await page.keyboard.up('d');
     await page.waitForTimeout(350);
     const state=await snapshot();assert.equal(state.grounded,true);assert.equal(state.y,304);
     await page.screenshot({path:`test-results/village-${name}.png`});
@@ -59,7 +59,7 @@ try {
   }
   const walk=await page.evaluate(()=>window.__villageWalk);
   assert.ok(walk.count>600);assert.deepEqual(walk.invalid,[],'both bridge decks join the streets without falling');
-  await page.keyboard.down('ArrowUp');await page.waitForTimeout(300);await page.keyboard.up('ArrowUp');
+  await page.keyboard.down('w');await page.waitForTimeout(300);await page.keyboard.up('w');
   await page.waitForFunction(()=>window.__seolwol.snapshot().grounded);
   assert.equal((await snapshot()).y,304);
   await clickThrow(page);await page.waitForTimeout(300);

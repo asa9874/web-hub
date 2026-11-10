@@ -50,9 +50,9 @@ try {
   assert.equal((await snapshot()).nearbyExit, null);
   assert.deepEqual(await page.evaluate(() => window.villageTracks().map(track => [track.paused, track.currentTime])),
     [[true, 0]], 'the village theme waits for a browser gesture');
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 106);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   await page.waitForTimeout(450);
   await page.waitForFunction(() => window.villageTracks().some(track => !track.paused && track.currentTime > 0 && track.volume === 0.18));
   assert.equal((await snapshot()).nearbyExit, 'plain');
@@ -73,7 +73,7 @@ try {
     assert.equal(await page.locator('#map-select').inputValue(), id);
     assert.equal(new URL(page.url()).searchParams.get('map'), id);
   };
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForFunction(() => window.villageTracks().some(track => !track.paused && track.volume > 0 && track.volume < 0.17));
   await page.waitForFunction(() => window.__seolwol.snapshot().travelWalk === 'out' && window.__seolwol.snapshot().x < 0);
   await page.screenshot({ path: 'test-results/map-travel/walking-out.png' });
@@ -82,7 +82,7 @@ try {
   await page.screenshot({ path: 'test-results/map-travel/fade-out.png' });
   // Inputs during the fade must not leak into the new scene.
   await clickThrow(page);
-  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('w');
   await page.keyboard.press('r');
   await page.waitForFunction(() => document.getElementById('map-transition').dataset.phase === 'entering');
   await page.screenshot({ path: 'test-results/map-travel/arrival-title.png' });
@@ -91,7 +91,7 @@ try {
   });
   await page.screenshot({ path: 'test-results/map-travel/walking-in.png' });
   await arrived('plain');
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   const stoppedAt = await page.evaluate(() => {
     const [track] = window.villageTracks();
     return { paused: track.paused, volume: track.volume, time: track.currentTime };
@@ -118,29 +118,29 @@ try {
   await page.keyboard.press('Enter');
   assert.equal(await hp.getAttribute('aria-valuenow'), '100');
   await damage.click();
-  await page.keyboard.down('ArrowLeft'); await page.keyboard.down('Shift');
+  await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1410);
-  await page.keyboard.up('ArrowLeft'); await page.keyboard.up('Shift');
+  await page.keyboard.up('a');
   await page.waitForTimeout(450);
   assert.ok((await damage.boundingBox()).x > arrivalStandX + 40, 'the stand follows the world as the camera scrolls left');
-  await page.keyboard.down('ArrowLeft'); await page.keyboard.down('Shift');
+  await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 950);
-  await page.keyboard.up('ArrowLeft'); await page.keyboard.up('Shift');
+  await page.keyboard.up('a');
   await healthTest.waitFor({ state: 'hidden' });
   await page.screenshot({ path: 'test-results/map-travel/plain.png' });
-  await page.keyboard.down('ArrowUp'); await page.waitForTimeout(200); await page.keyboard.up('ArrowUp');
+  await page.keyboard.down('w'); await page.waitForTimeout(200); await page.keyboard.up('w');
   await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
-  await page.keyboard.down('ArrowRight'); await page.keyboard.down('Shift');
+  await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x > 1820);
-  await page.keyboard.up('ArrowRight'); await page.keyboard.up('Shift');
+  await page.keyboard.up('d');
   await page.waitForTimeout(450);
   assert.equal((await snapshot()).nearbyExit, 'village');
   assert.equal(await page.locator('#map-exit-hint').textContent(), '달맞이 마을로 이동 →');
   const hpBeforeReturn = await hp.getAttribute('aria-valuenow');
   await page.screenshot({ path: 'test-results/map-travel/plain-exit.png' });
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('d');
   await arrived('village');
-  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('d');
   await page.waitForFunction(time => {
     const tracks = window.villageTracks();
     return tracks.length === 1 && !tracks[0].paused && tracks[0].volume === 0.18 && tracks[0].currentTime > time;
@@ -175,7 +175,7 @@ try {
   // Check scene/texture cleanup by repeating the trip, with pause and codex between trips.
   await page.keyboard.press('Escape');
   const pausedX = (await snapshot()).x;
-  await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(500); await page.keyboard.up('ArrowLeft');
+  await page.keyboard.down('a'); await page.waitForTimeout(500); await page.keyboard.up('a');
   assert.equal((await snapshot()).x, pausedX);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '설정집', exact: true }).click();
@@ -184,25 +184,25 @@ try {
   await page.waitForFunction(() => !window.__seolwol.snapshot().paused);
   assert.equal((await snapshot()).paused, false);
   for (let trip = 0; trip < 2; trip++) {
-    await page.keyboard.down('ArrowLeft'); await page.keyboard.down('Shift');
+    await page.keyboard.down('a');
     await arrived('plain');
     assert.equal(await healthTest.count(), 1, 'the test zone is mounted once after every arrival');
-    await page.keyboard.up('ArrowLeft'); await page.keyboard.up('Shift');
-    await page.keyboard.down('ArrowRight'); await page.keyboard.down('Shift');
+    await page.keyboard.up('a');
+    await page.keyboard.down('d');
     await arrived('village');
-    await page.keyboard.up('ArrowRight'); await page.keyboard.up('Shift');
+    await page.keyboard.up('d');
     assert.equal((await snapshot()).lighting.dynamicShadows, true);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForTimeout(250);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'test-results/map-travel/mobile-exit.png' });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await arrived('plain');
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   await page.screenshot({ path: 'test-results/map-travel/mobile-arrival.png' });
   assert.equal(await healthTest.isVisible(), true);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -223,9 +223,9 @@ try {
   await touchDamage.tap();
   assert.equal(await reduced.locator('#hp-track').getAttribute('aria-valuenow'), '90');
   assert.equal(await reduced.locator('#hp-track').evaluate(track => track.getAnimations({ subtree: true }).length), 0);
-  await reduced.keyboard.down('ArrowRight'); await reduced.keyboard.down('Shift');
+  await reduced.keyboard.down('d');
   await reduced.waitForFunction(() => window.__seolwol.snapshot().mapId === 'village' && !window.__seolwol.snapshot().traveling);
-  await reduced.keyboard.up('ArrowRight'); await reduced.keyboard.up('Shift');
+  await reduced.keyboard.up('d');
   assert.equal(await reduced.locator('#error').isVisible(), false);
   assert.deepEqual(errors, []);
   const result = { roundTrips: 3, walkingOutAndIn: true, elevatedTranslucentHint: true, sameDocument: true, inputIsolation: true, groundedArrival: true,

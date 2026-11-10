@@ -49,24 +49,20 @@ try {
   assert.equal((await snapshot()).swingArc, null, 'the sword trail expires after the swing');
   assert.equal((await snapshot()).impactSlashes.emitted, 0, 'a missed swing produces no body slash');
   await reset();
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForTimeout(35);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   await page.keyboard.press('z');
   await page.waitForTimeout(70);
   assert.equal((await snapshot()).swingArc.facing, -1);
   await page.screenshot({ path: 'test-results/seolwol-swing-left.png' });
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('w');
   await page.waitForTimeout(40);
   assert.equal((await snapshot()).swingArc, null, 'canceling into a jump clears the sword trail');
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
   await reset();
 
-  await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(350);
-  results.walk = await snapshot();
-  assert.ok(results.walk.vx > 95 && results.walk.vx <= 105);
-  await page.keyboard.down('Shift');
+  await page.keyboard.down('d');
   await page.waitForTimeout(450);
   results.run = await snapshot();
   assert.equal(results.run.vx, 250);
@@ -74,12 +70,17 @@ try {
   assert.ok(results.run.groundParticles.bursts.run > 0);
   assert.ok(results.run.groundParticles.active > 0);
   await page.screenshot({ path: 'test-results/seolwol-run-dust.png' });
-  await page.keyboard.up('ArrowRight');
+  await page.keyboard.down('Shift');
+  await page.waitForFunction(() => window.__seolwol.snapshot().vx === 105);
+  results.walk = await snapshot();
+  assert.equal(results.walk.animation, 'walk');
   await page.keyboard.up('Shift');
+  await page.waitForFunction(() => window.__seolwol.snapshot().vx === 250);
+  await page.keyboard.up('d');
   await page.waitForTimeout(160);
   assert.equal((await snapshot()).vx, 0);
 
-  async function jump(hold, screenshotPath) {
+  async function jump(hold, screenshotPath, key = 'w') {
     await reset();
     await page.evaluate(() => {
       window.__jumpTrace = { frames: [], complete: false };
@@ -96,9 +97,9 @@ try {
       }
       requestAnimationFrame(sample);
     });
-    await page.keyboard.down('ArrowUp');
+    await page.keyboard.down(key);
     await page.waitForTimeout(hold);
-    await page.keyboard.up('ArrowUp');
+    await page.keyboard.up(key);
     await page.waitForFunction(() => {
       const state = window.__seolwol.snapshot();
       return !state.grounded && state.vy > -30 && state.vy < 45;
@@ -122,26 +123,26 @@ try {
     return 304 - apex.y;
   }
   results.shortJumpHeight = await jump(50);
-  results.highJumpHeight = await jump(300, 'test-results/seolwol-jump.png');
+  results.highJumpHeight = await jump(300, 'test-results/seolwol-jump.png', 'Space');
   assert.ok(results.highJumpHeight > results.shortJumpHeight * 1.8);
 
   await reset();
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('w');
   await page.waitForTimeout(300);
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
   await page.waitForFunction(() => {
     const state = window.__seolwol.snapshot();
     return !state.grounded && Math.abs(state.vy) < 30;
   });
   assert.equal((await snapshot()).airJumpsRemaining, 1);
   assert.equal((await snapshot()).groundParticles.bursts.jump, 1);
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('Space');
   await page.waitForFunction(() => {
     const state = window.__seolwol.snapshot();
     return state.airJumpsRemaining === 0 && state.vy < -200;
   });
   await page.waitForTimeout(300);
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('Space');
   await page.waitForFunction(() => {
     const state = window.__seolwol.snapshot();
     return !state.grounded && Math.abs(state.vy) < 30;
@@ -152,38 +153,36 @@ try {
   assert.ok(results.doubleJumpHeight > results.highJumpHeight * 1.8);
   await page.screenshot({ path: 'test-results/seolwol-double-jump.png' });
   await page.waitForFunction(() => window.__seolwol.snapshot().vy > 50);
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('w');
   await page.waitForTimeout(40);
   const thirdPress = await snapshot();
   assert.equal(thirdPress.airJumpsRemaining, 0);
   assert.ok(thirdPress.vy > 50, 'third press cannot reverse the fall');
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
   await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
   assert.equal((await snapshot()).airJumpsRemaining, 1);
 
   await reset();
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForTimeout(180);
   results.left = await snapshot();
   assert.equal(results.left.facing, -1);
   assert.ok(results.left.vx < 0 && results.left.x < 190);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   await page.keyboard.press('Escape');
   assert.equal((await snapshot()).paused, true);
   const frozenX = (await snapshot()).x;
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('d');
   await page.waitForTimeout(160);
   assert.equal((await snapshot()).x, frozenX);
-  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('d');
   await page.keyboard.press('Escape');
   assert.equal((await snapshot()).paused, false);
 
   await reset();
-  await page.keyboard.down('ArrowRight');
-  await page.keyboard.down('Shift');
+  await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x > 765, undefined, { timeout: 10000 });
-  await page.keyboard.up('ArrowRight');
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('d');
   await page.waitForTimeout(150);
   await page.keyboard.down('z');
   await page.waitForFunction(() => window.__seolwol.snapshot().hits === 1);
@@ -201,13 +200,15 @@ try {
   assert.equal(results.attack.impactSlashes.emitted, 1, 'one slash per struck body per attack');
   await page.keyboard.up('z');
 
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('Shift');
+  await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x > 849);
-  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('d');
   await page.waitForTimeout(100);
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForTimeout(20);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
+  await page.keyboard.up('Shift');
   await page.keyboard.press('z');
   await page.waitForFunction(() => window.__seolwol.snapshot().hits === 2);
   await page.waitForTimeout(90);
@@ -217,29 +218,25 @@ try {
   await page.screenshot({ path: 'test-results/seolwol-left-hit.png' });
   await page.waitForTimeout(400);
 
-  await page.keyboard.down('ArrowRight');
-  await page.keyboard.down('Shift');
+  await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x > 904, undefined, { timeout: 10000 });
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('w');
   await page.waitForTimeout(300);
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
   await page.waitForFunction(() => {
     const state = window.__seolwol.snapshot();
     return state.x > 1090 && state.grounded;
   }, undefined, { timeout: 10000 });
-  await page.keyboard.up('ArrowRight');
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('d');
   await page.waitForTimeout(150);
   results.gapCrossing = await snapshot();
   assert.ok(results.gapCrossing.x > 1090);
   await page.screenshot({ path: 'test-results/seolwol-courtyard.png' });
 
   await reset();
-  await page.keyboard.down('ArrowRight');
-  await page.keyboard.down('Shift');
+  await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x > 765);
-  await page.keyboard.up('ArrowRight');
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('d');
   await page.waitForTimeout(150);
   await page.keyboard.press('z');
   await page.waitForTimeout(50);

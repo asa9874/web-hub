@@ -22,7 +22,7 @@ try {
   };
   const state = () => page.evaluate(() => window.__seolwol.snapshot());
   const reset = async () => {
-    for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Shift']) await page.keyboard.up(key);
+    for (const key of ['a', 'd', 'w', 'Shift']) await page.keyboard.up(key);
     await page.keyboard.press('r'); await page.waitForTimeout(100);
   };
   const trace = () => page.evaluate(() => {
@@ -47,7 +47,7 @@ try {
   const saveImages = async images => { for (const [key, data] of Object.entries(images)) await fs.writeFile(`test-results/moving-${key}.png`, Buffer.from(data.split(',')[1], 'base64')); };
   await visit('village');
   for (const running of [false, true]) {
-    await reset(); await page.keyboard.down('ArrowRight'); if (running) await page.keyboard.down('Shift');
+    await reset(); await page.keyboard.down('d'); if (!running) await page.keyboard.down('Shift');
     await page.waitForTimeout(300); await trace(); await volley(8); await page.waitForTimeout(60);
     const t = await endTrace(), active = t.frames.filter(s => s.throwTime !== null);
     assert.ok(active.length > 20);
@@ -60,9 +60,9 @@ try {
     await saveImages(t.images);
   }
 
-  await reset(); await trace(); await page.keyboard.down('ArrowUp'); await page.waitForTimeout(80);
+  await reset(); await trace(); await page.keyboard.down('w'); await page.waitForTimeout(80);
   await clickThrow(page); await page.waitForTimeout(120); await clickThrow(page);
-  await page.waitForTimeout(100); await page.keyboard.up('ArrowUp');
+  await page.waitForTimeout(100); await page.keyboard.up('w');
   await page.waitForTimeout(80); await clickThrow(page); await page.waitForTimeout(150); await clickThrow(page);
   await page.waitForTimeout(650);
   const jumping = await endTrace(), air = jumping.frames.filter(s => !s.grounded && s.throwTime !== null);
@@ -73,21 +73,21 @@ try {
   results.jump = { phases: [...new Set(air.map(s => s.movingThrow.motionFrame))], landingFrames: contact.length };
   await saveImages(jumping.images);
 
-  await reset(); await page.keyboard.down('ArrowRight'); await page.keyboard.down('Shift'); await page.waitForTimeout(300);
-  await page.keyboard.down('ArrowUp'); await page.waitForTimeout(80); await clickThrow(page);
+  await reset(); await page.keyboard.down('d'); await page.waitForTimeout(300);
+  await page.keyboard.down('w'); await page.waitForTimeout(80); await clickThrow(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().animation === 'jumpThrow');
   assert.equal((await state()).vx, 250);
   await page.keyboard.press('Escape'); const paused = await state(); await page.waitForTimeout(150);
   assert.equal((await state()).y, paused.y); assert.equal((await state()).throwTime, paused.throwTime);
-  await page.keyboard.up('ArrowRight'); await page.keyboard.up('Shift'); await page.keyboard.up('ArrowUp'); await page.keyboard.press('Escape');
-  await page.keyboard.down('ArrowUp'); await page.waitForFunction(() => window.__seolwol.snapshot().airJumpsRemaining === 0);
+  await page.keyboard.up('d'); await page.keyboard.up('w'); await page.keyboard.press('Escape');
+  await page.keyboard.down('w'); await page.waitForFunction(() => window.__seolwol.snapshot().airJumpsRemaining === 0);
   assert.equal((await state()).throwTime, null, 'double jump clears the old throw');
   await clickThrow(page); await page.waitForFunction(() => window.__seolwol.snapshot().animation === 'jumpThrow');
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
 
-  await reset(); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(300); await clickThrow(page);
+  await reset(); await page.keyboard.down('Shift'); await page.keyboard.down('d'); await page.waitForTimeout(300); await clickThrow(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().throwTime >= .025);
-  await page.keyboard.up('ArrowRight'); await page.keyboard.down('ArrowLeft');
+  await page.keyboard.up('d'); await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().vx === -105);
   const reversed = await state();
   assert.equal(reversed.throwFacing, 1); assert.equal(reversed.movingThrow.reversed, true);
@@ -110,7 +110,7 @@ try {
     } return true;
   });
   assert.equal(results.originalFrames, true);
-  await visit('training'); await page.keyboard.down('ArrowRight'); await page.keyboard.down('Shift');
+  await visit('training'); await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x >= 730);
   await trace(); await clickThrow(page); await page.waitForFunction(() => window.__seolwol.snapshot().hits > 0);
   await page.waitForTimeout(120); const hitTrace = await endTrace();
@@ -145,17 +145,17 @@ try {
     } recorder.start(); requestAnimationFrame(draw);
   });
   const label = text => page.evaluate(text => { window.__movingThrowRecording.label = text; }, text);
-  await page.keyboard.down('ArrowRight'); await page.waitForTimeout(250); await volley(6); await page.waitForTimeout(300);
-  await label('달리며 표창 · 전용 전신 애니메이션'); await page.keyboard.down('Shift'); await page.waitForTimeout(300);
+  await page.keyboard.down('Shift'); await page.keyboard.down('d'); await page.waitForTimeout(250); await volley(6); await page.waitForTimeout(300);
+  await label('달리며 표창 · 전용 전신 애니메이션'); await page.keyboard.up('Shift'); await page.waitForTimeout(300);
   await volley(6); await page.waitForTimeout(200);
-  await label('달리기 점프 표창 · 점프 궤적 유지'); await page.keyboard.down('ArrowUp'); await page.waitForTimeout(80);
+  await label('달리기 점프 표창 · 점프 궤적 유지'); await page.keyboard.down('w'); await page.waitForTimeout(80);
   await clickThrow(page); await page.waitForTimeout(120); await clickThrow(page);
-  await page.waitForTimeout(100); await page.keyboard.up('ArrowUp'); await page.waitForTimeout(80); await clickThrow(page);
-  await page.waitForTimeout(550); await page.keyboard.up('ArrowRight'); await page.keyboard.up('Shift'); await page.waitForTimeout(250);
+  await page.waitForTimeout(100); await page.keyboard.up('w'); await page.waitForTimeout(80); await clickThrow(page);
+  await page.waitForTimeout(550); await page.keyboard.up('d'); await page.waitForTimeout(250);
   await label('이단점프 후 표창 · 상승·낙하 자세 연결');
-  await page.keyboard.down('ArrowUp'); await page.waitForTimeout(180); await page.keyboard.up('ArrowUp'); await page.waitForTimeout(50);
-  await page.keyboard.down('ArrowUp'); await page.waitForTimeout(80); await clickThrow(page);
-  await page.waitForTimeout(120); await clickThrow(page); await page.waitForTimeout(100); await page.keyboard.up('ArrowUp');
+  await page.keyboard.down('w'); await page.waitForTimeout(180); await page.keyboard.up('w'); await page.waitForTimeout(50);
+  await page.keyboard.down('w'); await page.waitForTimeout(80); await clickThrow(page);
+  await page.waitForTimeout(120); await clickThrow(page); await page.waitForTimeout(100); await page.keyboard.up('w');
   await page.waitForTimeout(90); await clickThrow(page); await page.waitForTimeout(900);
   await page.evaluate(() => window.__movingThrowRecording.recorder.stop()); await page.waitForFunction(() => window.__movingThrowRecording.done);
   const data = await page.evaluate(() => window.__movingThrowRecording.data); await fs.mkdir('recordings', { recursive: true });

@@ -51,9 +51,9 @@ try {
   await waitForMonsterHp(60);
   await page.screenshot({ path: 'test-results/monster/full-health.png' });
 
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().facing === -1);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   await throwAtDummy();
   await waitForMonsterHp(52);
   const initialPopup = await expectDamage(8, 'shuriken');
@@ -71,12 +71,10 @@ try {
   assert.equal((await snapshot()).playerHp, 100, 'a ranged hit does not require touching the monster');
   await reset();
 
-  await page.keyboard.down('Shift');
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1450);
-  await page.keyboard.up('Shift');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1402);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().vx === 0);
   const swordRange = await snapshot();
   assert.ok(swordRange.x > 1373 && swordRange.x < 1419);
@@ -102,15 +100,15 @@ try {
   await throwAtDummy();
   await waitForMonsterHp(0);
   assert.equal(await revive.isEnabled(), true);
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1354);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   await page.waitForTimeout(300);
   assert.equal(await hp.getAttribute('aria-valuenow'), '100', 'defeated monsters stop causing contact damage');
   assert.equal((await snapshot()).monsters[0].health, 0);
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x > 1415);
-  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().vx === 0);
   await page.getByRole('button', { name: '체력 −10' }).click();
   const beforeRevive = await snapshot();
@@ -137,27 +135,23 @@ try {
   await page.setViewportSize({ width: 1280, height: 720 });
   await reset();
 
-  await page.keyboard.down('Shift');
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1450);
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('w');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1315);
-  await page.keyboard.up('ArrowUp');
-  await page.keyboard.up('ArrowLeft');
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('w');
+  await page.keyboard.up('a');
   assert.equal((await snapshot()).playerHp, 100, 'jumping above the monster avoids contact damage');
   await reset();
 
-  await page.keyboard.down('Shift');
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   const groundHurt = await waitForPlayerHurt();
   assert.equal(groundHurt.grounded, true);
   assert.equal(groundHurt.vx, -250, 'contact preserves sprint speed');
   assert.equal(groundHurt.renderTexture, 'hurt');
   assert.ok(groundHurt.hurt.frame <= 2 && groundHurt.hurt.offsetX > 0 && groundHurt.hurt.offsetX <= 5);
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1362);
-  await page.keyboard.up('ArrowLeft');
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('a');
   assert.equal(await hp.getAttribute('aria-valuenow'), '90');
   await page.waitForFunction(() => {
     const { hurt, playerHp, renderTexture } = window.__seolwol.snapshot();
@@ -180,10 +174,9 @@ try {
   assert.equal((await snapshot()).hurt, null);
   assert.equal((await snapshot()).damageNumbers.length, 0);
 
-  await page.keyboard.down('Shift');
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1410);
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('w');
   const airHurt = await waitForPlayerHurt();
   assert.equal(airHurt.grounded, false);
   assert.equal(airHurt.vx, -250);
@@ -192,14 +185,13 @@ try {
   assert.ok(airHurt.hurt.frame >= 3 && airHurt.hurt.frame <= 5);
   await clickThrow(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted === 1);
-  await page.keyboard.up('ArrowUp');
-  await page.keyboard.up('ArrowLeft');
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('w');
+  await page.keyboard.up('a');
   await reset();
 
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().facing === -1);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   for (let count = 1; count <= 8; count++) {
     await throwAtDummy();
     await page.waitForFunction(emitted => {
@@ -215,17 +207,15 @@ try {
     window.__seolwol.snapshot().monsters.some(monster => monster.kind === 'chopDummy' && monster.phase === expected), phase);
   const approachChop = async () => {
     await reset();
-    await page.keyboard.down('Shift');
-    await page.keyboard.down('ArrowLeft');
+    await page.keyboard.down('a');
     await waitForChop('windup');
     assert.equal((await chop()).facing, 1);
     assert.equal((await snapshot()).playerHp, 90, 'the contact tester is the only damage before the chop');
   };
   await approachChop();
   assert.equal((await chop()).frame, 1);
-  await page.keyboard.up('Shift');
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1155);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   await page.screenshot({ path: 'test-results/monster/chop-windup.png' });
   await page.waitForFunction(() => window.__seolwol.snapshot().playerHp === 75);
   await waitForChop('recovery');
@@ -237,22 +227,21 @@ try {
     window.__seolwol.snapshot().monsters.some(monster => monster.kind === 'chopDummy' && monster.health === 48 && monster.phase === 'recovery'));
 
   await approachChop();
-  await page.keyboard.up('ArrowLeft');
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.up('a');
+  await page.keyboard.down('d');
   await waitForChop('strike');
   assert.equal((await chop()).frame, 2);
   await page.screenshot({ path: 'test-results/monster/chop-evade.png' });
   await waitForChop('recovery');
-  await page.keyboard.up('ArrowRight');
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('d');
   assert.equal((await snapshot()).playerHp, 90, 'running out of the warned area avoids the chop');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await page.waitForFunction(() => window.__seolwol?.snapshot().ready);
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().facing === -1);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('a');
   await throwAtDummy();
   await waitForMonsterHp(52);
   const still = await expectDamage(8, 'shuriken');
@@ -260,11 +249,9 @@ try {
   const later = await lastDamage();
   assert.deepEqual([later.x, later.y, later.scale], [still.x, still.y, 1]);
   await reset();
-  await page.keyboard.down('Shift');
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('a');
   const reducedHurt = await waitForPlayerHurt();
-  await page.keyboard.up('ArrowLeft');
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('a');
   assert.equal(reducedHurt.hurt.frame, 1);
   assert.equal(reducedHurt.hurt.flash, 0);
   assert.equal(reducedHurt.hurt.offsetX, 0);

@@ -33,27 +33,23 @@ try {
   await page.screenshot({ path: `${output}/street.png` });
 
   async function crossTo(id, key) {
-    await page.keyboard.down('Shift');
     await page.keyboard.down(key);
     await page.waitForFunction(id => {
       const scene = window.__seolwol?.snapshot();
       return scene?.mapId === id && scene.ready && !scene.traveling;
     }, id);
     await page.keyboard.up(key);
-    await page.keyboard.up('Shift');
   }
-  await crossTo('plain', 'ArrowLeft');
+  await crossTo('plain', 'a');
   assert.equal((await state()).rain, null);
-  await crossTo('village', 'ArrowRight');
+  await crossTo('village', 'd');
   assert.ok((await state()).rain);
   assert.equal(await page.locator('#map-select').inputValue(), 'village-rain');
 
   async function runTo(x) {
-    await page.keyboard.down('Shift');
-    await page.keyboard.down('ArrowRight');
+    await page.keyboard.down('d');
     await page.waitForFunction(x => window.__seolwol.snapshot().x >= x, x, { timeout: 36000 });
-    await page.keyboard.up('ArrowRight');
-    await page.keyboard.up('Shift');
+    await page.keyboard.up('d');
     await page.waitForFunction(() => window.__seolwol.snapshot().vx === 0);
     await page.waitForTimeout(420);
     assert.equal((await state()).y, 304);

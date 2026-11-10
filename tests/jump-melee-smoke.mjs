@@ -19,7 +19,7 @@ try {
   };
   const state = () => page.evaluate(() => window.__seolwol.snapshot());
   const reset = async () => {
-    for (const key of ['ArrowUp', 'ArrowLeft', 'ArrowRight', 'Shift']) await page.keyboard.up(key);
+    for (const key of ['w', 'a', 'd', 'Shift']) await page.keyboard.up(key);
     await page.keyboard.press('r'); await page.waitForTimeout(150);
   };
   const trace = () => page.evaluate(() => {
@@ -33,10 +33,10 @@ try {
   const endTrace = () => page.evaluate(() => { window.__jumpMeleeTrace.active = false; return window.__jumpMeleeTrace.frames; });
   await visit('training');
   await trace();
-  await page.keyboard.down('ArrowUp'); await page.waitForTimeout(90);
+  await page.keyboard.down('w'); await page.waitForTimeout(90);
   await page.keyboard.press('z'); await page.waitForTimeout(180);
   await page.screenshot({ path: 'test-results/jump-melee-rising.png' });
-  await page.waitForTimeout(30); await page.keyboard.up('ArrowUp');
+  await page.waitForTimeout(30); await page.keyboard.up('w');
   await page.waitForTimeout(650);
   const single = await endTrace();
   const air = single.filter(s => !s.grounded && s.attackId !== null);
@@ -48,41 +48,41 @@ try {
   results.single = { airFrames: air.length, phases: [...new Set(air.map(s => s.jumpMelee.jumpFrame))], recovery: true };
 
   await reset(); await trace();
-  await page.keyboard.down('ArrowUp'); await page.waitForTimeout(90);
+  await page.keyboard.down('w'); await page.waitForTimeout(90);
   await page.keyboard.press('z'); await page.waitForTimeout(60); await page.keyboard.press('z');
   await page.waitForTimeout(60); await page.keyboard.press('z');
-  await page.waitForTimeout(90); await page.keyboard.up('ArrowUp'); await page.waitForTimeout(1100);
+  await page.waitForTimeout(90); await page.keyboard.up('w'); await page.waitForTimeout(1100);
   const combo = await endTrace();
   assert.deepEqual([...new Set(combo.filter(s => s.attackStage !== null).map(s => s.attackStage))], [1, 2, 3]);
   const contacts = combo.filter(s => s.grounded && s.landTimer > 0 && s.attackId !== null);
   assert.ok(contacts.length > 0 && contacts.every(s => s.animation === 'jumpSlash' && s.jumpMelee.jumpFrame === 6));
   results.combo = { stages: [1, 2, 3], landingFrames: contacts.length };
 
-  await reset(); await page.keyboard.down('ArrowUp'); await page.waitForTimeout(80); await page.keyboard.press('z');
+  await reset(); await page.keyboard.down('w'); await page.waitForTimeout(80); await page.keyboard.press('z');
   await page.waitForFunction(() => window.__seolwol.snapshot().animation === 'jumpSlash');
   await page.keyboard.press('Escape'); const paused = await state(); await page.waitForTimeout(200);
   const frozen = await state();
   assert.equal(frozen.y, paused.y); assert.equal(frozen.attackTime, paused.attackTime);
-  await page.keyboard.up('ArrowUp'); await page.keyboard.press('Escape');
-  await page.waitForTimeout(50); await page.keyboard.down('ArrowUp');
+  await page.keyboard.up('w'); await page.keyboard.press('Escape');
+  await page.waitForTimeout(50); await page.keyboard.down('w');
   await page.waitForFunction(() => window.__seolwol.snapshot().airJumpsRemaining === 0);
   assert.equal((await state()).attackId, null, 'double jump still cancels the previous swing');
   await page.keyboard.press('z'); await page.waitForFunction(() => window.__seolwol.snapshot().animation === 'jumpSlash');
   assert.equal((await state()).jumpMelee.jumpFrame, 2);
   await page.screenshot({ path: 'test-results/jump-melee-double.png' });
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('w');
 
   // A stationary airborne hit must not freeze gravity.
-  await reset(); await page.keyboard.down('ArrowRight'); await page.keyboard.down('Shift');
+  await reset(); await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x >= 753);
-  await page.keyboard.up('ArrowRight'); await page.keyboard.up('Shift'); await page.waitForTimeout(180);
+  await page.keyboard.up('d'); await page.waitForTimeout(180);
   assert.equal((await state()).vx, 0);
-  await trace(); await page.keyboard.down('ArrowUp'); await page.waitForTimeout(30); await page.keyboard.press('z');
+  await trace(); await page.keyboard.down('w'); await page.waitForTimeout(30); await page.keyboard.press('z');
   await page.waitForFunction(() => window.__seolwol.snapshot().hits > 0);
   const hit = await state();
   assert.equal(hit.grounded, false); assert.equal(hit.hitStop, 0); assert.equal(hit.vx, 0);
   await page.screenshot({ path: 'test-results/jump-melee-hit.png' });
-  await page.waitForTimeout(100); await page.keyboard.up('ArrowUp');
+  await page.waitForTimeout(100); await page.keyboard.up('w');
   const hitFrames = await endTrace();
   assert.ok(hitFrames.filter(s => !s.grounded).every(s => s.hitStop === 0));
   results.hit = { grounded: hit.grounded, hitStop: hit.hitStop, vx: hit.vx, health: hit.targets[0].health };
@@ -107,15 +107,15 @@ try {
   assert.equal(exactRecovery, true); results.exactRecovery = true;
 
   await visit('village');
-  await page.keyboard.down('ArrowRight'); await page.keyboard.down('Shift'); await page.waitForTimeout(300);
-  await page.keyboard.down('ArrowUp'); await page.waitForTimeout(90); await page.keyboard.press('z');
+  await page.keyboard.down('d'); await page.waitForTimeout(300);
+  await page.keyboard.down('w'); await page.waitForTimeout(90); await page.keyboard.press('z');
   await page.waitForTimeout(100); const moving = await state();
   assert.equal(moving.animation, 'jumpSlash'); assert.equal(moving.vx, 250);
   assert.ok(moving.lighting.renderedShadows > 0);
   await page.screenshot({ path: 'test-results/jump-melee-village.png' });
-  await reset(); await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(50);
-  await page.keyboard.up('ArrowLeft'); await page.waitForTimeout(200);
-  await page.keyboard.down('ArrowUp'); await page.waitForTimeout(80); await page.keyboard.press('z');
+  await reset(); await page.keyboard.down('a'); await page.waitForTimeout(50);
+  await page.keyboard.up('a'); await page.waitForTimeout(200);
+  await page.keyboard.down('w'); await page.waitForTimeout(80); await page.keyboard.press('z');
   await page.waitForFunction(() => window.__seolwol.snapshot().animation === 'jumpSlash');
   assert.equal((await state()).attackFacing, -1);
   await page.screenshot({ path: 'test-results/jump-melee-left.png' }); await reset();
@@ -152,21 +152,21 @@ try {
   });
   const label = text => page.evaluate(text => { window.__jumpRecording.label = text; }, text);
   const jumpStrike = async () => {
-    await page.keyboard.down('ArrowUp'); await page.waitForTimeout(90); await page.keyboard.press('z');
-    await page.waitForTimeout(210); await page.keyboard.up('ArrowUp'); await page.waitForTimeout(850);
+    await page.keyboard.down('w'); await page.waitForTimeout(90); await page.keyboard.press('z');
+    await page.waitForTimeout(210); await page.keyboard.up('w'); await page.waitForTimeout(850);
   };
   await jumpStrike(); await jumpStrike();
   await label('달리다가 점프 베기 · 속도와 궤적 유지');
-  await page.keyboard.down('ArrowRight'); await page.keyboard.down('Shift'); await page.waitForTimeout(300);
-  await jumpStrike(); await page.keyboard.up('ArrowRight'); await page.keyboard.up('Shift'); await page.waitForTimeout(200);
+  await page.keyboard.down('d'); await page.waitForTimeout(300);
+  await jumpStrike(); await page.keyboard.up('d'); await page.waitForTimeout(200);
   await label('이단점프 후 공중 3연격');
-  await page.keyboard.down('ArrowUp'); await page.waitForTimeout(200); await page.keyboard.up('ArrowUp');
-  await page.waitForTimeout(60); await page.keyboard.down('ArrowUp'); await page.waitForTimeout(80);
+  await page.keyboard.down('w'); await page.waitForTimeout(200); await page.keyboard.up('w');
+  await page.waitForTimeout(60); await page.keyboard.down('w'); await page.waitForTimeout(80);
   await page.keyboard.press('z'); await page.waitForTimeout(60); await page.keyboard.press('z');
-  await page.waitForTimeout(60); await page.keyboard.press('z'); await page.waitForTimeout(90); await page.keyboard.up('ArrowUp');
+  await page.waitForTimeout(60); await page.keyboard.press('z'); await page.waitForTimeout(90); await page.keyboard.up('w');
   await page.waitForTimeout(1100);
   await label('낙하 중 베기 → 지면에 닿은 뒤 착지');
-  await page.keyboard.down('ArrowUp'); await page.waitForTimeout(300); await page.keyboard.up('ArrowUp');
+  await page.keyboard.down('w'); await page.waitForTimeout(300); await page.keyboard.up('w');
   await page.waitForTimeout(110); await page.keyboard.press('z'); await page.waitForTimeout(1000);
   await page.evaluate(() => window.__jumpRecording.recorder.stop());
   await page.waitForFunction(() => window.__jumpRecording.done);

@@ -13,7 +13,7 @@ try {
   await page.goto('http://127.0.0.1:5194/?map=village', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__seolwol?.snapshot().ready);
   await page.waitForTimeout(500);
-  await page.keyboard.down('ArrowRight'); await page.waitForTimeout(300);
+  await page.keyboard.down('Shift'); await page.keyboard.down('d'); await page.waitForTimeout(300);
   await page.evaluate(() => {
     const source = document.querySelector('#game canvas');
     const canvas = document.createElement('canvas'); canvas.width = 1280; canvas.height = 720;
@@ -47,21 +47,21 @@ try {
     await page.keyboard.press('z'); await page.waitForTimeout(1150);
   };
   await combo(); await page.waitForTimeout(250); await combo();
-  await label('달리며 베기 · 전용 전신 애니메이션');
-  await page.keyboard.down('Shift'); await page.waitForTimeout(300);
+  await label('달리며 베기 · 전용 전신 애니메이션'); await page.keyboard.up('Shift');
+  await page.waitForTimeout(300);
   await combo(); await page.waitForTimeout(250); await combo();
   await label('공격하면서 걷기 ↔ 달리기 전환');
   await page.keyboard.press('z'); await page.waitForTimeout(60);
-  await page.keyboard.up('Shift'); await page.waitForTimeout(90); await page.keyboard.press('z');
-  await page.waitForTimeout(90); await page.keyboard.down('Shift'); await page.keyboard.press('z');
+  await page.keyboard.down('Shift'); await page.waitForTimeout(90); await page.keyboard.press('z');
+  await page.waitForTimeout(90); await page.keyboard.up('Shift'); await page.keyboard.press('z');
   await page.waitForTimeout(1100);
   await label('이동 방향 전환 · 공격과 발걸음은 독립');
   await page.keyboard.press('z'); await page.waitForTimeout(50);
-  await page.keyboard.up('ArrowRight'); await page.keyboard.down('ArrowLeft');
+  await page.keyboard.up('d'); await page.keyboard.down('a');
   await page.waitForTimeout(110); await page.keyboard.press('z');
   await page.waitForTimeout(90); await page.keyboard.press('z'); await page.waitForTimeout(1100);
   await combo();
-  await page.keyboard.up('ArrowLeft'); await page.keyboard.up('Shift'); await page.waitForTimeout(300);
+  await page.keyboard.up('a'); await page.waitForTimeout(300);
   await page.evaluate(() => window.__movingMeleeRecording.recorder.stop());
   await page.waitForFunction(() => window.__movingMeleeRecording.done);
   const recording = await page.evaluate(() => ({ data: window.__movingMeleeRecording.data, samples: window.__movingMeleeRecording.samples }));
