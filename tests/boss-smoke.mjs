@@ -36,6 +36,7 @@ try {
 
   const panel = page.getByRole('dialog', { name: '달그늘 목인과 대화' });
   const bar = page.getByRole('progressbar', { name: '달그늘 목인' });
+  const sampling = () => page.locator('#game canvas').evaluate(canvas => getComputedStyle(canvas).imageRendering);
   await load('map=plain&dialogue=floating');
   await press('e');
   assert.equal((await state()).mapId, 'plain', 'the portal requires proximity');
@@ -70,6 +71,7 @@ try {
   const pausedFill = (await state()).boss.fill;
   const pausedZoom = (await state()).cameraZoom;
   assert.ok(pausedFill > 0 && pausedFill < 1);
+  assert.equal(await sampling(), 'auto');
   await page.waitForTimeout(180);
   assert.equal((await state()).boss.fill, pausedFill);
   assert.equal((await state()).cameraZoom, pausedZoom);
@@ -77,6 +79,7 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().boss.fill === 1);
   const wide = await state();
   assert.equal(wide.cameraZoom, 0.75);
+  assert.equal(await sampling(), 'pixelated');
   assert.ok(wide.cameraView.width > 850);
   const raster = await page.locator('#game canvas').evaluate(canvas => [canvas.width, canvas.height]);
   assert.deepEqual(raster, [2560, 1440]);
@@ -94,7 +97,7 @@ try {
     ctx.drawImage(picture, x - 1, y, 5, 3, 0, 0, 5, 3);
     const rgba = ctx.getImageData(0, 0, 5, 3).data;
     return Array.from({ length: 3 }, (_, row) => Array.from({ length: 5 }, (_, col) => rgba[(row * 5 + col) * 4]));
-  }, { png: image.toString('base64'), x: (438 - wide.cameraView.x) * 3, y: (258 - wide.cameraView.y) * 3 });
+  }, { png: image.toString('base64'), x: Math.round((438 - wide.cameraView.x) * 3), y: Math.round((258 - wide.cameraView.y) * 3) });
   for (const [left, a, b, c, right] of tip) {
     assert.ok(Math.max(a, b, c) - Math.min(a, b, c) <= 2 && Math.min(left, right) - Math.max(a, b, c) > 10,
       `the one-pixel tip should occupy three crisp raster columns: ${tip}`);

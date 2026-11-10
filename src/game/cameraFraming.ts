@@ -2,11 +2,11 @@ import type Phaser from 'phaser';
 
 interface Point { x: number; y: number }
 export interface CameraShot { zoom: number; focus?: Point }
-interface CameraFrame extends Point { zoom: number }
+interface CameraFrame extends Point { zoom: number; zooming: boolean }
 
 export const FOLLOW_SHOT: CameraShot = { zoom: 1 };
 export const LOGICAL_VIEW = { width: 640, height: 360 } as const;
-const ZOOM_OUT_RASTER_SCALE = 4;
+const ZOOM_RASTER_SCALE = 4;
 
 export class CameraFraming {
   private shot = FOLLOW_SHOT;
@@ -27,13 +27,14 @@ export class CameraFraming {
   }
 
   step(dt: number, follow: Point): CameraFrame {
-    const target = { ...(this.shot.focus ?? follow), zoom: this.shot.zoom };
+    const target = { ...(this.shot.focus ?? follow), zoom: this.shot.zoom, zooming: false };
     this.elapsed += dt;
     if (!this.from || this.elapsed >= this.duration) return this.frame = target;
     const t = this.elapsed / this.duration;
-    const ease = t * t * (3 - 2 * t);
-    const blend = (a: number, b: number) => a + (b - a) * ease;
-    return this.frame = { x: blend(this.from.x, target.x), y: blend(this.from.y, target.y), zoom: blend(this.from.zoom, target.zoom) };
+    const zooming = this.from.zoom !== target.zoom;
+    const progress = zooming ? t : t * t * (3 - 2 * t);
+    const blend = (a: number, b: number) => a + (b - a) * progress;
+    return this.frame = { x: blend(this.from.x, target.x), y: blend(this.from.y, target.y), zoom: blend(this.from.zoom, target.zoom), zooming };
   }
 }
 
@@ -49,10 +50,15 @@ export function keepInScreenSpace(camera: Camera, layer: ScreenLayer): void {
 }
 
 export function applyCameraFrame(camera: Camera, frame: CameraFrame, worldWidth: number, shake: Point): void {
-  // Keep source texels when a shot shows more world pixels than the logical viewport can hold.
-  const rasterScale = frame.zoom < 1 ? ZOOM_OUT_RASTER_SCALE : 1;
+  // Render source pixels at high resolution throughout the shot. Only the final canvas
+  // presentation is filtered during the transition, so pixel edges move as one image.
+  const rasterScale = frame.zooming || frame.zoom !== 1 ? ZOOM_RASTER_SCALE : 1;
   const width = LOGICAL_VIEW.width * rasterScale, height = LOGICAL_VIEW.height * rasterScale;
   if (camera.width !== width || camera.height !== height) camera.scene.scale.setGameSize(width, height);
+  const canvas = camera.scene.game.canvas;
+  const imageRendering = frame.zooming ? 'auto' : '';
+  if (canvas.style.imageRendering !== imageRendering) canvas.style.imageRendering = imageRendering;
+  camera.roundPixels = rasterScale === 1;
   const zoom = frame.zoom * rasterScale;
   const halfWidth = width / (2 * zoom), halfHeight = height / (2 * zoom);
   const edge = Math.min(worldWidth / 2, halfWidth);
