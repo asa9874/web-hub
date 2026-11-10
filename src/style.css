@@ -52,6 +52,7 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
 }
 .identity-portrait {
   position: relative;
+  z-index: 1;
   flex: none;
   width: var(--portrait-size);
   aspect-ratio: 1;
@@ -65,9 +66,9 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
 }
 .identity-portrait img {
   position: absolute;
-  top: -10%;
-  left: -23%;
-  width: 123%;
+  top: -70%;
+  left: -76%;
+  width: 210%;
   height: auto;
 }
 .identity-readout {
