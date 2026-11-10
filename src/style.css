@@ -116,8 +116,8 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
   pointer-events: none;
 }
 .test-zones { --world-pixel: calc(100cqw / 640); }
-.test-zone-title, .test-stand, .test-stand-label, .test-stand-button { position: absolute; }
-.test-zone-title, .test-stand-label {
+.test-zone-title, .test-zone-note, .test-stand, .test-stand-label, .test-stand-button { position: absolute; }
+.test-zone-title, .test-zone-note, .test-stand-label {
   white-space: nowrap;
   text-shadow: 0 1px 2px #111322, 0 0 7px #111322;
   transform: translate(-50%, -100%);
@@ -137,6 +137,7 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
   background: linear-gradient(90deg, transparent, #c2a5bb8c);
 }
 .test-zone-title::after { transform: rotate(180deg); }
+.test-zone-note { color: #e6d7e5; font-size: clamp(11px, 1.5cqw, 16px); }
 .test-stand-label {
   left: 0;
   top: calc(-1 * var(--stand-label-height) * var(--world-pixel));

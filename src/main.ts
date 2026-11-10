@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import './style.css';
+import './ui/bossHealth.css';
 import { GameInput } from './game/input.ts';
 import { TrainingScene } from './game/TrainingScene.ts';
 import { CharacterCodex } from './ui/characterCodex.ts';
@@ -9,7 +10,8 @@ import { PlayerHealthHUD } from './ui/playerHealthHUD.ts';
 import { bindPauseVolume } from './ui/pauseVolume.ts';
 import { VillageMusic } from './game/villageMusic.ts';
 import { isRainyVillage, MAPS, selectedMap } from './game/maps.ts';
-import type { GameMap, MapExit } from './game/maps.ts';
+import type { GameMap, MapConnection } from './game/maps.ts';
+import { TEST_BOSS } from './game/bossEncounter.ts';
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -28,6 +30,7 @@ const controls = new GameInput(element('game'), {
   pause: togglePause,
   reset: () => { dialogue?.close(); scene?.resetPlayer(); },
   blur: () => { dialogue?.close(); scene?.setPaused(true); },
+  interact: () => scene?.enterPortal(),
   aimAt: position => scene?.aimAt(position) ?? null,
   blocked: () => transition.active || (codex?.isOpen ?? false) || (dialogue?.blocksGameplay ?? false) || document.activeElement?.id === 'map-select',
 });
@@ -35,22 +38,40 @@ const controls = new GameInput(element('game'), {
 const help = element('help-panel');
 const helpButton = element<HTMLButtonElement>('help-button');
 const healthHUD = new PlayerHealthHUD(element('hp-track'), element('hp-current'), element('hp-max'));
+const bossHUD = element('boss-health');
+const bossFill = element('boss-health-fill');
+element('boss-name').textContent = TEST_BOSS.name;
+const bossTrack = element('boss-health-track');
+bossTrack.setAttribute('aria-valuemin', '0');
+bossTrack.setAttribute('aria-valuemax', String(TEST_BOSS.health));
+bossTrack.setAttribute('aria-valuenow', String(TEST_BOSS.health));
+function updateBoss(fill: number | null): void {
+  bossHUD.hidden = fill === null;
+  bossFill.style.transform = `scaleX(${fill ?? 0})`;
+}
 const testZones = element('test-zones');
 
 const hud = {
   loading: element('loading'), action: element('action'), hits: element('hits'), testZones,
   updateHealth: (current: number, instant?: boolean) => healthHUD.update(current, instant),
   hint: element('context-hint'), pause: element('pause-overlay'), help, helpButton,
+  updateBoss,
   pauseButton: element<HTMLButtonElement>('pause-button'), error: element('error'),
 };
-function createScene(map: GameMap, arrival?: MapExit['arrival']): TrainingScene {
-  return new TrainingScene(controls, hud, map, { arrival, onExit: exit => { void travelTo(exit); } });
+function createScene(map: GameMap, arrival?: MapConnection['arrival']): TrainingScene {
+  const bossStart = new URLSearchParams(location.search).get('bossStart') === 'trigger' ? 'trigger' : 'dialogue';
+  return new TrainingScene(controls, hud, map, {
+    arrival, onExit: exit => { void travelTo(exit); }, bossStart,
+    onBossIntro: (portrait, complete) => dialogue?.openCinematic(TEST_BOSS.dialogue, { name: TEST_BOSS.name, portrait, complete }),
+  });
 }
 function mapDisplayName(map: GameMap): string {
   return map.id === 'village' && isRainyVillage() ? '비 오는 달맞이 마을' : map.name;
 }
 
 function syncMapUI(): void {
+  document.querySelector<HTMLElement>('.game-shell')!.dataset.map = scene.map.id;
+  updateBoss(null);
   music.setInVillage(scene.map.id === 'village');
   const name = mapDisplayName(scene.map);
   element('map-title').textContent = name;
@@ -60,7 +81,9 @@ function syncMapUI(): void {
   document.title = `설월 — ${name}`;
   element('context-hint').textContent = scene.map.id === 'village'
     ? `왼쪽 길 끝을 지나면 ${MAPS.plain.name}으로 이어집니다.`
-    : scene.map.id === 'plain' ? '오른쪽 길 끝은 달맞이 마을로 이어집니다.' : '달빛이 닿는 곳까지, 가볍게 발을 옮겨보세요.';
+    : scene.map.id === 'plain' ? '오른쪽 보스존 포탈은 E로 입장합니다. 길 끝은 달맞이 마을로 이어집니다.'
+    : scene.map.id === 'boss' ? '왼쪽 포탈에서 E를 누르면 테스트 맵으로 돌아갑니다.'
+    : '달빛이 닿는 곳까지, 가볍게 발을 옮겨보세요.';
   element('context-hint').classList.remove('quiet');
 }
 scene = createScene(selectedMap());
@@ -104,7 +127,7 @@ effectsVolume.addEventListener('input', () => {
   previewTimer = window.setTimeout(() => { if (scene.paused) scene.playUiSound(); }, 120);
 });
 
-async function travelTo(exit: MapExit): Promise<void> {
+async function travelTo(exit: MapConnection): Promise<void> {
   if (transition.active) return;
   music.setInVillage(false);
   dialogue?.close();
@@ -114,8 +137,9 @@ async function travelTo(exit: MapExit): Promise<void> {
   testZones.inert = true;
   help.hidden = true;
   helpButton.setAttribute('aria-expanded', 'false');
+  const boundary = 'side' in exit;
   try {
-    await transition.run(mapDisplayName(MAPS[exit.destination]), () => scene.walkOut(exit.side), async () => {
+    await transition.run(mapDisplayName(MAPS[exit.destination]), async () => { if (boundary) await scene.walkOut(exit.side); }, async () => {
       const paused = scene.paused;
       const hp = scene.player.state.hp;
       game.scene.stop('TrainingGround');
@@ -132,7 +156,7 @@ async function travelTo(exit: MapExit): Promise<void> {
       const url = new URL(location.href);
       url.searchParams.set('map', scene.map.id);
       history.replaceState(null, '', url);
-    }, () => scene.walkIn(exit.arrival));
+    }, async () => { if (boundary) await scene.walkIn(exit.arrival); });
   } catch (error) {
     element('error').hidden = false;
     element('error').textContent = `맵을 이동하지 못했어요. 새로고침해 주세요. ${String(error)}`;

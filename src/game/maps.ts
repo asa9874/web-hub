@@ -4,12 +4,16 @@ import type { MonsterSpawn } from './monsters.ts';
 import { LANTERN_WORKSHOP } from './villageData.ts';
 import { WALL_JUMP_SHAFT, WALL_PRACTICE } from './wallPractice.ts';
 
-export type MapId = 'village' | 'training' | 'plain';
+export type MapId = 'village' | 'training' | 'plain' | 'boss';
 
-export interface MapExit {
-  side: 'left' | 'right'; destination: MapId;
+interface MapTransfer {
+  destination: MapId;
   arrival: { x: number; y: number; facing: 1 | -1 };
 }
+
+export interface MapExit extends MapTransfer { side: 'left' | 'right' }
+export interface MapPortal extends MapTransfer { x: number; y: number; label: string }
+export type MapConnection = MapExit | MapPortal;
 
 export interface GameMap {
   id: MapId; name: string; width: number;
@@ -17,6 +21,7 @@ export interface GameMap {
   monsters?: readonly MonsterSpawn[];
   zones: readonly { from: number; name: string }[];
   exits: readonly MapExit[];
+  portal?: MapPortal;
 }
 
 export const TRAINING_MAP: GameMap = {
@@ -66,9 +71,17 @@ export const PLAIN_MAP: GameMap = {
     { from: 1240, name: '테스트 맵' },
   ],
   exits: [{ side: 'right', destination: 'village', arrival: { x: 72, y: 304, facing: 1 } }],
+  portal: { x: 1872, y: 304, label: '보스존', destination: 'boss', arrival: { x: 198, y: 304, facing: 1 } },
 };
 
-export const MAPS: Record<MapId, GameMap> = { village: VILLAGE_MAP, training: TRAINING_MAP, plain: PLAIN_MAP };
+const BOSS_MAP: GameMap = {
+  id: 'boss', name: '테스트보스', width: 640, spawn: { x: 198, y: 304 }, targets: [],
+  surfaces: [{ x: 0, y: 304, width: 640, depth: 200, kind: 'ground', material: 'stone' }],
+  zones: [{ from: 0, name: '달그늘 뜰' }], exits: [],
+  portal: { x: 56, y: 304, label: '테스트 맵', destination: 'plain', arrival: { x: 1840, y: 304, facing: -1 } },
+};
+
+export const MAPS: Record<MapId, GameMap> = { village: VILLAGE_MAP, training: TRAINING_MAP, plain: PLAIN_MAP, boss: BOSS_MAP };
 
 export function isRainyVillage(): boolean {
   return new URLSearchParams(window.location.search).get('weather') === 'rain';
@@ -76,5 +89,5 @@ export function isRainyVillage(): boolean {
 
 export function selectedMap(): GameMap {
   const id = new URLSearchParams(window.location.search).get('map');
-  return id === 'training' || id === 'plain' ? MAPS[id] : VILLAGE_MAP;
+  return id === 'training' || id === 'plain' || id === 'boss' ? MAPS[id] : VILLAGE_MAP;
 }

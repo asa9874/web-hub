@@ -29,10 +29,16 @@
         </div>
         <div class="hud-tools">
           <span id="hits" class="hits" aria-live="polite"></span>
-          <select id="map-select" class="map-select" aria-label="맵 선택"><option value="village">달맞이 마을</option><option value="village-rain">달맞이 마을 · 비</option><option value="plain">테스트 맵</option><option value="training">연무장</option></select>
+          <select id="map-select" class="map-select" aria-label="맵 선택"><option value="village">달맞이 마을</option><option value="village-rain">달맞이 마을 · 비</option><option value="plain">테스트 맵</option><option value="training">연무장</option><option value="boss">테스트보스</option></select>
           <button id="codex-button" class="codex-button" aria-haspopup="dialog" aria-expanded="false"><span class="book-icon" aria-hidden="true"></span>설정집</button>
           <button id="help-button" class="icon-button" aria-label="조작 안내" aria-expanded="false">?</button>
           <button id="pause-button" class="icon-button" aria-label="일시정지"><span class="pause-icon" aria-hidden="true"></span></button>
+        </div>
+        <div id="boss-health" class="boss-health" hidden>
+          <span id="boss-name" class="boss-name"></span>
+          <div id="boss-health-track" class="boss-health-track" role="progressbar" aria-labelledby="boss-name">
+            <span id="boss-health-fill" class="boss-health-fill"></span>
+          </div>
         </div>
       </header>
       <div class="location"><span></span><span id="location-label">등불 골목</span><span></span></div>

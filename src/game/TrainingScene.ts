@@ -20,9 +20,12 @@ import type { AimPoint } from './throwing.ts';
 import { buildScenery } from './scenery.ts';
 import { groundBelow, surfaceAtFeet } from './world.ts';
 import { isRainyVillage, MAPS, selectedMap } from './maps.ts';
-import type { GameMap, MapExit } from './maps.ts';
+import type { GameMap, MapConnection, MapExit } from './maps.ts';
 import { BoundaryWalk, crossedExit, nearbyExit, WALK_OFFSCREEN_DISTANCE } from './mapTravel.ts';
 import { buildPlain } from './plainScenery.ts';
+import { BossEncounter, TEST_BOSS } from './bossEncounter.ts';
+import type { BossStart } from './bossEncounter.ts';
+import { buildBossArena, drawPortal } from './bossScenery.ts';
 import { TestZoneStands } from './testZones.ts';
 import type { TestZone } from './testZones.ts';
 import { MONSTERS } from './monsters.ts';
@@ -45,6 +48,7 @@ interface Hud {
   loading: HTMLElement;
   action: HTMLElement;
   updateHealth: (current: number, instant?: boolean) => void;
+  updateBoss: (fill: number | null) => void;
   testZones: HTMLElement;
   hits: HTMLElement;
   hint: HTMLElement;
@@ -142,15 +146,18 @@ export class TrainingScene extends Phaser.Scene {
   private jumpMelee: ReturnType<typeof jumpMeleePose> = null;
   private movingThrow: ReturnType<typeof movingThrowPose> = null;
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly boss?: BossEncounter;
 
-  constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap(), private readonly travel: {
-    arrival?: MapExit['arrival']; onExit?: (exit: MapExit) => void;
+  constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap(), private readonly options: {
+    arrival?: MapConnection['arrival']; onExit?: (exit: MapConnection) => void;
+    bossStart?: BossStart; onBossIntro?: (portrait: string, complete: () => void) => void;
   } = {}) {
     super('TrainingGround');
     this.map = map;
+    if (map.id === 'boss') this.boss = new BossEncounter(options.bossStart ?? 'dialogue', this.reducedMotion);
     this.player = new PlayerController(map.surfaces, map.width, map.spawn);
-    if (travel.arrival) {
-      const { x, y, facing } = travel.arrival;
+    if (options.arrival) {
+      const { x, y, facing } = options.arrival;
       Object.assign(this.player.state, { x, y, facing, jumpOriginY: y, lastGroundY: y });
     }
     this.previousX = this.player.state.x; this.previousY = this.player.state.y;
@@ -186,7 +193,8 @@ export class TrainingScene extends Phaser.Scene {
   create(): void {
     this.cameras.main.roundPixels = true;
     if (this.map.id === 'village') this.villageView = buildVillage(this, this.reducedMotion, isRainyVillage());
-    this.lanternLights = this.villageView?.lights ?? (this.map.id === 'plain' ? buildPlain(this, this.map.width) : buildScenery(this)).lights;
+    this.lanternLights = this.villageView?.lights ?? (this.boss ? buildBossArena(this, this.map.width, this.boss.start === 'trigger')
+      : this.map.id === 'plain' ? buildPlain(this, this.map.width) : buildScenery(this)).lights;
     if (this.map.id === 'plain') this.lightTest = new LightTest(this, this.reducedMotion);
     this.shadow = this.add.ellipse(this.map.spawn.x, this.map.spawn.y, 22, 5, 0x101827, 0.45).setDepth(4);
     this.actor = this.add.sprite(this.map.spawn.x, this.map.spawn.y, 'idle', 0).setOrigin(0.5, 92 / 96).setDepth(VILLAGE_LAYERS.play.depth);
@@ -208,24 +216,25 @@ export class TrainingScene extends Phaser.Scene {
     ];
     this.createExits();
     this.cameras.main.setScroll(this.cameraX, 0);
+    const zones: TestZone[] = [];
     if (this.map.id === 'plain') {
       const adjustHealth = (amount: number) => () => {
         this.player.changeHealth(amount);
         this.hud.updateHealth(this.player.state.hp);
       };
-      const zones: TestZone[] = [{
+      zones.push({
         title: '체력 테스트', x: 1560, groundY: this.map.spawn.y,
         stands: [
           { offsetX: -58, label: '체력 +10', color: 'jade', symbol: '+', press: adjustHealth(10) },
           { offsetX: 58, label: '체력 −10', color: 'rose', symbol: '−', press: adjustHealth(-10) },
         ],
-      }];
+      });
       zones.push({ title: '조명 테스트', x: 826, groundY: this.map.spawn.y, stands: [] });
       zones.push({ title: '벽 미끄러짐', x: WALL_PRACTICE.x + WALL_PRACTICE.width / 2,
         groundY: WALL_PRACTICE.y + WALL_PRACTICE.depth, stands: [] });
       const [leftWall, rightWall] = WALL_JUMP_SHAFT;
       zones.push({ title: '벽 점프', x: (leftWall.x + leftWall.width + rightWall.x) / 2,
-        groundY: this.map.spawn.y, titleHeight: 64, stands: [] });
+        groundY: this.map.spawn.y, stands: [] });
       const dummy = this.targets.find(target => target.monster === MONSTERS.woodenDummy);
       if (dummy) {
         zones.push({
@@ -237,6 +246,18 @@ export class TrainingScene extends Phaser.Scene {
           }],
         });
       }
+    }
+    const portal = this.map.portal;
+    if (portal) {
+      drawPortal(this, portal);
+      zones.push({ x: portal.x, groundY: portal.y, title: portal.label, titleHeight: 111, stands: [],
+        notes: [{ offsetX: 0, height: 92, label: 'E 입장' }] });
+    }
+    if (this.boss?.start === 'trigger') {
+      const { x, y } = TEST_BOSS.trigger;
+      zones.push({ x, groundY: y, stands: [], notes: [{ offsetX: 0, height: 88, label: '보스전 시작 표식' }] });
+    }
+    if (zones.length) {
       this.testZones = new TestZoneStands(this, this.hud.testZones, zones,
         () => this.ready && !this.paused && !this.traveling, () => this.playUiSound());
       this.testZones.sync(this.cameras.main);
@@ -261,15 +282,16 @@ export class TrainingScene extends Phaser.Scene {
 
   dialogueContext(): DialogueContext | null {
     const child = this.villageView?.residents.find(item => item.id === 'pink-rabbit-child');
-    if (!this.ready || !child) return null;
+    if (!this.ready || (!child && !this.boss)) return null;
     const state = this.player.state;
     const camera = this.cameras.main;
     const x = Math.floor(camera.scrollX), y = Math.floor(camera.scrollY);
     return {
-      canStart: !this.paused && !this.traveling && state.grounded && !state.attack && !state.throwAction && Math.abs(state.x - child.sprite.x) <= 70,
+      canStart: Boolean(child && !this.paused && !this.traveling && state.grounded && !state.attack && !state.throwAction && Math.abs(state.x - child.sprite.x) <= 70),
       paused: this.paused,
       player: { x: this.actor.x - x, top: this.actor.y - 80 - y },
-      child: { x: child.sprite.x - x, top: child.groundY - child.visibleHeight - y },
+      child: child ? { x: child.sprite.x - x, top: child.groundY - child.visibleHeight - y }
+        : { x: TEST_BOSS.x - x, top: TEST_BOSS.y - 66 - y },
     };
   }
 
@@ -298,6 +320,17 @@ export class TrainingScene extends Phaser.Scene {
 
   playUiSound(): void {
     if (this.ready) this.sfx.play('ui', 0.22);
+  }
+
+  enterPortal(): void {
+    const portal = this.map.portal;
+    const state = this.player.state;
+    if (!portal || !this.options.onExit || !this.ready || this.paused || this.traveling || this.dialogueActive
+      || !state.grounded || state.y !== portal.y || state.dash || Math.abs(state.x - portal.x) > 26) return;
+    this.traveling = true;
+    this.player.haltGroundMotion();
+    this.playUiSound();
+    this.options.onExit(portal);
   }
 
   resetPlayer(): void {
@@ -329,6 +362,8 @@ export class TrainingScene extends Phaser.Scene {
     this.swingArc = null;
     this.impactSlashCount = 0;
     for (const target of this.targets) this.resetTarget(target);
+    this.boss?.reset();
+    this.hud.updateBoss(null);
     this.setPaused(false);
   }
 
@@ -336,6 +371,7 @@ export class TrainingScene extends Phaser.Scene {
     const state = this.player.state;
     return {
       mapId: this.map.id, mapWidth: this.map.width,
+      boss: this.boss ? { start: this.boss.start, fill: this.boss.fill } : null,
       sakura: this.villageView?.sakura.snapshot() ?? null,
       rain: this.villageView?.rain?.snapshot() ?? null,
       traveling: this.traveling,
@@ -912,6 +948,9 @@ export class TrainingScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05);
     if (this.traveling) { this.renderAim(); this.updateBoundaryWalk(dt); return; }
     if (this.paused) { this.renderAim(); return; }
+    if (this.boss?.awaitsDialogue && !this.dialogueActive) {
+      this.options.onBossIntro?.(this.textures.getBase64(TEST_BOSS.texture), () => this.boss?.completeDialogue());
+    }
     // Starting to move also releases an impact freeze from a stationary swing.
     if (this.controls.movementAxis !== 0 || this.controls.hasDashRequest) this.hitStop = 0;
     this.elapsed += dt;
@@ -931,11 +970,11 @@ export class TrainingScene extends Phaser.Scene {
         this.handleEvents(this.player.step(input, FIXED_STEP));
         this.emitWallDust();
         const exit = !dashing && !this.npcTalking && this.player.state.grounded && crossedExit(this.map, this.player.state.x, input.axis);
-        if (exit && this.travel.onExit) {
+        if (exit && this.options.onExit) {
           this.traveling = true;
           this.controls.clear(); this.accumulator = 0;
           this.player.haltGroundMotion();
-          this.travel.onExit(exit);
+          this.options.onExit(exit);
           return;
         }
         const state = this.player.state;
@@ -962,6 +1001,10 @@ export class TrainingScene extends Phaser.Scene {
     this.renderPlayer(this.hitStop > 0 ? 0 : dt);
     this.renderEffects(dt);
     const state = this.player.state;
+    if (this.boss) {
+      this.boss.step(dt, state);
+      this.hud.updateBoss(this.boss.fill);
+    }
     if (!this.dialogueActive) {
       this.lookAhead = Phaser.Math.Linear(this.lookAhead, state.vx * 0.3, 1 - Math.exp(-dt * 3.5));
       const treeProximity = this.map.id === 'village' ? Math.max(0, 1 - Math.abs(state.x - SACRED_SAKURA.x) / 360) : 0;

@@ -1,0 +1,41 @@
+.boss-health {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(48cqw, 640px);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(8px, 1.15cqw, 18px);
+  padding: 7px clamp(8px, 1.2cqw, 16px);
+  color: #f0ddd7;
+  background: linear-gradient(90deg, transparent, #130e1cdd 14%, #130e1cdd 86%, transparent);
+}
+.boss-name {
+  font-size: clamp(10px, 1.26cqw, 17px);
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-shadow: 0 1px 3px #08070f;
+}
+.boss-health-track {
+  height: clamp(6px, .86cqw, 12px);
+  padding: 1px;
+  border: 1px solid #8c667c;
+  background: #211723;
+}
+.boss-health-fill {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(to bottom, #ea9b97 0 24%, #bf526e 24% 73%, #8b334e 73%);
+}
+.game-shell[data-map='boss'] .objective-tracker { display: none; }
+.game-shell[data-map='boss'].talking .test-zones { visibility: hidden; }
+.dialogue-card[data-mode='bottom'] .dialogue-participant[data-participant='boss'] img { image-rendering: pixelated; }
+
+@container (max-width: 680px) {
+  .boss-health { top: 54px; width: 63cqw; padding-block: 5px; }
+  .game-shell[data-map='boss'] .controls-hint { display: none; }
+}

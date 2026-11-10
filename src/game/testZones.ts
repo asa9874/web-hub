@@ -20,15 +20,18 @@ interface Stand {
 
 export interface TestZone {
   title?: string;
+  titleHeight?: number;
   x: number;
   groundY: number;
   stands: readonly Stand[];
+  notes?: readonly { offsetX: number; height: number; label: string }[];
 }
 
 interface Marker {
   node: HTMLElement;
   x: number;
   y: number;
+  height?: number;
 }
 
 function drawStand(scene: Phaser.Scene, x: number, groundY: number, stand: Stand): Phaser.GameObjects.Graphics {
@@ -61,7 +64,7 @@ function drawStand(scene: Phaser.Scene, x: number, groundY: number, stand: Stand
 
 export class TestZoneStands {
   private readonly layer = document.createElement('div');
-  private readonly groups: { group: HTMLElement; title?: Marker; stands: Marker[] }[];
+  private readonly groups: { group: HTMLElement; markers: Marker[] }[];
   private readonly refreshers: (() => void)[] = [];
   private scrollX = NaN;
   private scrollY = NaN;
@@ -74,7 +77,7 @@ export class TestZoneStands {
     this.groups = zones.map(zone => {
       const group = document.createElement('div');
       group.className = 'test-zone';
-      let title: Marker | undefined;
+      const markers: Marker[] = [];
       if (zone.title) {
         group.setAttribute('role', 'group');
         group.setAttribute('aria-label', zone.title);
@@ -83,9 +86,16 @@ export class TestZoneStands {
         node.textContent = zone.title;
         node.setAttribute('aria-hidden', 'true');
         group.append(node);
-        title = { node, x: zone.x, y: zone.groundY - TITLE_HEIGHT };
+        markers.push({ node, x: zone.x, y: zone.groundY - (zone.titleHeight ?? TITLE_HEIGHT) });
       }
-      const stands = zone.stands.map(stand => {
+      for (const note of zone.notes ?? []) {
+        const node = document.createElement('span');
+        node.className = 'test-zone-note';
+        node.textContent = note.label;
+        group.append(node);
+        markers.push({ node, x: zone.x + note.offsetX, y: zone.groundY - note.height });
+      }
+      for (const stand of zone.stands) {
         const x = zone.x + stand.offsetX;
         const cap = drawStand(scene, x, zone.groundY, stand);
         const node = document.createElement('div');
@@ -120,10 +130,10 @@ export class TestZoneStands {
         });
         node.append(label, button);
         group.append(node);
-        return { node, x, y: zone.groundY };
-      });
+        markers.push({ node, x, y: zone.groundY, height: LABEL_HEIGHT });
+      }
       this.layer.append(group);
-      return { group, title, stands };
+      return { group, markers };
     });
     host.append(this.layer);
     scene.events.once('shutdown', () => this.layer.remove());
@@ -141,17 +151,16 @@ export class TestZoneStands {
     if (scrollX === this.scrollX && scrollY === this.scrollY) return;
     this.scrollX = scrollX;
     this.scrollY = scrollY;
-    const place = ({ node, x, y }: Marker, height = 0) => {
+    const place = ({ node, x, y, height = 0 }: Marker) => {
       const left = x - scrollX;
       const top = y - scrollY;
       node.hidden = left < 0 || left > camera.width || top < 0 || top - height > camera.height;
       node.style.left = `${left / camera.width * 100}%`;
       node.style.top = `${top / camera.height * 100}%`;
     };
-    for (const { group, title, stands } of this.groups) {
-      if (title) place(title);
-      for (const stand of stands) place(stand, LABEL_HEIGHT);
-      group.hidden = (!title || title.node.hidden) && stands.every(stand => stand.node.hidden);
+    for (const { group, markers } of this.groups) {
+      for (const marker of markers) place(marker);
+      group.hidden = markers.every(marker => marker.node.hidden);
     }
   }
 }

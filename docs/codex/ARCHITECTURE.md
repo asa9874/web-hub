@@ -25,11 +25,13 @@
 | `src/ui/pauseVolume.ts`, `src/main.ts` | 일시정지 소리 슬라이더·브라우저 저장·배경음과 Phaser 효과음 음량 연결 |
 | `src/game/world.ts`, `maps.ts` | 충돌면·재질·시작점·맵 선택 |
 | `src/game/mapTravel.ts` | 연결된 경계의 근접·바깥 방향 이동 판정 |
+| `src/game/bossEncounter.ts`, `bossScenery.ts` | 달그늘 목인 설정·대사, 대화/접지 시작 조건, 체력바 충전과 보스존 배경·포탈 |
 | `src/game/plainScenery.ts` | 단차 없는 테스트 맵 배경 |
 | `src/game/monsters.ts` | 몬스터 종류별 체력·접촉 피해·몸체·그림 설정 |
 | `src/game/monsterAttack.ts`, `monsterAttackVisual.ts` | 몬스터의 공격 시간·방향·판정과 상태별 도트·바닥 예고 |
 | `src/game/testZones.ts` | 테스트 존 스탠드·이름표·카메라에 맞춘 클릭 영역과 정리 |
 | `src/ui/playerHealthHUD.ts` | 플레이어 체력선·숫자와 피격 잔상·회복 빛 |
+| `src/ui/bossHealth.css`, `src/main.ts` | 상단 보스 이름·체력바 표시, 입장 대화 완료 연결 |
 | `src/main.ts`, `src/ui/mapTransition.ts` | 맵 이동 시 장면 수명·입력 차단·암전·도착 지역명 |
 | `src/game/scenery.ts` | 연무장 배경과 공통 텍스처 |
 | `src/game/villageData.ts` | 가옥·노점·주민·광원 입력, 모모 범위와 대기 시간 |
@@ -91,7 +93,7 @@
 
 ## 맵 이동
 
-맵 이동은 `maps.ts`의 출구·도착점과 `mapTravel.ts`의 순수 판정을 따른다. 기존 장면은 **stop 후 remove**하여 조명 SHUTDOWN 정리를 실행한다. 새 장면을 등록한 뒤 CREATE를 기다린다. 장면 등록 전에는 주입된 `scene.events`를 사용하지 않는다. 정적 생성 텍스처는 재사용한다. 상세는 [맵 이동](../map-travel.md)에 있다.
+맵 이동은 `maps.ts`의 출구·포탈·도착점과 `mapTravel.ts`의 경계 판정을 따른다. 포탈은 접지 상태에서 `E`로 작동하며 경계 걷기 없이 공통 암전을 사용한다. 기존 장면은 **stop 후 remove**하여 조명 SHUTDOWN 정리를 실행한다. 새 장면을 등록한 뒤 CREATE를 기다린다. 장면 등록 전에는 주입된 `scene.events`를 사용하지 않는다. 정적 생성 텍스처는 재사용한다. 상세는 [맵 이동](../map-travel.md)에 있다.
 
 ## 개발용 관측값
 

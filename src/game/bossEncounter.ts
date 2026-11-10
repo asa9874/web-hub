@@ -1,0 +1,44 @@
+import type { DialogueLine } from './dialogue.ts';
+
+export const TEST_BOSS = {
+  name: '달그늘 목인', texture: 'training-dummy', x: 438, y: 304, health: 100,
+  trigger: { x: 318, y: 304, width: 42 },
+  dialogue: [
+    { speaker: 'boss', expression: 'default', text: '달빛 아래 여기까지 온 검객이군.' },
+    { speaker: 'seolwol', expression: 'default', text: '잠깐. 목인이 말을 해?' },
+    { speaker: 'boss', expression: 'default', text: '칼을 들어라. 이야기는 그다음이다.' },
+  ] satisfies readonly DialogueLine[],
+};
+
+export type BossStart = 'dialogue' | 'trigger';
+const FILL_SECONDS = 1.2;
+
+export class BossEncounter {
+  private age: number | null = null;
+
+  constructor(readonly start: BossStart, private readonly reducedMotion: boolean) {}
+
+  get awaitsDialogue(): boolean { return this.start === 'dialogue' && this.age === null; }
+  get fill(): number | null {
+    if (this.age === null) return null;
+    return 1 - (1 - Math.min(1, this.age / FILL_SECONDS)) ** 2;
+  }
+
+  completeDialogue(): void {
+    if (this.awaitsDialogue) this.begin();
+  }
+
+  step(dt: number, feet: { x: number; y: number; grounded: boolean }): void {
+    if (this.age !== null) {
+      this.age = Math.min(FILL_SECONDS, this.age + dt);
+      return;
+    }
+    const trigger = TEST_BOSS.trigger;
+    if (this.start === 'trigger' && feet.grounded && feet.y === trigger.y
+      && Math.abs(feet.x - trigger.x) <= trigger.width / 2) this.begin();
+  }
+
+  reset(): void { this.age = null; }
+
+  private begin(): void { this.age = this.reducedMotion ? FILL_SECONDS : 0; }
+}

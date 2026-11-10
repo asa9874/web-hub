@@ -3,7 +3,7 @@ import childDefault from '../../assets/characters/pink-rabbit-npc/portrait-defau
 import childHappy from '../../assets/characters/pink-rabbit-npc/portrait-v5.png?url';
 import seolwolPortrait from '../../assets/characters/rabbit-samurai-portrait.png?url';
 import { DialogueSession, VILLAGE_GREETING, VILLAGE_SMALL_TALK } from '../game/dialogue.ts';
-import type { DialogueContext, DialogueMode, DialogueSpeaker } from '../game/dialogue.ts';
+import type { DialogueContext, DialogueLine, DialogueMode, DialogueSpeaker } from '../game/dialogue.ts';
 import { CHARACTER_NAMES } from '../game/characterIdentity.ts';
 
 interface Host {
@@ -11,6 +11,12 @@ interface Host {
   setActive: (value: boolean) => void;
   setTalking: (value: boolean) => void;
   available: () => boolean;
+}
+
+interface CinematicDialogue {
+  name: string;
+  portrait: string;
+  complete: () => void;
 }
 
 export class DialogueUI {
@@ -24,7 +30,8 @@ export class DialogueUI {
   private readonly participants: Record<DialogueSpeaker, HTMLElement>;
   private readonly name: HTMLElement;
   private readonly text: HTMLElement;
-  private mode: DialogueMode = 'floating';
+  private villageMode: DialogueMode = 'floating';
+  private cinematic: CinematicDialogue | null = null;
   private lastTime = performance.now();
   private shownLine = -1;
   private shortTalkAge = 0;
@@ -34,8 +41,8 @@ export class DialogueUI {
     const requested = new URLSearchParams(location.search).get('dialogue');
     let stored: string | null = null;
     try { stored = localStorage.getItem('seolwol-dialogue-mode'); } catch { /* Private browsing can disable storage. */ }
-    if (requested === 'bottom' || requested === 'floating') this.mode = requested;
-    else if (stored === 'bottom' || stored === 'floating') this.mode = stored;
+    if (requested === 'bottom' || requested === 'floating') this.villageMode = requested;
+    else if (stored === 'bottom' || stored === 'floating') this.villageMode = stored;
     this.layer.className = 'dialogue-layer';
     this.layer.innerHTML = `
       <button class="talk-prompt" aria-label="${CHARACTER_NAMES.child}와 대화" hidden><kbd>E</kbd> 대화</button>
@@ -43,6 +50,7 @@ export class DialogueUI {
         <div class="dialogue-portrait dialogue-floating-portrait"><img alt="" draggable="false"></div>
         <div class="dialogue-portrait dialogue-participant" data-participant="seolwol" data-side="left"><img alt="설월" draggable="false"></div>
         <div class="dialogue-portrait dialogue-participant" data-participant="child" data-side="right"><img alt="${CHARACTER_NAMES.child}" draggable="false"></div>
+        <div class="dialogue-portrait dialogue-participant" data-participant="boss" data-side="right" hidden><img alt="" draggable="false"></div>
         <div class="dialogue-content">
           <div class="dialogue-heading"><h2 class="dialogue-name"></h2></div>
           <p class="dialogue-text" aria-live="off"></p>
@@ -57,6 +65,7 @@ export class DialogueUI {
     this.participants = {
       seolwol: this.find('[data-participant="seolwol"]'),
       child: this.find('[data-participant="child"]'),
+      boss: this.find('[data-participant="boss"]'),
     };
     this.text = this.find('.dialogue-text');
     this.prompt.addEventListener('click', () => this.open());
@@ -68,26 +77,43 @@ export class DialogueUI {
     });
     window.addEventListener('keydown', event => this.keyDown(event), { capture: true });
     // Preload approved expressions so the first change does not flash an empty portrait.
-    for (const url of [childDefault, childHappy, seolwolPortrait]) {
-      const image = new Image(); image.decoding = 'sync'; image.draggable = false; image.src = url;
-      this.portraits.set(url, image); void image.decode().catch(() => {});
-      const participant = new Image(); participant.decoding = 'sync'; participant.draggable = false; participant.src = url;
-      this.participantPortraits.set(url, participant); void participant.decode().catch(() => {});
-    }
-    this.setMode(this.mode);
+    for (const url of [childDefault, childHappy, seolwolPortrait]) this.loadPortrait(url);
+    this.setMode(this.villageMode);
     requestAnimationFrame(time => this.tick(time));
     if (import.meta.env.DEV) window.__dialogue = { snapshot: () => this.snapshot() };
   }
 
   private find<T extends HTMLElement>(selector: string): T { return this.layer.querySelector<T>(selector)!; }
+  private get mode(): DialogueMode { return this.cinematic ? 'bottom' : this.villageMode; }
   get isOpen(): boolean { return this.session.active; }
   get blocksGameplay(): boolean { return this.isOpen && this.mode === 'bottom'; }
+
+  private loadPortrait(url: string): void {
+    if (this.portraits.has(url)) return;
+    for (const portraits of [this.portraits, this.participantPortraits]) {
+      const image = new Image(); image.decoding = 'sync'; image.draggable = false; image.src = url;
+      portraits.set(url, image); void image.decode().catch(() => {});
+    }
+  }
 
   private open(): void {
     const context = this.host.context();
     if (!context?.canStart || !this.host.available() || this.isOpen) return;
+    this.start(this.mode === 'floating' ? VILLAGE_SMALL_TALK : VILLAGE_GREETING, context);
+  }
+
+  openCinematic(lines: readonly DialogueLine[], cinematic: CinematicDialogue): void {
+    const context = this.host.context();
+    if (!context || context.paused || !this.host.available() || this.isOpen) return;
+    this.loadPortrait(cinematic.portrait);
+    this.cinematic = cinematic;
+    this.applyMode('bottom');
+    this.start(lines, context);
+  }
+
+  private start(lines: readonly DialogueLine[], context: DialogueContext): void {
     this.previousFocus = document.activeElement as HTMLElement;
-    this.session.start(this.mode === 'floating' ? VILLAGE_SMALL_TALK : VILLAGE_GREETING); this.shownLine = -1; this.shortTalkAge = 0;
+    this.session.start(lines); this.shownLine = -1; this.shortTalkAge = 0;
     this.panel.hidden = false; this.prompt.hidden = true;
     this.syncInteraction();
     this.render(); this.position(context);
@@ -99,13 +125,19 @@ export class DialogueUI {
     this.session.close(); this.finish();
   }
 
-  private finish(): void {
+  private finish(completed = false): void {
+    const cinematic = this.cinematic;
     this.panel.hidden = true; this.host.setActive(false); this.host.setTalking(false);
     this.layer.dataset.blocking = 'false';
     document.querySelector('.game-shell')?.classList.remove('talking');
     this.setHudInert(false);
     if (this.previousFocus?.isConnected && this.previousFocus !== document.body) this.previousFocus.focus({ preventScroll: true });
     else document.getElementById('game')?.focus({ preventScroll: true });
+    if (cinematic) {
+      this.cinematic = null;
+      this.applyMode(this.villageMode);
+      if (completed) cinematic.complete();
+    }
   }
 
   private setHudInert(value: boolean): void {
@@ -115,19 +147,14 @@ export class DialogueUI {
   private advance(): void {
     this.shortTalkAge = 0;
     this.session.advance();
-    if (!this.isOpen) this.finish(); else this.render();
+    if (!this.isOpen) this.finish(true); else this.render();
   }
 
   private setMode(mode: DialogueMode): void {
     const changed = this.mode !== mode;
     if (this.isOpen && mode === 'bottom' && !this.host.context()?.canStart) this.close();
-    this.mode = mode; this.panel.dataset.mode = mode;
-    this.panel.setAttribute('role', mode === 'floating' ? 'status' : 'dialog');
-    if (mode === 'bottom') this.panel.setAttribute('aria-modal', 'true');
-    else this.panel.removeAttribute('aria-modal');
-    this.find('.dialogue-instructions').textContent = mode === 'bottom'
-      ? '화면을 클릭하거나 Z 또는 Enter로 대사를 진행합니다. Esc로 닫습니다.'
-      : '짧은 대화는 자동으로 진행됩니다. 클릭, E 또는 Enter로 진행하거나 Esc로 닫을 수 있습니다.';
+    this.villageMode = mode;
+    this.applyMode(mode);
     try { localStorage.setItem('seolwol-dialogue-mode', mode); } catch { /* Optional preference. */ }
     if (this.isOpen && changed) {
       this.session.start(mode === 'floating' ? VILLAGE_SMALL_TALK : VILLAGE_GREETING);
@@ -135,6 +162,18 @@ export class DialogueUI {
       this.syncInteraction(); this.render(); this.focusCurrentMode();
     }
     const context = this.host.context(); if (context) this.position(context);
+  }
+
+  private applyMode(mode: DialogueMode): void {
+    this.panel.dataset.mode = mode;
+    this.panel.setAttribute('role', mode === 'floating' ? 'status' : 'dialog');
+    this.panel.setAttribute('aria-label', this.cinematic ? `${this.cinematic.name}과 대화` : '마을 주민과 대화');
+    if (mode === 'bottom') this.panel.setAttribute('aria-modal', 'true');
+    else this.panel.removeAttribute('aria-modal');
+    this.find('.dialogue-instructions').textContent = this.cinematic
+      ? '화면을 클릭하거나 Z 또는 Enter로 대사를 진행합니다. Esc로 건너뜁니다.'
+      : mode === 'bottom' ? '화면을 클릭하거나 Z 또는 Enter로 대사를 진행합니다. Esc로 닫습니다.'
+      : '짧은 대화는 자동으로 진행됩니다. 클릭, E 또는 Enter로 진행하거나 Esc로 닫을 수 있습니다.';
   }
 
   private syncInteraction(): void {
@@ -153,14 +192,17 @@ export class DialogueUI {
   private keyDown(event: KeyboardEvent): void {
     if (event.repeat || !this.host.available()) return;
     if (!this.isOpen) {
-      if (event.code === 'KeyE' && !(event.target instanceof HTMLSelectElement)) { event.preventDefault(); this.open(); }
+      if (event.code === 'KeyE' && !(event.target instanceof HTMLSelectElement) && this.host.context()?.canStart) {
+        event.preventDefault(); this.open();
+      }
       return;
     }
     const consume = () => { event.preventDefault(); event.stopImmediatePropagation(); };
-    if (event.code === 'Escape') { consume(); this.close(); }
+    if (event.code === 'Escape') { consume(); this.session.close(); this.finish(true); }
     else if (['KeyE','Enter','Space'].includes(event.code) || (event.code === 'KeyZ' && this.mode === 'bottom')) { consume(); this.advance(); }
     else if (event.code === 'Digit1' || event.code === 'Digit2') {
-      consume(); this.setMode(event.code === 'Digit1' ? 'bottom' : 'floating');
+      consume();
+      if (!this.cinematic) this.setMode(event.code === 'Digit1' ? 'bottom' : 'floating');
     } else if (event.code === 'Tab' && this.mode === 'bottom') {
       consume(); this.panel.focus({ preventScroll: true });
     }
@@ -170,23 +212,25 @@ export class DialogueUI {
     const session = this.session;
     if (this.shownLine !== session.index) {
       this.shownLine = session.index;
-      const child = session.line.speaker === 'child';
-      const src = child ? (session.line.expression === 'happy' ? childHappy : childDefault) : seolwolPortrait;
+      const { speaker, expression } = session.line;
+      const src = speaker === 'boss' ? this.cinematic!.portrait
+        : speaker === 'child' ? (expression === 'happy' ? childHappy : childDefault) : seolwolPortrait;
       const portrait = this.portraits.get(src)!;
       if (portrait !== this.portrait) { this.portrait.replaceWith(portrait); this.portrait = portrait; }
       const speakers = new Set(session.lines.map(line => line.speaker));
       this.panel.dataset.layout = speakers.size === 2 ? 'duo' : 'single';
       if (session.index === 0) {
         this.setParticipantPortrait('seolwol', seolwolPortrait);
-        this.setParticipantPortrait('child', childDefault);
+        if (this.cinematic) this.setParticipantPortrait('boss', this.cinematic.portrait);
+        else this.setParticipantPortrait('child', childDefault);
       }
       this.setParticipantPortrait(session.line.speaker, src);
-      for (const speaker of ['seolwol', 'child'] as const) {
-        const slot = this.participants[speaker];
-        slot.hidden = !speakers.has(speaker);
-        slot.dataset.speaking = String(speaker === session.line.speaker);
+      for (const participant of ['seolwol', 'child', 'boss'] as const) {
+        const slot = this.participants[participant];
+        slot.hidden = !speakers.has(participant);
+        slot.dataset.speaking = String(participant === speaker);
       }
-      this.name.textContent = CHARACTER_NAMES[session.line.speaker];
+      this.name.textContent = this.speakerName(speaker);
       this.portrait.alt = `${this.name.textContent} ${session.line.expression === 'happy' ? '웃는' : '기본'} 표정`;
       this.panel.dataset.speaker = session.line.speaker;
       this.panel.dataset.expression = session.line.expression;
@@ -204,7 +248,11 @@ export class DialogueUI {
     const image = this.participantPortraits.get(src)!;
     const previous = slot.querySelector('img')!;
     if (previous !== image) previous.replaceWith(image);
-    image.alt = `${CHARACTER_NAMES[speaker]} ${src === childHappy ? '웃는' : '기본'} 표정`;
+    image.alt = `${this.speakerName(speaker)} ${src === childHappy ? '웃는' : '기본'} 표정`;
+  }
+
+  private speakerName(speaker: DialogueSpeaker): string {
+    return speaker === 'boss' ? this.cinematic!.name : CHARACTER_NAMES[speaker];
   }
 
   private position(context: DialogueContext): void {

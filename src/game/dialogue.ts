@@ -1,4 +1,4 @@
-export type DialogueSpeaker = 'child' | 'seolwol';
+export type DialogueSpeaker = 'child' | 'seolwol' | 'boss';
 export type DialogueExpression = 'default' | 'happy';
 export type DialogueMode = 'bottom' | 'floating';
 export interface DialogueLine { speaker: DialogueSpeaker; expression: DialogueExpression; text: string }

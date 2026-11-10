@@ -12,8 +12,8 @@ export class GameInput {
   private readonly onKeyDown: (event: KeyboardEvent) => void;
   private readonly onKeyUp: (event: KeyboardEvent) => void;
 
-  constructor(private readonly surface: HTMLElement, commands: { pause: () => void; reset: () => void; blur: () => void; blocked?: () => boolean; aimAt: (position: AimPoint) => AimPoint | null }) {
-    const captured = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'ShiftLeft', 'ShiftRight', 'KeyZ', 'Escape', 'KeyR']);
+  constructor(private readonly surface: HTMLElement, commands: { pause: () => void; reset: () => void; blur: () => void; interact: () => void; blocked?: () => boolean; aimAt: (position: AimPoint) => AimPoint | null }) {
+    const captured = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'ShiftLeft', 'ShiftRight', 'KeyZ', 'Escape', 'KeyR', 'KeyE']);
     this.onKeyDown = event => {
       if (commands.blocked?.()) { this.clear(); return; }
       if (!captured.has(event.code)) return;
@@ -24,6 +24,7 @@ export class GameInput {
       if (event.code === 'KeyZ') this.attackPressed = true;
       if (event.code === 'Escape') commands.pause();
       if (event.code === 'KeyR') commands.reset();
+      if (event.code === 'KeyE') commands.interact();
     };
     this.onKeyUp = event => {
       if (commands.blocked?.()) { this.clear(); return; }

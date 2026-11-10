@@ -16,6 +16,7 @@
     "test:audio": "node tests/audio-smoke.mjs",
     "test:sakura": "node tests/sakura-smoke.mjs",
     "test:browser": "node tests/browser-smoke.mjs",
+    "test:boss": "node tests/boss-smoke.mjs",
     "test:codex": "node tests/codex-smoke.mjs",
     "test:throw": "node tests/throw-smoke.mjs",
     "test:village": "node tests/village-smoke.mjs",
