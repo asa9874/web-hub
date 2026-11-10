@@ -137,19 +137,26 @@ try {
   });
   assert.equal((await snapshot()).airJumpsRemaining, 1);
   assert.equal((await snapshot()).groundParticles.bursts.jump, 1);
+  assert.deepEqual((await snapshot()).airJumpEffects, []);
   await page.keyboard.down('Space');
   await page.waitForFunction(() => {
     const state = window.__seolwol.snapshot();
     return state.airJumpsRemaining === 0 && state.vy < -200;
   });
-  await page.waitForTimeout(300);
-  await page.keyboard.up('Space');
+  await page.waitForFunction(() => window.__seolwol.snapshot().airJumpEffects[0]?.frame >= 3);
+  const launch = await snapshot();
+  assert.equal(launch.airJumpEffects.length, 1);
+  assert.equal(launch.airJumpEffects[0].x, Math.round(launch.x));
+  assert.ok(launch.airJumpEffects[0].y > launch.y, 'air impact stays below the rising player at the takeoff point');
+  await page.screenshot({ path: 'test-results/seolwol-air-step.png' });
   await page.waitForFunction(() => {
     const state = window.__seolwol.snapshot();
     return !state.grounded && Math.abs(state.vy) < 30;
   });
+  await page.keyboard.up('Space');
   results.doubleJumpHeight = 304 - (await snapshot()).y;
   assert.equal((await snapshot()).groundParticles.bursts.jump, 1, 'air jump must not emit stone dust');
+  assert.deepEqual((await snapshot()).airJumpEffects, [], 'air impact is cleaned up while the player is still in the air');
   assert.equal((await snapshot()).groundParticles.bursts.land, 0);
   assert.ok(results.doubleJumpHeight > results.highJumpHeight * 1.8);
   await page.screenshot({ path: 'test-results/seolwol-double-jump.png' });

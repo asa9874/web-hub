@@ -100,7 +100,7 @@ export interface PlayerState {
 }
 
 export type PlayerEvent =
-  | { type: 'jump'; airborne: boolean }
+  | { type: 'jump'; kind: 'ground' | 'wall' | 'air'; x: number; y: number }
   | { type: 'land'; impact: number }
   | { type: 'attack' }
   | { type: 'throwRelease'; x: number; y: number; facing: 1 | -1; aim?: AimPoint }
@@ -195,7 +195,7 @@ export class PlayerController {
     state.throwAction = null;
     state.comboStep = 0;
     state.comboTimer = 0;
-    events.push({ type: 'jump', airborne: airborne || Boolean(wall) });
+    events.push({ type: 'jump', kind: wall ? 'wall' : airborne ? 'air' : 'ground', x: state.x, y: state.y });
   }
 
   private startAttack(stage: ComboStep, facing: 1 | -1, events: PlayerEvent[], queued = 0): void {

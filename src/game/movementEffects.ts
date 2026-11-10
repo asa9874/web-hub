@@ -3,9 +3,14 @@ import { MOVEMENT } from './controller.ts';
 import type { PlayerEvent } from './controller.ts';
 import burstUrl from '../../assets/effects/dash/seolwol-dash-burst.png?url';
 import burstData from '../../assets/effects/dash/seolwol-dash-burst.json';
+import airStepUrl from '../../assets/effects/air-jump/seolwol-air-step.png?url';
+import airStepData from '../../assets/effects/air-jump/seolwol-air-step.json';
 
-const BURST = burstData.meta.pixelfx;
-const BURST_KEY = 'seolwol-dash-burst';
+const BURSTS = {
+  dash: { key: 'seolwol-dash-burst', url: burstUrl, ...burstData.meta.pixelfx },
+  airJump: { key: 'seolwol-air-step', url: airStepUrl, ...airStepData.meta.pixelfx },
+};
+type BurstKind = keyof typeof BURSTS;
 const STAMP_INTERVAL = 32;
 const ECHO_LIFE = 0.16;
 const BODY_CENTER = 40;
@@ -20,17 +25,19 @@ interface Echo {
   length: number;
 }
 
-export class DashEffects {
+export class MovementEffects {
   private readonly lines: Phaser.GameObjects.Graphics;
   private echoes: Echo[] = [];
-  private bursts: { image: Phaser.GameObjects.Image; age: number }[] = [];
+  private bursts: { kind: BurstKind; image: Phaser.GameObjects.Image; age: number }[] = [];
   private path?: { x: number; y: number; dx: number; dy: number; distance: number; nextStamp: number };
   readonly kick = { x: 0, y: 0 };
 
   static preload(scene: Phaser.Scene): void {
-    if (scene.textures.exists(BURST_KEY)) return;
-    const [frameWidth, frameHeight] = BURST.frameSize;
-    scene.load.spritesheet(BURST_KEY, burstUrl, { frameWidth, frameHeight });
+    for (const clip of Object.values(BURSTS)) {
+      if (scene.textures.exists(clip.key)) continue;
+      const [frameWidth, frameHeight] = clip.frameSize;
+      scene.load.spritesheet(clip.key, clip.url, { frameWidth, frameHeight });
+    }
   }
 
   constructor(private readonly scene: Phaser.Scene, private readonly reducedMotion: boolean) {
@@ -42,7 +49,7 @@ export class DashEffects {
     const { x, y, directionX: dx, directionY: dy } = event;
     this.path = { x, y, dx, dy, distance: 0, nextStamp: STAMP_INTERVAL };
     this.stamp(actor, x, y, dx, dy, 0);
-    this.burst(x, y - BODY_CENTER, Math.atan2(dy, dx), 1);
+    this.burst('dash', x, y - BODY_CENTER, Math.atan2(dy, dx), 1);
     this.kick.x = dx * 2.5;
     this.kick.y = dy * 1.8;
   }
@@ -67,13 +74,17 @@ export class DashEffects {
     this.path = undefined;
     const { x, y, directionX: dx, directionY: dy } = event;
     if (event.contact === 'wall') {
-      this.burst(x + Math.sign(dx) * MOVEMENT.bodyHalfWidth, y - BODY_CENTER, dx > 0 ? 0 : Math.PI, 0.72);
+      this.burst('dash', x + Math.sign(dx) * MOVEMENT.bodyHalfWidth, y - BODY_CENTER, dx > 0 ? 0 : Math.PI, 0.72);
     } else if (event.contact === 'floor' || event.contact === 'ceiling') {
       const floor = event.contact === 'floor';
-      this.burst(x, floor ? y : y - MOVEMENT.bodyHeight, floor ? Math.PI / 2 : -Math.PI / 2, 0.63);
+      this.burst('dash', x, floor ? y : y - MOVEMENT.bodyHeight, floor ? Math.PI / 2 : -Math.PI / 2, 0.63);
     } else {
-      this.burst(x, y - BODY_CENTER, Math.atan2(dy, dx), 0.52);
+      this.burst('dash', x, y - BODY_CENTER, Math.atan2(dy, dx), 0.52);
     }
+  }
+
+  airJump(x: number, y: number): void {
+    if (!this.reducedMotion) this.burst('airJump', x, y);
   }
 
   private stamp(actor: Phaser.GameObjects.Sprite, x: number, y: number, dx: number, dy: number, length: number): void {
@@ -83,12 +94,13 @@ export class DashEffects {
     this.echoes.push({ image, age: 0, dx, dy, length });
   }
 
-  private burst(x: number, y: number, angle: number, scale: number): void {
-    const [width, height] = BURST.frameSize;
-    const [px, py] = BURST.pivot;
-    const image = this.scene.add.image(Math.round(x), Math.round(y), BURST_KEY, 0)
+  private burst(kind: BurstKind, x: number, y: number, angle = 0, scale = 1): void {
+    const clip = BURSTS[kind];
+    const [width, height] = clip.frameSize;
+    const [px, py] = clip.pivot;
+    const image = this.scene.add.image(Math.round(x), Math.round(y), clip.key, 0)
       .setOrigin(px / width, py / height).setRotation(angle).setScale(scale).setDepth(9.6);
-    this.bursts.push({ image, age: 0 });
+    this.bursts.push({ kind, image, age: 0 });
   }
 
   update(dt: number): void {
@@ -104,9 +116,10 @@ export class DashEffects {
       return true;
     });
     this.bursts = this.bursts.filter(burst => {
+      const clip = BURSTS[burst.kind];
       burst.age += dt;
-      const frame = Math.floor(burst.age * BURST.fps);
-      if (frame >= BURST.frames) { burst.image.destroy(); return false; }
+      const frame = Math.floor(burst.age * clip.fps);
+      if (frame >= clip.frames) { burst.image.destroy(); return false; }
       burst.image.setFrame(frame);
       return true;
     });
@@ -130,6 +143,8 @@ export class DashEffects {
   }
 
   snapshot() {
-    return { echoes: this.echoes.length, bursts: this.bursts.length };
+    const airJumpEffects = this.bursts.filter(burst => burst.kind === 'airJump')
+      .map(({ image }) => ({ x: image.x, y: image.y, frame: Number(image.frame.name) }));
+    return { dashEffects: { echoes: this.echoes.length, bursts: this.bursts.length - airJumpEffects.length }, airJumpEffects };
   }
 }

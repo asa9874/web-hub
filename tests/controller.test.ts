@@ -121,7 +121,7 @@ test('a wall jump kicks away even while pressing into the wall and preserves the
     assert.equal(player.state.wallSlide?.side, side);
     const { x, y } = player.state;
     const events = player.step(input({ axis: side, jumpPressed: true, jumpHeld: true }), dt);
-    assert.ok(events.some(event => event.type === 'jump' && event.airborne));
+    assert.ok(events.some(event => event.type === 'jump' && event.kind === 'wall'));
     assert.equal(player.state.facing, -side);
     for (let step = 0; step < 10; step++) player.step(input({ axis: side, jumpHeld: true }), dt);
     assert.equal(player.state.wallSlide, null);
@@ -301,8 +301,9 @@ test('double jump needs a new press, cancels falling velocity, rejects a third j
   assert.equal(player.state.airJumpsRemaining, 1, 'holding does not auto-trigger');
   assert.ok(player.state.vy > 0);
   player.step(input({ jumpReleased: true }), dt);
+  const { x, y } = player.state;
   const second = player.step(input({ jumpPressed: true, jumpHeld: true }), dt);
-  assert.ok(second.some(event => event.type === 'jump' && event.airborne));
+  assert.deepEqual(second.find(event => event.type === 'jump'), { type: 'jump', kind: 'air', x, y });
   assert.equal(player.state.airJumpsRemaining, 0);
   assert.ok(player.state.vy < -300);
   assert.ok(player.state.jumpHold < 0.02);
@@ -316,7 +317,7 @@ test('double jump needs a new press, cancels falling velocity, rejects a third j
   assert.equal(player.state.airJumpsRemaining, 1);
   player.step(input({ jumpPressed: true, jumpHeld: true }), dt);
   player.step(input({ jumpReleased: true }), dt);
-  assert.ok(player.step(input({ jumpPressed: true, jumpHeld: true }), dt).some(event => event.type === 'jump' && event.airborne));
+  assert.ok(player.step(input({ jumpPressed: true, jumpHeld: true }), dt).some(event => event.type === 'jump' && event.kind === 'air'));
 });
 
 test('the second jump also supports variable height', () => {
