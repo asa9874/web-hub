@@ -15,6 +15,12 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const state = () => page.evaluate(() => window.__seolwol.snapshot());
+  const throwAt = async (x, y) => {
+    const { cameraView } = await state();
+    const canvas = await page.locator('#game canvas').boundingBox();
+    await page.mouse.click(canvas.x + (x - cameraView.x) / cameraView.width * canvas.width,
+      canvas.y + (y - cameraView.y) / cameraView.height * canvas.height);
+  };
   const talk = () => page.evaluate(() => window.__dialogue.snapshot());
   const press = key => page.keyboard.press(key);
   const load = async query => {
@@ -128,6 +134,13 @@ try {
     const aim = window.__seolwol.snapshot().aim;
     return aim && Math.abs(aim.x - x) < 2 && Math.abs(aim.y - y) < 2;
   }, target);
+  await throwAt(758, 272);
+  await page.waitForFunction(() => {
+    const s = window.__seolwol.snapshot();
+    return s.boss.health === 92 && s.boss.trailHealth > 92 && s.shurikenImpacts.some(impact => impact.kind === 'blood');
+  });
+  assert.equal(await bar.getAttribute('aria-valuenow'), '92');
+  await page.waitForFunction(() => window.__seolwol.snapshot().boss.trailHealth === 92);
   await page.keyboard.down('Shift');
   await walkTo(69, 'ArrowLeft');
   await page.keyboard.up('Shift');
@@ -148,6 +161,9 @@ try {
   await load('map=boss&bossStart=trigger');
   assert.equal(await panel.isVisible(), false);
   assert.equal(await bar.isVisible(), false);
+  await throwAt(758, 272);
+  await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted > 0 && window.__seolwol.snapshot().shurikens.active.length === 0);
+  assert.equal((await state()).boss.health, 100, 'shots before the fight do not damage the boss');
   await walkTo(571, 'ArrowRight');
   await page.keyboard.down('ArrowUp');
   await walkTo(633, 'ArrowRight');
@@ -168,9 +184,13 @@ try {
   assert.ok(title.x >= 0 && title.y + title.height <= note.y,
     `the narrow-screen portal label remains readable: ${JSON.stringify({ title, note })}`);
   await page.screenshot({ path: `${output}/04-trigger-mobile.png` });
+  await throwAt(758, 272);
+  await page.waitForFunction(() => window.__seolwol.snapshot().boss.health === 92);
+  assert.equal((await state()).boss.trailHealth, 92, 'reduced motion skips the damage trail');
   await press('r');
   assert.equal(await bar.isVisible(), false);
   assert.equal((await state()).cameraZoom, 1);
+  assert.equal((await state()).boss.health, 100);
   assert.deepEqual(errors, []);
   console.log('Boss portal, dialogue, smooth zoom and pause, crisp source pixels, zoomed aim, ground trigger, and mobile reduced motion passed.');
 } finally {

@@ -23,8 +23,6 @@ export function buildBossArena(scene: Phaser.Scene, width: number, withTrigger: 
     arena.fillStyle(0xc79676); arena.fillRect(x - 4, 171, 8, 5);
     scene.add.image(x, 174, 'lantern-glow').setDepth(-1).setAlpha(0.65);
   }
-  scene.add.ellipse(TEST_BOSS.x, TEST_BOSS.y, 39, 7, 0x13101e, 0.7).setDepth(4);
-  scene.add.image(TEST_BOSS.x, TEST_BOSS.y, TEST_BOSS.texture).setOrigin(0.5, 1).setDepth(6);
   if (withTrigger) {
     const { x, y, width: plateWidth } = TEST_BOSS.trigger;
     floor.fillStyle(0x886459); floor.fillRect(x - plateWidth / 2, y - 2, plateWidth, 4);

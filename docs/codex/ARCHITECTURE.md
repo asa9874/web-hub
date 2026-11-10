@@ -25,7 +25,7 @@
 | `src/ui/pauseVolume.ts`, `src/main.ts` | 일시정지 소리 슬라이더·브라우저 저장·배경음과 Phaser 효과음 음량 연결 |
 | `src/game/world.ts`, `maps.ts` | 충돌면·재질·시작점·맵 선택 |
 | `src/game/mapTravel.ts` | 연결된 경계의 근접·바깥 방향 이동 판정 |
-| `src/game/bossEncounter.ts`, `bossScenery.ts` | 달그늘 목인 설정·대사, 대화/접지 시작 조건, 체력바 충전과 보스존 배경·포탈 |
+| `src/game/bossEncounter.ts`, `bossScenery.ts` | 달그늘 목인 설정·대사, 대화/접지 시작 조건, 체력바 충전·피해 잔상, 보스존 배경·포탈 |
 | `src/game/cameraFraming.ts` | 화면 배율과 월드 초점 전환, 가시 범위 계산, 화면 고정 레이어 |
 | `src/game/plainScenery.ts` | 단차 없는 테스트 맵 배경 |
 | `src/game/monsters.ts` | 몬스터 종류별 체력·접촉 피해·몸체·그림 설정 |

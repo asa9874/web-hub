@@ -42,14 +42,18 @@ const healthHUD = new PlayerHealthHUD(element('hp-track'), element('hp-current')
 const bossHUD = element('boss-health');
 const bossPortrait = element<HTMLImageElement>('boss-portrait');
 const bossFill = element('boss-health-fill');
+const bossTrail = element('boss-health-trail');
 element('boss-name').textContent = TEST_BOSS.name;
 const bossTrack = element('boss-health-track');
 bossTrack.setAttribute('aria-valuemin', '0');
 bossTrack.setAttribute('aria-valuemax', String(TEST_BOSS.health));
 bossTrack.setAttribute('aria-valuenow', String(TEST_BOSS.health));
-function updateBoss(fill: number | null): void {
+function updateBoss(fill: number | null, health = TEST_BOSS.health, trailHealth = health): void {
   bossHUD.hidden = fill === null;
-  bossFill.style.transform = `scaleX(${fill ?? 0})`;
+  const scale = (fill ?? 0) / TEST_BOSS.health;
+  bossFill.style.transform = `scaleX(${health * scale})`;
+  bossTrail.style.transform = `scaleX(${trailHealth * scale})`;
+  if (bossTrack.getAttribute('aria-valuenow') !== String(health)) bossTrack.setAttribute('aria-valuenow', String(health));
 }
 const testZones = element('test-zones');
 

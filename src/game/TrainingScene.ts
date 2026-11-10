@@ -50,7 +50,7 @@ interface Hud {
   loading: HTMLElement;
   action: HTMLElement;
   updateHealth: (current: number, instant?: boolean) => void;
-  updateBoss: (fill: number | null) => void;
+  updateBoss: (fill: number | null, health?: number, trailHealth?: number) => void;
   setBossPortrait: (src: string) => void;
   testZones: HTMLElement;
   hits: HTMLElement;
@@ -151,6 +151,7 @@ export class TrainingScene extends Phaser.Scene {
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly framing = new CameraFraming(this.reducedMotion);
   private readonly boss?: BossEncounter;
+  private bossTarget?: Target;
   private bossPortrait = '';
   private bossStarted = false;
 
@@ -224,6 +225,10 @@ export class TrainingScene extends Phaser.Scene {
       ...this.map.targets.map(x => this.addTarget(x, 304)),
       ...(this.map.monsters ?? []).map(({ x, y, kind }) => this.addTarget(x, y, kind)),
     ];
+    if (this.boss) {
+      this.bossTarget = this.addTarget(TEST_BOSS.x, TEST_BOSS.y, 'bossDummy');
+      this.targets.push(this.bossTarget);
+    }
     this.createExits();
     this.syncCamera(0);
     const zones: TestZone[] = [];
@@ -387,7 +392,10 @@ export class TrainingScene extends Phaser.Scene {
     const view = camera ? cameraView(camera) : null;
     return {
       mapId: this.map.id, mapWidth: this.map.width,
-      boss: this.boss ? { start: this.boss.start, fill: this.boss.fill } : null,
+      boss: this.boss && this.bossTarget ? {
+        start: this.boss.start, fill: this.boss.fill, health: this.bossTarget.health,
+        trailHealth: this.boss.trailHealth(this.bossTarget.health),
+      } : null,
       sakura: this.villageView?.sakura.snapshot() ?? null,
       rain: this.villageView?.rain?.snapshot() ?? null,
       traveling: this.traveling,
@@ -658,7 +666,7 @@ export class TrainingScene extends Phaser.Scene {
           this.sfx.play('chop', 0.19, 0.75);
         }
         if (result.hit && result.state) this.receiveMonsterDamage(monster.attack.damage, result.state.facing);
-      } else if (hitBoxesOverlap(body, target.bounds)) {
+      } else if ('contactDamage' in monster && hitBoxesOverlap(body, target.bounds)) {
         const state = this.player.state;
         const onLeft = state.x < target.x || (state.x === target.x && state.facing === 1);
         this.receiveMonsterDamage(monster.contactDamage, onLeft ? -1 : 1);
@@ -667,7 +675,8 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   private updateShurikens(): void {
-    const targets = this.targets.flatMap((target, id) => target.health > 0 ? [{ id, ...target.bounds }] : []);
+    const targets = this.targets.flatMap((target, id) => target.health > 0 && (target !== this.bossTarget || this.bossStarted)
+      ? [{ id, ...target.bounds }] : []);
     for (const impact of this.shurikens.step(FIXED_STEP, targets, this.map.surfaces)) {
       if (impact.surface) {
         const surface = impact.surface;
@@ -683,6 +692,7 @@ export class TrainingScene extends Phaser.Scene {
       if (target.health <= 0) continue;
       const fromLeft = impact.x <= target.x;
       const applied = this.damageTarget(target, fromLeft ? 1 : -1, SHURIKEN_DAMAGE);
+      if (target === this.bossTarget) this.boss?.recordDamage(target.health + applied);
       this.sfx.play('shurikenHit', 0.20);
       this.damageNumbers.show(applied, impact.x, impact.y, impact.facing, 'shuriken');
       const state = this.player.state;
@@ -703,7 +713,7 @@ export class TrainingScene extends Phaser.Scene {
       this.sfx.play('slash', state.attack.stage === 3 ? 0.34 : 0.25, state.attack.stage === 3 ? 0.85 : 1);
     }
     for (const target of this.targets) {
-      if (target.health === 0 || target.lastAttack === state.attack.id || !hitBoxesOverlap(bounds, target.bounds)) continue;
+      if (target === this.bossTarget || target.health === 0 || target.lastAttack === state.attack.id || !hitBoxesOverlap(bounds, target.bounds)) continue;
       target.lastAttack = state.attack.id;
       const timing = COMBO[state.attack.stage];
       const applied = this.damageTarget(target, state.attack.facing, timing.damage);
@@ -895,10 +905,12 @@ export class TrainingScene extends Phaser.Scene {
         if ('attack' in target.monster) {
           renderMonsterAttack(target.sprite, this.monsterEffects, target.attack, target.monster.attack, this.reducedMotion);
         }
-        const left = target.x - 19;
-        const top = target.sprite.y + 6;
-        this.vitals.fillStyle(0x211b2b); this.vitals.fillRect(left, top, 38, 5);
-        this.vitals.fillStyle(0xd9849f); this.vitals.fillRect(left + 1, top + 1, Math.ceil(36 * target.health / target.monster.maxHealth), 3);
+        if (target !== this.bossTarget) {
+          const left = target.x - 19;
+          const top = target.sprite.y + 6;
+          this.vitals.fillStyle(0x211b2b); this.vitals.fillRect(left, top, 38, 5);
+          this.vitals.fillStyle(0xd9849f); this.vitals.fillRect(left + 1, top + 1, Math.ceil(36 * target.health / target.monster.maxHealth), 3);
+        }
       } else if (!target.health && !target.broken) {
         target.health = DUMMY_HEALTH;
       }
@@ -1032,14 +1044,15 @@ export class TrainingScene extends Phaser.Scene {
     this.renderPlayer(this.hitStop > 0 ? 0 : dt);
     this.renderEffects(dt);
     const state = this.player.state;
-    if (this.boss) {
+    if (this.boss && this.bossTarget) {
       this.boss.step(dt, state);
       const fill = this.boss.fill;
       if (fill !== null && !this.bossStarted) {
         this.bossStarted = true;
         this.setCameraShot(BOSS_WIDE_SHOT, 1);
       }
-      this.hud.updateBoss(fill);
+      const health = this.bossTarget.health;
+      this.hud.updateBoss(fill, health, this.boss.trailHealth(health));
     }
     if (!this.dialogueActive) {
       this.lookAhead = Phaser.Math.Linear(this.lookAhead, state.vx * 0.3, 1 - Math.exp(-dt * 3.5));

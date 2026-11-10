@@ -17,9 +17,12 @@ export const TEST_BOSS = {
 
 export type BossStart = 'dialogue' | 'trigger';
 const FILL_SECONDS = 1.2;
+const TRAIL_HOLD = 0.14;
+const TRAIL_DRAIN = 0.40;
 
 export class BossEncounter {
   private age: number | null = null;
+  private damageTrail?: { from: number; age: number };
   readonly start: BossStart;
   private readonly reducedMotion: boolean;
 
@@ -38,9 +41,24 @@ export class BossEncounter {
     if (this.awaitsDialogue) this.begin();
   }
 
+  recordDamage(previousHealth: number): void {
+    if (!this.reducedMotion) this.damageTrail = { from: this.trailHealth(previousHealth), age: 0 };
+  }
+
+  trailHealth(current: number): number {
+    if (!this.damageTrail) return current;
+    const { from, age } = this.damageTrail;
+    const progress = Math.max(0, (age - TRAIL_HOLD) / TRAIL_DRAIN);
+    return current + (from - current) * (1 - progress) ** 2;
+  }
+
   step(dt: number, feet: { x: number; y: number; grounded: boolean }): void {
     if (this.age !== null) {
       this.age = Math.min(FILL_SECONDS, this.age + dt);
+      if (this.damageTrail) {
+        this.damageTrail.age += dt;
+        if (this.damageTrail.age >= TRAIL_HOLD + TRAIL_DRAIN) this.damageTrail = undefined;
+      }
       return;
     }
     const trigger = TEST_BOSS.trigger;
@@ -48,7 +66,7 @@ export class BossEncounter {
       && Math.abs(feet.x - trigger.x) <= trigger.width / 2) this.begin();
   }
 
-  reset(): void { this.age = null; }
+  reset(): void { this.age = null; this.damageTrail = undefined; }
 
   private begin(): void { this.age = this.reducedMotion ? FILL_SECONDS : 0; }
 }
