@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 설정화 | `assets/characters/rabbit-samurai-design-sheet.png` | 설정집 첫 원화 |
 | 전신 납도 자세 | `assets/characters/rabbit-samurai-full-body-sheathed.png` | 설정집 측면 패널 |
-| 초상화 | `assets/characters/rabbit-samurai-portrait.png` | 대화·설정집 |
+| 초상화 | `assets/characters/rabbit-samurai-portrait.png` | 대화·설정집·플레이어 HUD 프로필 |
 | 초기 전신 | `assets/characters/rabbit-samurai-full-body.png` | 설정집 보조 원화 |
 | 대기 | `assets/characters/seolwol-idle/idle-right-sheet.png`와 JSON | 64×96, 6장 |
 | 피격 | `assets/characters/seolwol-hurt-v1/hurt-right-sheet.png`와 JSON | 64×96, 지상·공중 3장씩, 앵커 (32,92) |
@@ -123,4 +123,5 @@ PixelFX에서 내보낸 투명 시트 두 장을 사용한다. 지형에는 작�
 
 ## 플레이어 HUD
 
-- 달의 인장 [초승달 장식](../../assets/ui/moon-jade-crest.webp)은 177×248 투명 WebP다. 옥빛 구름 문양, 자개 테두리, 벚꽃과 분홍 매듭을 담았다. [제작 기록과 프롬프트](../../assets/ui/moon-jade-crest-notes.md)
+- 좌상단 플레이어 프로필은 [설월 기본 초상화](../../assets/characters/rabbit-samurai-portrait.png)를 사용한다. 표시 크기와 틀은 `src/style.css`의 `.identity-portrait`에 있다.
+- 이전 HUD에 사용한 달의 인장 [초승달 장식](../../assets/ui/moon-jade-crest.webp)은 177×248 투명 WebP다. [제작 기록과 프롬프트](../../assets/ui/moon-jade-crest-notes.md)

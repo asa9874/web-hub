@@ -38,11 +38,16 @@ button:focus-visible, #game:focus-visible { outline: 2px solid #e2b99d; outline-
   inset: -32px -80px -30px -44px;
   background: radial-gradient(ellipse at 36% 41%, #121322ce 8%, #12132267 53%, transparent 73%);
 }
-.identity-crest {
+.identity-portrait {
   display: block;
-  width: auto;
-  height: clamp(56px, 8.1cqw, 84px);
-  filter: drop-shadow(0 2px 4px #161222) drop-shadow(0 0 8px #d1ece04d);
+  flex: none;
+  width: clamp(44px, 5.9cqw, 64px);
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border: 1px solid #c7a6bf70;
+  border-radius: 9px;
+  background: radial-gradient(ellipse at 50% 35%, #554153, #21182c 84%);
+  box-shadow: 0 2px 6px #100b1e99;
 }
 .identity-readout { width: clamp(128px, 22cqw, 203px); padding-top: clamp(3px, 0.7cqw, 8px); }
 .identity-heading, .identity-caption { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
@@ -233,7 +238,7 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; height: 20px; 
   .pause-overlay .resume-button { padding-block: 6px; }
   .pause-actions .reset-button { padding-block: 6px; }
   .hud { top: 9px; left: 10px; right: 10px; }
-  .identity-crest { height: 46px; }
+  .identity-portrait { width: 36px; }
   .identity-readout { width: 94px; }
   .identity-heading { margin-bottom: 5px; }
   .identity h1 { font-size: 16px; letter-spacing: 0.08em; }
