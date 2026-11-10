@@ -42,6 +42,7 @@ try {
 
   const panel = page.getByRole('dialog', { name: '달그늘 목인과 대화' });
   const bar = page.getByRole('progressbar', { name: '달그늘 목인' });
+  const healthValue = page.locator('#boss-health-value');
   const profile = page.locator('.boss-portrait');
   const bossName = page.locator('#boss-name');
   const checkBossHud = async () => {
@@ -55,6 +56,10 @@ try {
     assert.equal(await profile.evaluate(element => getComputedStyle(element).borderRadius), '50%');
     assert.equal(await profile.locator('img').evaluate(image => image.naturalWidth), 36);
     assert.equal(await bar.evaluate(element => getComputedStyle(element).opacity), '0.78');
+    const value = await healthValue.boundingBox();
+    assert.ok(value.y >= track.y && value.y + value.height <= track.y + track.height);
+    assert.ok(Math.abs(value.x + value.width / 2 - track.x - track.width / 2) <= 1);
+    assert.equal(await healthValue.textContent(), '100/100');
   };
   const sampling = () => page.locator('#game canvas').evaluate(canvas => getComputedStyle(canvas).imageRendering);
   await load('map=plain&dialogue=floating');
@@ -140,7 +145,9 @@ try {
     return s.boss.health === 92 && s.boss.trailHealth > 92 && s.shurikenImpacts.some(impact => impact.kind === 'blood');
   });
   assert.equal(await bar.getAttribute('aria-valuenow'), '92');
+  assert.equal(await healthValue.textContent(), '92/100');
   await page.waitForFunction(() => window.__seolwol.snapshot().boss.trailHealth === 92);
+  await page.screenshot({ path: `${output}/05-damaged-health.png` });
   await page.keyboard.down('Shift');
   await walkTo(69, 'ArrowLeft');
   await page.keyboard.up('Shift');
@@ -186,6 +193,7 @@ try {
   await page.screenshot({ path: `${output}/04-trigger-mobile.png` });
   await throwAt(758, 272);
   await page.waitForFunction(() => window.__seolwol.snapshot().boss.health === 92);
+  assert.equal(await healthValue.textContent(), '92/100');
   assert.equal((await state()).boss.trailHealth, 92, 'reduced motion skips the damage trail');
   await press('r');
   assert.equal(await bar.isVisible(), false);

@@ -43,7 +43,7 @@
   grid-area: 1 / 2;
   display: grid;
   align-self: end;
-  height: clamp(6px, .86cqw, 12px);
+  height: clamp(14px, 1.35cqw, 18px);
   margin-bottom: clamp(6px, .85cqw, 12px);
   padding: 1px;
   border: 1px solid #8c667c;
@@ -60,6 +60,18 @@
 }
 .boss-health-trail { background: #ffcfaa; }
 .boss-health-fill { background: linear-gradient(to bottom, #ea9b97 0 24%, #bf526e 24% 73%, #8b334e 73%); }
+.boss-health-value {
+  grid-area: 1 / 1;
+  place-self: center;
+  z-index: 1;
+  color: #fff5ebc9;
+  font-size: clamp(9px, .86cqw, 11px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: .06em;
+  text-shadow: 0 1px 2px #150c17;
+}
 .game-shell[data-map='boss'] .objective-tracker { display: none; }
 .game-shell[data-map='boss'].talking .test-zones { visibility: hidden; }
 .game-shell:has(.boss-health:not([hidden])) :is(.controls-hint, .context-hint) { visibility: hidden; }
