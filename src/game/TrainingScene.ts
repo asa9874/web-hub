@@ -51,6 +51,7 @@ interface Hud {
   action: HTMLElement;
   updateHealth: (current: number, instant?: boolean) => void;
   updateBoss: (fill: number | null) => void;
+  setBossPortrait: (src: string) => void;
   testZones: HTMLElement;
   hits: HTMLElement;
   hint: HTMLElement;
@@ -150,6 +151,7 @@ export class TrainingScene extends Phaser.Scene {
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly framing = new CameraFraming(this.reducedMotion);
   private readonly boss?: BossEncounter;
+  private bossPortrait = '';
   private bossStarted = false;
 
   constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap(), private readonly options: {
@@ -199,6 +201,10 @@ export class TrainingScene extends Phaser.Scene {
     if (this.map.id === 'village') this.villageView = buildVillage(this, this.reducedMotion, isRainyVillage());
     this.lanternLights = this.villageView?.lights ?? (this.boss ? buildBossArena(this, this.map.width, this.boss.start === 'trigger')
       : this.map.id === 'plain' ? buildPlain(this, this.map.width) : buildScenery(this)).lights;
+    if (this.boss) {
+      this.bossPortrait = this.textures.getBase64(TEST_BOSS.texture);
+      this.hud.setBossPortrait(this.bossPortrait);
+    }
     if (this.map.id === 'plain') this.lightTest = new LightTest(this, this.reducedMotion);
     this.shadow = this.add.ellipse(this.map.spawn.x, this.map.spawn.y, 22, 5, 0x101827, 0.45).setDepth(4);
     this.actor = this.add.sprite(this.map.spawn.x, this.map.spawn.y, 'idle', 0).setOrigin(0.5, 92 / 96).setDepth(VILLAGE_LAYERS.play.depth);
@@ -974,7 +980,7 @@ export class TrainingScene extends Phaser.Scene {
     if (this.traveling) { this.renderAim(); this.updateBoundaryWalk(dt); return; }
     if (this.paused) { this.renderAim(); return; }
     if (this.boss?.awaitsDialogue && !this.dialogueActive) {
-      this.options.onBossIntro?.(this.textures.getBase64(TEST_BOSS.texture), () => this.boss?.completeDialogue());
+      this.options.onBossIntro?.(this.bossPortrait, () => this.boss?.completeDialogue());
     }
     // Starting to move also releases an impact freeze from a stationary swing.
     if (this.controls.movementAxis !== 0 || this.controls.hasDashRequest) this.hitStop = 0;

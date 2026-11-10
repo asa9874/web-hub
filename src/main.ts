@@ -40,6 +40,7 @@ const help = element('help-panel');
 const helpButton = element<HTMLButtonElement>('help-button');
 const healthHUD = new PlayerHealthHUD(element('hp-track'), element('hp-current'), element('hp-max'));
 const bossHUD = element('boss-health');
+const bossPortrait = element<HTMLImageElement>('boss-portrait');
 const bossFill = element('boss-health-fill');
 element('boss-name').textContent = TEST_BOSS.name;
 const bossTrack = element('boss-health-track');
@@ -56,7 +57,7 @@ const hud = {
   loading: element('loading'), action: element('action'), hits: element('hits'), testZones,
   updateHealth: (current: number, instant?: boolean) => healthHUD.update(current, instant),
   hint: element('context-hint'), pause: element('pause-overlay'), help, helpButton,
-  updateBoss,
+  updateBoss, setBossPortrait: (src: string) => { bossPortrait.src = src; },
   pauseButton: element<HTMLButtonElement>('pause-button'), error: element('error'),
 };
 function createScene(map: GameMap, arrival?: MapConnection['arrival']): TrainingScene {

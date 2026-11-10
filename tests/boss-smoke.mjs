@@ -36,6 +36,20 @@ try {
 
   const panel = page.getByRole('dialog', { name: '달그늘 목인과 대화' });
   const bar = page.getByRole('progressbar', { name: '달그늘 목인' });
+  const profile = page.locator('.boss-portrait');
+  const bossName = page.locator('#boss-name');
+  const checkBossHud = async () => {
+    const [canvas, track, circle, name] = await Promise.all([
+      page.locator('#game canvas').boundingBox(), bar.boundingBox(), profile.boundingBox(), bossName.boundingBox(),
+    ]);
+    assert.ok(track.y >= canvas.y + canvas.height * .8, 'boss track is at the bottom of the playfield');
+    assert.ok(track.x >= circle.x + circle.width && name.y >= circle.y + circle.height);
+    assert.ok(Math.abs(circle.width - circle.height) <= 1);
+    assert.ok(canvas.y + canvas.height - name.y - name.height <= 20);
+    assert.equal(await profile.evaluate(element => getComputedStyle(element).borderRadius), '50%');
+    assert.equal(await profile.locator('img').evaluate(image => image.naturalWidth), 36);
+    assert.equal(await bar.evaluate(element => getComputedStyle(element).opacity), '0.78');
+  };
   const sampling = () => page.locator('#game canvas').evaluate(canvas => getComputedStyle(canvas).imageRendering);
   await load('map=plain&dialogue=floating');
   await press('e');
@@ -85,6 +99,7 @@ try {
   const raster = await page.locator('#game canvas').evaluate(canvas => [canvas.width, canvas.height]);
   assert.deepEqual(raster, [2560, 1440]);
   assert.equal(await bar.getAttribute('aria-valuenow'), '100');
+  await checkBossHud();
   assert.equal(await page.evaluate(() => localStorage.getItem('seolwol-dialogue-mode')), 'floating');
   const image = await page.screenshot({ path: `${output}/03-health.png` });
   // The bottom tip of the dummy's head is one dark pixel on the lighter post.
@@ -142,10 +157,16 @@ try {
   await bar.waitFor();
   assert.equal((await state()).boss.fill, 1, 'reduced motion fills immediately after the ground trigger');
   assert.equal((await state()).cameraZoom, 0.5);
+  await checkBossHud();
   const bounds = await bar.boundingBox();
   assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 390);
   const identity = await page.locator('.identity').boundingBox();
   assert.ok(bounds.y >= identity.y + identity.height, 'boss and player health displays do not overlap');
+  const exit = page.getByRole('group', { name: '테스트 맵' });
+  const title = await exit.locator('.test-zone-title').boundingBox();
+  const note = await exit.locator('.test-zone-note').boundingBox();
+  assert.ok(title.x >= 0 && title.y + title.height <= note.y,
+    `the narrow-screen portal label remains readable: ${JSON.stringify({ title, note })}`);
   await page.screenshot({ path: `${output}/04-trigger-mobile.png` });
   await press('r');
   assert.equal(await bar.isVisible(), false);

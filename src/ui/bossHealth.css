@@ -1,28 +1,53 @@
 .boss-health {
   position: absolute;
-  top: 0;
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: min(48cqw, 640px);
+  width: min(67cqw, 860px);
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
-  gap: clamp(8px, 1.15cqw, 18px);
-  padding: 7px clamp(8px, 1.2cqw, 16px);
+  gap: 3px clamp(8px, 1.15cqw, 16px);
   color: #f0ddd7;
-  background: linear-gradient(90deg, transparent, #130e1cdd 14%, #130e1cdd 86%, transparent);
+}
+.boss-portrait {
+  grid-area: 1 / 1;
+  justify-self: center;
+  position: relative;
+  width: clamp(30px, 4.1cqw, 54px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid #aa8795;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #554056, #201927 80%);
+  box-shadow: 0 0 0 2px #15101bb0;
+}
+.boss-portrait img {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 150%;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
 }
 .boss-name {
-  font-size: clamp(10px, 1.26cqw, 17px);
-  font-weight: 700;
-  letter-spacing: .1em;
+  grid-area: 2 / 1;
+  justify-self: center;
+  white-space: nowrap;
+  font-size: clamp(9px, .95cqw, 12px);
+  font-weight: 600;
+  letter-spacing: .06em;
   text-shadow: 0 1px 3px #08070f;
 }
 .boss-health-track {
+  grid-area: 1 / 2;
+  align-self: end;
   height: clamp(6px, .86cqw, 12px);
+  margin-bottom: clamp(6px, .85cqw, 12px);
   padding: 1px;
   border: 1px solid #8c667c;
   background: #211723;
+  opacity: .78;
 }
 .boss-health-fill {
   display: block;
@@ -33,9 +58,14 @@
 }
 .game-shell[data-map='boss'] .objective-tracker { display: none; }
 .game-shell[data-map='boss'].talking .test-zones { visibility: hidden; }
+.game-shell:has(.boss-health:not([hidden])) :is(.controls-hint, .context-hint) { visibility: hidden; }
 .dialogue-card[data-mode='bottom'] .dialogue-participant[data-participant='boss'] img { image-rendering: pixelated; }
 
 @container (max-width: 680px) {
-  .boss-health { top: 54px; width: 63cqw; padding-block: 5px; }
+  .boss-health { width: 76cqw; }
   .game-shell[data-map='boss'] .controls-hint { display: none; }
+  .game-shell[data-map='boss'] .test-zone:has(.test-zone-title) :is(.test-zone-title, .test-zone-note) {
+    transform: translateY(-100%);
+  }
+  .game-shell[data-map='boss'] .test-zone-title { margin-top: -12px; }
 }
