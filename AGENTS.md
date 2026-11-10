@@ -25,7 +25,7 @@
 
 ## 스킬과 도구
 
-- 이 프로젝트용 스킬 5개는 [.agents/skills](.agents/skills)에 포함했다. [스킬 안내](docs/codex/SKILLS.md)에서 작업에 맞는 것만 선택한다.
+- 이 프로젝트용 스킬은 [.agents/skills](.agents/skills)에 포함했다. [스킬 안내](docs/codex/SKILLS.md)에서 작업에 맞는 것만 선택한다.
 - 자동 발견되지 않으면 해당 `SKILL.md`를 직접 읽는다. 문서가 이미지 생성 도구·브라우저·권한을 설치해 주는 것은 아니다.
 - 새 그림·그림 수정은 제공되는 이미지 생성 도구를 사용한다. `tools/sprite_pipeline.py`는 참조 캔버스·프레임 정규화·미리보기용이며 창작 도구의 대체물이 아니다.
 - `.tmp`의 과거 스크립트에는 이전 PC 절대 경로가 있다. 새로운 작업에는 [설치·실행 안내](docs/codex/SETUP.md)의 이식 가능한 경로를 쓴다.

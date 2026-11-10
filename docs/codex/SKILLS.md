@@ -11,10 +11,11 @@
 | `imagegen` | [seolwol-imagegen](../../.agents/skills/seolwol-imagegen/SKILL.md) | 실제 그림 생성·수정·투명 에셋·프롬프트 기록 |
 | `game-ui-frontend` | [seolwol-game-ui](../../.agents/skills/seolwol-game-ui/SKILL.md) | 설정집·대화창·초상화·입력 분리·모바일 |
 | `game-playtest` | [seolwol-playtest](../../.agents/skills/seolwol-playtest/SKILL.md) | 실제 Chrome 검증·화면·영상 확인 |
+| `pixelfx` | [seolwol-pixelfx](../../.agents/skills/seolwol-pixelfx/SKILL.md) | 설월 스타일의 도트 효과 제작·시트 내보내기·Phaser 적용 |
 
 이 표는 이 대화에서 사용이 확인되는 핵심 작업 스킬을 정리한 것이다. 환경에 나열되었던 모든 스킬을 사용했다는 뜻은 아니다. 이번 인수인계 정리에는 추가로 `skill-creator`를 참고해 구조·프런트매터를 정리하고, `openai-docs`로 프로젝트 스킬 배치 방식을 공식 문서와 대조했다. 이 두 관리용 스킬의 전체 패키지를 게임 의존성으로 복사하지는 않았다.
 
-표창 충돌 먼지와 핏방울 제작에는 사용자 공용 Codex 스킬 `pixelfx`를 사용했다. 다른 PC에서 스킬을 다시 설치할 때는 [원본 스킬](https://github.com/patch-gg/pixelfx/tree/main/skills/pixelfx)을 사용한다. 게임은 저장소에 포함된 PNG·JSON으로 실행되며, 효과를 다시 만들 때 PixelFX 체크아웃이 필요하다. [내보내기 방법](../../assets/effects/shuriken-impact/generation-notes.md).
+설월의 새 도트 효과는 `$seolwol-pixelfx`에서 색·형태 기준과 적용 절차를 확인한다. 다른 PC에서도 프로젝트 이식본을 바로 읽을 수 있다. 게임은 저장소에 포함된 PNG·JSON으로 실행되며, 효과를 다시 만들 때 PixelFX 체크아웃이 필요하다. [표창 효과 내보내기](../../assets/effects/shuriken-impact/generation-notes.md).
 
 ## 다른 PC에서 사용하기
 

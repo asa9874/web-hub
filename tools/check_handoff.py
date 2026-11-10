@@ -16,7 +16,8 @@ def main():
                 'docs/codex/SETUP.md', 'docs/codex/ASSETS.md', 'docs/codex/ARCHITECTURE.md',
                 'docs/codex/DECISIONS.md', 'docs/codex/SKILLS.md', 'docs/codex/CHANGELOG.md',
                 'tools/sprite_pipeline.py', 'package-lock.json']
-    names = ['seolwol-phaser', 'seolwol-game-ui', 'seolwol-imagegen', 'seolwol-sprite-pipeline', 'seolwol-playtest']
+    names = ['seolwol-phaser', 'seolwol-game-ui', 'seolwol-imagegen', 'seolwol-sprite-pipeline',
+             'seolwol-playtest', 'seolwol-pixelfx']
     required += [f'.agents/skills/{name}/SKILL.md' for name in names]
     for path in required:
         if not (ROOT/path).is_file():

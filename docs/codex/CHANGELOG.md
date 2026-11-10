@@ -2,6 +2,11 @@
 
 날짜는 한국 시간. 후속 작업자는 실제 완료·검증 결과만 추가한다. 최신순으로 간단히 유지한다.
 
+## 2026-11-10 — 설월용 PixelFX 스킬
+
+- [seolwol-pixelfx](../../.agents/skills/seolwol-pixelfx/SKILL.md)에 마을과 전투의 색·형태 기준, 충돌 접점, Phaser 시트 적용 및 화면 검증 절차를 정리했다.
+- 스킬 형식·인수인계 검사 통과. PixelFX에서 표창 먼지와 핏방울을 검사하고 다시 내보낸 PNG·JSON이 저장소의 에셋과 동일함을 확인했다.
+
 ## 2026-11-10 — 표창 충돌 먼지와 핏방울
 
 - PixelFX로 표창용 단발 효과 두 가지를 제작했다. 바닥·지형은 충돌면에 작은 먼지와 모래알을, 적은 명중한 쪽으로 핏방울을 짧게 뿌린다. [제작 기록](../../assets/effects/shuriken-impact/generation-notes.md).
