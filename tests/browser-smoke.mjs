@@ -1,3 +1,4 @@
+import { clickSlash, holdSlash } from './melee-input.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -21,14 +22,14 @@ try {
   const snapshot = () => page.evaluate(() => window.__seolwol.snapshot());
   const reset = async () => { await page.keyboard.press('r'); await page.waitForTimeout(150); };
   await page.screenshot({ path: 'test-results/seolwol-start.png' });
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await page.waitForTimeout(75);
   const firstArc = (await snapshot()).swingArc;
   assert.equal(firstArc.stage, 1);
   await page.screenshot({ path: 'test-results/seolwol-swing-1.png' });
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await page.waitForTimeout(30);
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await page.waitForFunction(() => {
     const state = window.__seolwol.snapshot();
     return state.attackStage === 2 && state.attackTime > 0.09 && state.swingArc;
@@ -52,7 +53,7 @@ try {
   await page.keyboard.down('a');
   await page.waitForTimeout(35);
   await page.keyboard.up('a');
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await page.waitForTimeout(70);
   assert.equal((await snapshot()).swingArc.facing, -1);
   await page.screenshot({ path: 'test-results/seolwol-swing-left.png' });
@@ -70,11 +71,11 @@ try {
   assert.ok(results.run.groundParticles.bursts.run > 0);
   assert.ok(results.run.groundParticles.active > 0);
   await page.screenshot({ path: 'test-results/seolwol-run-dust.png' });
-  await page.keyboard.down('Shift');
+  await page.keyboard.down('Control');
   await page.waitForFunction(() => window.__seolwol.snapshot().vx === 105);
   results.walk = await snapshot();
   assert.equal(results.walk.animation, 'walk');
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('Control');
   await page.waitForFunction(() => window.__seolwol.snapshot().vx === 250);
   await page.keyboard.up('d');
   await page.waitForTimeout(160);
@@ -184,7 +185,7 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().x > 765, undefined, { timeout: 10000 });
   await page.keyboard.up('d');
   await page.waitForTimeout(150);
-  await page.keyboard.down('z');
+  await holdSlash(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().hits === 1);
   await page.waitForTimeout(130);
   const rightSlash = await snapshot();
@@ -198,9 +199,9 @@ try {
   assert.equal(results.attack.attackTime, null);
   assert.deepEqual(results.attack.impactSlashes.active, [], 'impact afterglow expires');
   assert.equal(results.attack.impactSlashes.emitted, 1, 'one slash per struck body per attack');
-  await page.keyboard.up('z');
+  await page.mouse.up();
 
-  await page.keyboard.down('Shift');
+  await page.keyboard.down('Control');
   await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x > 849);
   await page.keyboard.up('d');
@@ -208,8 +209,8 @@ try {
   await page.keyboard.down('a');
   await page.waitForTimeout(20);
   await page.keyboard.up('a');
-  await page.keyboard.up('Shift');
-  await page.keyboard.press('z');
+  await page.keyboard.up('Control');
+  await clickSlash(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().hits === 2);
   await page.waitForTimeout(90);
   results.leftImpact = await snapshot();
@@ -238,12 +239,12 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().x > 765);
   await page.keyboard.up('d');
   await page.waitForTimeout(150);
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await page.waitForTimeout(50);
   assert.equal((await snapshot()).attackStage, 1);
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await page.waitForTimeout(50);
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await page.waitForFunction(() => {
     const state = window.__seolwol.snapshot();
     return state.attackStage === 2 && state.hits === 2;
@@ -265,13 +266,13 @@ try {
   assert.equal(results.combo.impactSlashes.emitted, 3);
   assert.equal(results.combo.attackStage, null);
   assert.equal(results.combo.comboStep, 0);
-  await page.keyboard.down('z');
+  await holdSlash(page);
   await page.waitForTimeout(60);
   assert.equal((await snapshot()).attackStage, 1, 'after the finisher the next combo starts at one');
   await page.waitForTimeout(800);
-  assert.equal((await snapshot()).hits, 4, 'holding Z does not automatically repeat the combo');
+  assert.equal((await snapshot()).hits, 4, 'holding left click does not automatically repeat the combo');
   assert.equal((await snapshot()).attackStage, null);
-  await page.keyboard.up('z');
+  await page.mouse.up();
 
   await page.setViewportSize({ width: 900, height: 900 });
   await page.waitForTimeout(150);

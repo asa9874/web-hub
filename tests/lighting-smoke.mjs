@@ -80,11 +80,11 @@ try {
   assert.deepEqual(baseline.lightTest.feet, [255, 255, 255], 'baseline keeps the original brightness');
   assert.equal(baseline.lightTest.surface, null, 'baseline adds no directional shading');
   const walkLeft = async (x, sprint = false) => {
-    if (!sprint) await page.keyboard.down('Shift');
+    if (!sprint) await page.keyboard.down('Control');
     await page.keyboard.down('a');
     await page.waitForFunction(limit => window.__seolwol.snapshot().x < limit, x);
     await page.keyboard.up('a');
-    if (!sprint) await page.keyboard.up('Shift');
+    if (!sprint) await page.keyboard.up('Control');
     await page.waitForTimeout(430);
     return snapshot();
   };

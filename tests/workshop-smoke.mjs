@@ -21,11 +21,11 @@ try {
   assert.equal((await state()).lighting.workshopShadow, null);
 
   async function moveTo(x, run = false) {
-    if (!run) await page.keyboard.down('Shift');
+    if (!run) await page.keyboard.down('Control');
     await page.keyboard.down('d');
     await page.waitForFunction(x => window.__seolwol.snapshot().x >= x, x, { timeout: 32000 });
     await page.keyboard.up('d');
-    if (!run) await page.keyboard.up('Shift');
+    if (!run) await page.keyboard.up('Control');
     await page.waitForFunction(() => window.__seolwol.snapshot().vx === 0);
     await page.waitForTimeout(450);
     const snapshot = await state();

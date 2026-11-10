@@ -1,3 +1,4 @@
+import { clickSlash } from './melee-input.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -35,7 +36,7 @@ try {
   const frozen = await snapshot();
   await page.locator('#codex-profile').focus();
   await page.keyboard.down('d');
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await page.keyboard.press('r');
   await page.waitForTimeout(200);
   await page.keyboard.up('d');

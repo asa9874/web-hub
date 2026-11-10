@@ -1,3 +1,4 @@
+import { clickSlash } from './melee-input.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -19,7 +20,7 @@ try {
   };
   const state = () => page.evaluate(() => window.__seolwol.snapshot());
   const reset = async () => {
-    for (const key of ['w', 'a', 'd', 'Shift']) await page.keyboard.up(key);
+    for (const key of ['w', 'a', 'd', 'Control']) await page.keyboard.up(key);
     await page.keyboard.press('r'); await page.waitForTimeout(150);
   };
   const trace = () => page.evaluate(() => {
@@ -34,7 +35,7 @@ try {
   await visit('training');
   await trace();
   await page.keyboard.down('w'); await page.waitForTimeout(90);
-  await page.keyboard.press('z'); await page.waitForTimeout(180);
+  await clickSlash(page); await page.waitForTimeout(180);
   await page.screenshot({ path: 'test-results/jump-melee-rising.png' });
   await page.waitForTimeout(30); await page.keyboard.up('w');
   await page.waitForTimeout(650);
@@ -49,8 +50,8 @@ try {
 
   await reset(); await trace();
   await page.keyboard.down('w'); await page.waitForTimeout(90);
-  await page.keyboard.press('z'); await page.waitForTimeout(60); await page.keyboard.press('z');
-  await page.waitForTimeout(60); await page.keyboard.press('z');
+  await clickSlash(page); await page.waitForTimeout(60); await clickSlash(page);
+  await page.waitForTimeout(60); await clickSlash(page);
   await page.waitForTimeout(90); await page.keyboard.up('w'); await page.waitForTimeout(1100);
   const combo = await endTrace();
   assert.deepEqual([...new Set(combo.filter(s => s.attackStage !== null).map(s => s.attackStage))], [1, 2, 3]);
@@ -58,7 +59,7 @@ try {
   assert.ok(contacts.length > 0 && contacts.every(s => s.animation === 'jumpSlash' && s.jumpMelee.jumpFrame === 6));
   results.combo = { stages: [1, 2, 3], landingFrames: contacts.length };
 
-  await reset(); await page.keyboard.down('w'); await page.waitForTimeout(80); await page.keyboard.press('z');
+  await reset(); await page.keyboard.down('w'); await page.waitForTimeout(80); await clickSlash(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().animation === 'jumpSlash');
   await page.keyboard.press('Escape'); const paused = await state(); await page.waitForTimeout(200);
   const frozen = await state();
@@ -67,7 +68,7 @@ try {
   await page.waitForTimeout(50); await page.keyboard.down('w');
   await page.waitForFunction(() => window.__seolwol.snapshot().airJumpsRemaining === 0);
   assert.equal((await state()).attackId, null, 'double jump still cancels the previous swing');
-  await page.keyboard.press('z'); await page.waitForFunction(() => window.__seolwol.snapshot().animation === 'jumpSlash');
+  await clickSlash(page); await page.waitForFunction(() => window.__seolwol.snapshot().animation === 'jumpSlash');
   assert.equal((await state()).jumpMelee.jumpFrame, 2);
   await page.screenshot({ path: 'test-results/jump-melee-double.png' });
   await page.keyboard.up('w');
@@ -77,7 +78,7 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().x >= 753);
   await page.keyboard.up('d'); await page.waitForTimeout(180);
   assert.equal((await state()).vx, 0);
-  await trace(); await page.keyboard.down('w'); await page.waitForTimeout(30); await page.keyboard.press('z');
+  await trace(); await page.keyboard.down('w'); await page.waitForTimeout(30); await clickSlash(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().hits > 0);
   const hit = await state();
   assert.equal(hit.grounded, false); assert.equal(hit.hitStop, 0); assert.equal(hit.vx, 0);
@@ -108,14 +109,14 @@ try {
 
   await visit('village');
   await page.keyboard.down('d'); await page.waitForTimeout(300);
-  await page.keyboard.down('w'); await page.waitForTimeout(90); await page.keyboard.press('z');
+  await page.keyboard.down('w'); await page.waitForTimeout(90); await clickSlash(page);
   await page.waitForTimeout(100); const moving = await state();
   assert.equal(moving.animation, 'jumpSlash'); assert.equal(moving.vx, 250);
   assert.ok(moving.lighting.renderedShadows > 0);
   await page.screenshot({ path: 'test-results/jump-melee-village.png' });
   await reset(); await page.keyboard.down('a'); await page.waitForTimeout(50);
   await page.keyboard.up('a'); await page.waitForTimeout(200);
-  await page.keyboard.down('w'); await page.waitForTimeout(80); await page.keyboard.press('z');
+  await page.keyboard.down('w'); await page.waitForTimeout(80); await clickSlash(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().animation === 'jumpSlash');
   assert.equal((await state()).attackFacing, -1);
   await page.screenshot({ path: 'test-results/jump-melee-left.png' }); await reset();
@@ -152,7 +153,7 @@ try {
   });
   const label = text => page.evaluate(text => { window.__jumpRecording.label = text; }, text);
   const jumpStrike = async () => {
-    await page.keyboard.down('w'); await page.waitForTimeout(90); await page.keyboard.press('z');
+    await page.keyboard.down('w'); await page.waitForTimeout(90); await clickSlash(page);
     await page.waitForTimeout(210); await page.keyboard.up('w'); await page.waitForTimeout(850);
   };
   await jumpStrike(); await jumpStrike();
@@ -162,12 +163,12 @@ try {
   await label('이단점프 후 공중 3연격');
   await page.keyboard.down('w'); await page.waitForTimeout(200); await page.keyboard.up('w');
   await page.waitForTimeout(60); await page.keyboard.down('w'); await page.waitForTimeout(80);
-  await page.keyboard.press('z'); await page.waitForTimeout(60); await page.keyboard.press('z');
-  await page.waitForTimeout(60); await page.keyboard.press('z'); await page.waitForTimeout(90); await page.keyboard.up('w');
+  await clickSlash(page); await page.waitForTimeout(60); await clickSlash(page);
+  await page.waitForTimeout(60); await clickSlash(page); await page.waitForTimeout(90); await page.keyboard.up('w');
   await page.waitForTimeout(1100);
   await label('낙하 중 베기 → 지면에 닿은 뒤 착지');
   await page.keyboard.down('w'); await page.waitForTimeout(300); await page.keyboard.up('w');
-  await page.waitForTimeout(110); await page.keyboard.press('z'); await page.waitForTimeout(1000);
+  await page.waitForTimeout(110); await clickSlash(page); await page.waitForTimeout(1000);
   await page.evaluate(() => window.__jumpRecording.recorder.stop());
   await page.waitForFunction(() => window.__jumpRecording.done);
   const recording = await page.evaluate(() => ({ data: window.__jumpRecording.data, frames: window.__jumpRecording.frames }));

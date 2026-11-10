@@ -1,3 +1,4 @@
+import { clickSlash } from './melee-input.mjs';
 import { clickThrow } from './throw-input.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -58,9 +59,9 @@ try {
   };
 
   await enter('plain');
-  await page.keyboard.down('Shift');
+  await page.keyboard.down('Control');
   await leftTo(1708);
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('Control');
   const walking = (await calls()).filter(sound => sound.cue === 'earth');
   assert.ok(walking.length >= 2 && walking.every(sound => sound.rate === 0.98), 'keyboard unlocks walking audio');
   assert.ok(walking.every(sound => Math.abs(sound.channelVolume - 0.3) < 0.001), 'fresh sessions use the quieter effects volume');
@@ -79,7 +80,7 @@ try {
   await page.keyboard.press('r');
   await page.waitForFunction(() => window.__seolwol.snapshot().x === 1780);
   const beforeMiss = (await calls()).length;
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await waitForCue('slash', beforeMiss);
   await page.waitForFunction(() => window.__seolwol.snapshot().attackId === null);
   assert.deepEqual((await calls()).slice(beforeMiss).map(sound => sound.cue), ['slash'], 'a missed swing plays once and has no impact');
@@ -98,11 +99,11 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().x < 1450);
   await leftTo(1402);
   const beforeCombo = (await calls()).length;
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().monsters[0].health === 48);
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().queuedAttacks > 0);
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().monsters[0].health === 8);
   assert.deepEqual((await calls()).slice(beforeCombo).map(sound => sound.cue),
     ['slash', 'hit', 'slash', 'hit', 'slash', 'finisher']);

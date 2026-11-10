@@ -8,6 +8,6 @@ export async function pointAtThrowTarget(page, { x, y, dx, dy = -44 } = {}) {
 
 export async function clickThrow(page, target) {
   await pointAtThrowTarget(page, target);
-  await page.mouse.down();
-  await page.mouse.up();
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.up({ button: 'right' });
 }

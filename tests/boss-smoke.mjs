@@ -19,7 +19,7 @@ try {
     const { cameraView } = await state();
     const canvas = await page.locator('#game canvas').boundingBox();
     await page.mouse.click(canvas.x + (x - cameraView.x) / cameraView.width * canvas.width,
-      canvas.y + (y - cameraView.y) / cameraView.height * canvas.height);
+      canvas.y + (y - cameraView.y) / cameraView.height * canvas.height, { button: 'right' });
   };
   const talk = () => page.evaluate(() => window.__dialogue.snapshot());
   const press = key => page.keyboard.press(key);
@@ -28,14 +28,14 @@ try {
     await page.waitForFunction(() => window.__seolwol?.snapshot().ready && document.getElementById('loading').hidden);
   };
   const walkTo = async (x, direction, run = false) => {
-    if (!run) await page.keyboard.down('Shift');
+    if (!run) await page.keyboard.down('Control');
     await page.keyboard.down(direction);
     await page.waitForFunction(({ x, direction }) => {
       const at = window.__seolwol.snapshot().x;
       return direction === 'a' ? at <= x : at >= x;
     }, { x, direction }, { timeout: 5000 });
     await page.keyboard.up(direction);
-    if (!run) await page.keyboard.up('Shift');
+    if (!run) await page.keyboard.up('Control');
   };
   const arrived = map => page.waitForFunction(map => {
     const state = window.__seolwol.snapshot();

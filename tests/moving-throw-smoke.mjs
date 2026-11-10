@@ -22,7 +22,7 @@ try {
   };
   const state = () => page.evaluate(() => window.__seolwol.snapshot());
   const reset = async () => {
-    for (const key of ['a', 'd', 'w', 'Shift']) await page.keyboard.up(key);
+    for (const key of ['a', 'd', 'w', 'Control']) await page.keyboard.up(key);
     await page.keyboard.press('r'); await page.waitForTimeout(100);
   };
   const trace = () => page.evaluate(() => {
@@ -47,7 +47,7 @@ try {
   const saveImages = async images => { for (const [key, data] of Object.entries(images)) await fs.writeFile(`test-results/moving-${key}.png`, Buffer.from(data.split(',')[1], 'base64')); };
   await visit('village');
   for (const running of [false, true]) {
-    await reset(); await page.keyboard.down('d'); if (!running) await page.keyboard.down('Shift');
+    await reset(); await page.keyboard.down('d'); if (!running) await page.keyboard.down('Control');
     await page.waitForTimeout(300); await trace(); await volley(8); await page.waitForTimeout(60);
     const t = await endTrace(), active = t.frames.filter(s => s.throwTime !== null);
     assert.ok(active.length > 20);
@@ -85,7 +85,7 @@ try {
   await clickThrow(page); await page.waitForFunction(() => window.__seolwol.snapshot().animation === 'jumpThrow');
   await page.keyboard.up('w');
 
-  await reset(); await page.keyboard.down('Shift'); await page.keyboard.down('d'); await page.waitForTimeout(300); await clickThrow(page);
+  await reset(); await page.keyboard.down('Control'); await page.keyboard.down('d'); await page.waitForTimeout(300); await clickThrow(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().throwTime >= .025);
   await page.keyboard.up('d'); await page.keyboard.down('a');
   await page.waitForFunction(() => window.__seolwol.snapshot().vx === -105);
@@ -145,8 +145,8 @@ try {
     } recorder.start(); requestAnimationFrame(draw);
   });
   const label = text => page.evaluate(text => { window.__movingThrowRecording.label = text; }, text);
-  await page.keyboard.down('Shift'); await page.keyboard.down('d'); await page.waitForTimeout(250); await volley(6); await page.waitForTimeout(300);
-  await label('달리며 표창 · 전용 전신 애니메이션'); await page.keyboard.up('Shift'); await page.waitForTimeout(300);
+  await page.keyboard.down('Control'); await page.keyboard.down('d'); await page.waitForTimeout(250); await volley(6); await page.waitForTimeout(300);
+  await label('달리며 표창 · 전용 전신 애니메이션'); await page.keyboard.up('Control'); await page.waitForTimeout(300);
   await volley(6); await page.waitForTimeout(200);
   await label('달리기 점프 표창 · 점프 궤적 유지'); await page.keyboard.down('w'); await page.waitForTimeout(80);
   await clickThrow(page); await page.waitForTimeout(120); await clickThrow(page);

@@ -42,6 +42,9 @@ try {
 
   await page.evaluate(() => {
     window.__throwTrace = { frames: [], started: 0, active: true };
+    document.querySelector('#game').addEventListener('contextmenu', event => {
+      window.__throwContextMenuBlocked = event.defaultPrevented;
+    }, { once: true });
     document.querySelector('#game').addEventListener('pointerdown', () => { window.__throwTrace.started = performance.now(); }, { once: true });
     const sample = () => {
       if (!window.__throwTrace.active) return;
@@ -53,7 +56,7 @@ try {
     requestAnimationFrame(sample);
   });
   await pointAtThrowTarget(page);
-  await page.mouse.down();
+  await page.mouse.down({ button: 'right' });
   await page.waitForFunction(() => { const s = window.__seolwol.snapshot(); return s.shurikens.emitted === 1 && s.throwTime === null; });
   const trace = await page.evaluate(() => { window.__throwTrace.active = false; return window.__throwTrace; });
   const retrieval = trace.frames.find(s => s.animation === 'throw' && s.frame === 1 && s.shurikens.emitted === 0);
@@ -67,16 +70,14 @@ try {
   await fs.writeFile('test-results/seolwol-throw-release.png', Buffer.from(trace.releaseImage.split(',')[1], 'base64'));
   await page.waitForTimeout(800);
   assert.equal((await snapshot()).shurikens.emitted, 1, 'holding the mouse button never throws repeatedly');
-  await page.mouse.up();
+  await page.mouse.up({ button: 'right' });
+  assert.equal(await page.evaluate(() => window.__throwContextMenuBlocked), true);
 
   await reset();
   await page.setViewportSize({ width: 1000, height: 720 });
-  await page.evaluate(() => document.querySelector('#game').addEventListener('contextmenu', event => {
-    window.__dashContextMenuBlocked = event.defaultPrevented;
-  }, { once: true }));
   const groundStart = await snapshot();
-  await pointAtThrowTarget(page, { dx: 166, dy: -25 });
-  await page.mouse.down({ button: 'right' });
+  await pointAtThrowTarget(page, { dx: -125, dy: -25 });
+  await page.keyboard.down('Shift');
   await page.waitForFunction(() => window.__seolwol.snapshot().dash?.directionX > 0);
   await page.waitForFunction(() => {
     const { dashEffects } = window.__seolwol.snapshot();
@@ -85,29 +86,49 @@ try {
   await page.screenshot({ path: 'test-results/seolwol-dash-effects.png' });
   await page.waitForFunction(() => !window.__seolwol.snapshot().dash);
   await page.waitForTimeout(180);
-  await page.mouse.up({ button: 'right' });
+  await page.keyboard.down('Shift');
+  await page.waitForTimeout(150);
+  await page.keyboard.up('Shift');
   const groundEnd = await snapshot();
   assert.equal(groundEnd.x - groundStart.x, 144);
   assert.equal(groundEnd.y, groundStart.y);
   assert.equal(groundEnd.shurikens.emitted, 0);
   assert.equal(groundEnd.groundParticles.bursts.run, 2, 'dash launch and stop kick up dust at the feet');
-  assert.equal(await page.evaluate(() => window.__dashContextMenuBlocked), true);
 
   await reset();
-  await pointAtThrowTarget(page, { dx: 166, dy: -138 });
   const airStart = await snapshot();
-  await page.mouse.down({ button: 'right' });
-  await page.mouse.up({ button: 'right' });
-  await page.waitForFunction(() => window.__seolwol.snapshot().dash?.directionY < 0);
+  await page.keyboard.down('d');
+  await page.keyboard.down('w');
+  await page.keyboard.press('Shift');
+  await page.keyboard.up('w');
+  await page.keyboard.up('d');
+  await page.waitForFunction(() => {
+    const { dash } = window.__seolwol.snapshot();
+    return dash && dash.directionX > 0.7 && dash.directionY < -0.7;
+  });
   await page.waitForFunction(() => !window.__seolwol.snapshot().dash);
   const airEnd = await snapshot();
   assert.ok(airEnd.dashEffects.echoes >= 3);
-  assert.ok(airEnd.x > airStart.x + 115 && airEnd.y < airStart.y - 65);
+  assert.ok(airEnd.x > airStart.x + 100 && airEnd.y < airStart.y - 100);
   assert.equal(airEnd.airJumpsRemaining, airStart.airJumpsRemaining);
   await page.waitForFunction(() => {
     const { dashEffects } = window.__seolwol.snapshot();
     return dashEffects.echoes === 0 && dashEffects.bursts === 0;
   });
+
+  await reset();
+  await page.keyboard.down('Space');
+  await page.waitForFunction(() => window.__seolwol.snapshot().y < 235);
+  await page.keyboard.up('Space');
+  await page.keyboard.down('s');
+  await page.keyboard.press('Shift');
+  await page.keyboard.up('s');
+  await page.waitForFunction(() => window.__seolwol.snapshot().dash?.directionY === 1);
+  await page.waitForFunction(() => {
+    const state = window.__seolwol.snapshot();
+    return state.grounded && !state.dash;
+  });
+  assert.equal((await snapshot()).x, groundStart.x);
 
   await reset();
   await pointAtThrowTarget(page, { dx: 166, dy: -138 });
@@ -123,8 +144,8 @@ try {
   await page.keyboard.press('x');
   await page.waitForTimeout(100);
   assert.equal((await snapshot()).shurikens.emitted, 0);
-  await page.mouse.down();
-  await page.mouse.up();
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.up({ button: 'right' });
   await pointAtThrowTarget(page, { dx: -100, dy: 30 });
   await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.active.length > 0);
   const { directionX, directionY } = (await snapshot()).shurikens.active[0];
@@ -184,8 +205,7 @@ try {
   const pausedX = (await snapshot()).shurikens.active[0].x;
   const pausedPlayerX = (await snapshot()).x;
   await clickThrow(page);
-  await page.mouse.down({ button: 'right' });
-  await page.mouse.up({ button: 'right' });
+  await page.keyboard.press('Shift');
   await page.waitForTimeout(100);
   assert.equal((await snapshot()).shurikens.active[0].x, pausedX);
   assert.equal((await snapshot()).aim, null);

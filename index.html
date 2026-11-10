@@ -9,7 +9,7 @@
   </head>
   <body>
     <main class="game-shell" aria-label="설월 횡스크롤 연무장">
-      <div id="game" tabindex="0" aria-label="게임 화면. A와 D로 달리기, Shift를 누른 채 이동하면 걷기, W 또는 Space 점프, Z 공격, 마우스 좌클릭 표창, 우클릭 돌진"></div>
+      <div id="game" tabindex="0" aria-label="게임 화면. A와 D로 달리기, Ctrl을 누른 채 이동하면 걷기, W 또는 Space 점프, Shift로 WASD 방향 돌진, 마우스 좌클릭 베기, 우클릭 표창"></div>
       <div class="test-zones" id="test-zones"></div>
       <div class="loading" id="loading"><span class="moon-mark"></span><p>달빛을 불러오는 중</p></div>
       <header class="hud">
@@ -47,22 +47,22 @@
       <div class="location"><span></span><span id="location-label">등불 골목</span><span></span></div>
       <div class="controls-hint" id="controls-hint">
         <span><kbd>A</kbd><kbd>D</kbd> 달리기</span>
-        <span><kbd>Shift</kbd> 걷기</span>
+        <span><kbd>Ctrl</kbd> 걷기</span>
         <span><kbd>W</kbd><kbd>Space</kbd> 점프 · 공중에서 한 번 더</span>
-        <span><kbd>Z</kbd> 연타로 3연격</span>
-        <span><kbd>좌클릭</kbd> 표창</span>
-        <span><kbd>우클릭</kbd> 돌진</span>
+        <span><kbd>Shift</kbd> 방향 돌진</span>
+        <span><kbd>좌클릭</kbd> 3연격</span>
+        <span><kbd>우클릭</kbd> 표창</span>
       </div>
       <p class="context-hint" id="context-hint">달빛이 닿는 곳까지, 가볍게 발을 옮겨보세요.</p>
       <section class="help-panel" id="help-panel" hidden aria-label="조작 안내">
         <h2>몸에 익히기</h2>
         <dl>
           <div><dt>A / D</dt><dd>좌우 달리기</dd></div>
-          <div><dt>Shift + A / D</dt><dd>누르고 있는 동안 걷기</dd></div>
+          <div><dt>Ctrl + A / D</dt><dd>누르고 있는 동안 걷기</dd></div>
           <div><dt>W / Space</dt><dd>길게 누르면 높은 점프. 공중에서 다시 누르면 이단점프</dd></div>
-          <div><dt>Z</dt><dd>연속으로 누르면 1격 → 2격 → 3격</dd></div>
-          <div><dt>좌클릭</dt><dd>조준점 방향으로 표창 투척</dd></div>
-          <div><dt>우클릭</dt><dd>조준점 방향으로 빠르게 돌진</dd></div>
+          <div><dt>Shift + W / A / S / D</dt><dd>누르고 있는 방향으로 돌진. 방향 입력이 없으면 바라보는 쪽으로 돌진</dd></div>
+          <div><dt>좌클릭</dt><dd>베기. 연속으로 누르면 1격 → 2격 → 3격</dd></div>
+          <div><dt>우클릭</dt><dd>조준점 방향으로 표창 투척</dd></div>
           <div><dt>E</dt><dd>마을 주민과 대화. 긴 대화는 Z·Enter, 짧은 대화는 자동 진행. Esc로 닫기</dd></div>
           <div><dt>Esc</dt><dd>잠시 쉬기</dd></div>
           <div><dt>R</dt><dd>처음 자리로</dd></div>

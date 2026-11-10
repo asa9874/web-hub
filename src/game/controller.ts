@@ -31,7 +31,12 @@ export const MOVEMENT = {
   wallPushTime: 0.15,
 } as const;
 
-export const DASH = { speed: 1200, distance: 144, aimHeight: 44 } as const;
+export const DASH = { speed: 1200, distance: 144 } as const;
+
+interface DashDirection {
+  x: number;
+  y: number;
+}
 
 export interface PlayerInput {
   axis: number;
@@ -42,7 +47,7 @@ export interface PlayerInput {
   attackPressed: boolean;
   throwPressed: boolean;
   throwAim?: AimPoint;
-  dashAim?: AimPoint;
+  dashDirection?: DashDirection;
 }
 
 export interface Attack {
@@ -241,14 +246,13 @@ export class PlayerController {
     return nextY;
   }
 
-  private startDash(aim: AimPoint, events: PlayerEvent[]): void {
+  private startDash(direction: DashDirection, events: PlayerEvent[]): void {
     const state = this.state;
-    const dx = aim.x - state.x;
-    const dy = aim.y - (state.y - DASH.aimHeight);
-    const vertical = state.grounded ? Math.min(0, dy) : dy;
-    const length = Math.hypot(dx, vertical);
-    if (length < 1) return;
-    state.dash = { directionX: dx / length, directionY: vertical / length, remaining: DASH.distance };
+    const x = direction.x === 0 && direction.y === 0 ? state.facing : direction.x;
+    const y = state.grounded ? Math.min(0, direction.y) : direction.y;
+    const length = Math.hypot(x, y);
+    if (length === 0) return;
+    state.dash = { directionX: x / length, directionY: y / length, remaining: DASH.distance };
     events.push({ type: 'dashStart', x: state.x, y: state.y, directionX: state.dash.directionX,
       directionY: state.dash.directionY, grounded: state.grounded });
     state.wallSlide = null;
@@ -256,7 +260,7 @@ export class PlayerController {
     state.jumpBuffer = 0;
     this.wallPush = 0;
     this.wallRegrab = 0;
-    if (vertical < 0 && state.grounded) {
+    if (y < 0 && state.grounded) {
       state.grounded = false;
       state.coyote = 0;
     }
@@ -276,7 +280,7 @@ export class PlayerController {
       state.comboTimer = Math.max(0, state.comboTimer - dt);
       if (state.comboTimer === 0) state.comboStep = 0;
     }
-    if (input.dashAim && !state.dash) this.startDash(input.dashAim, events);
+    if (input.dashDirection && !state.dash) this.startDash(input.dashDirection, events);
     if (!state.dash) {
       if (input.jumpPressed) state.jumpBuffer = MOVEMENT.jumpBufferTime;
       const wallJump = input.jumpPressed && state.wallSlide;

@@ -1,3 +1,4 @@
+import { clickSlash } from './melee-input.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -18,7 +19,7 @@ try {
   await page.waitForFunction(() => window.__seolwol?.snapshot().ready);
   const snapshot = () => page.evaluate(() => window.__seolwol.snapshot());
   const reset = async () => {
-    for (const key of ['d', 'a', 'Shift', 'w']) await page.keyboard.up(key);
+    for (const key of ['d', 'a', 'Control', 'w']) await page.keyboard.up(key);
     await page.keyboard.press('r'); await page.waitForTimeout(150);
   };
   const trace = () => page.evaluate(() => {
@@ -32,14 +33,14 @@ try {
   });
   const endTrace = () => page.evaluate(() => { window.__meleeTrace.active = false; return window.__meleeTrace.frames; });
   const combo = async () => {
-    await page.keyboard.press('z'); await page.waitForTimeout(60);
-    await page.keyboard.press('z'); await page.waitForTimeout(60);
-    await page.keyboard.press('z');
+    await clickSlash(page); await page.waitForTimeout(60);
+    await clickSlash(page); await page.waitForTimeout(60);
+    await clickSlash(page);
   };
   for (const running of [false, true]) {
     await reset();
     await page.keyboard.down('d');
-    if (!running) await page.keyboard.down('Shift');
+    if (!running) await page.keyboard.down('Control');
     await page.waitForTimeout(300);
     await trace(); await combo();
     await page.waitForTimeout(1150);
@@ -61,7 +62,7 @@ try {
   // Reach and hit the first dummy entirely through keyboard movement.
   await reset(); await page.keyboard.down('d');
   await page.waitForFunction(() => window.__seolwol.snapshot().x >= 752);
-  await trace(); await page.keyboard.press('z');
+  await trace(); await clickSlash(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().hits > 0);
   await page.screenshot({ path: 'test-results/melee-run-hit.png' });
   await page.waitForTimeout(180);
@@ -75,8 +76,8 @@ try {
   assert.equal((await snapshot()).targets[0].health, 3, 'each moving swing damages a target once');
   results.hit = { speed: 250, hitStop: 0, health: 3, frames: hitFrames.length };
 
-  await reset(); await page.keyboard.down('Shift'); await page.keyboard.down('d'); await page.waitForTimeout(300);
-  await page.keyboard.press('z');
+  await reset(); await page.keyboard.down('Control'); await page.keyboard.down('d'); await page.waitForTimeout(300);
+  await clickSlash(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().attackId !== null);
   await page.keyboard.up('d'); await page.keyboard.down('a');
   await page.waitForTimeout(180);
@@ -84,14 +85,14 @@ try {
   assert.equal(reverse.vx, -105); assert.equal(reverse.facing, -1);
   assert.equal(reverse.attackFacing, 1); assert.equal(reverse.movingMelee.reversed, true);
   await page.screenshot({ path: 'test-results/melee-reverse.png' });
-  await page.keyboard.up('a'); await page.keyboard.up('Shift'); await page.waitForTimeout(80);
+  await page.keyboard.up('a'); await page.keyboard.up('Control'); await page.waitForTimeout(80);
   assert.equal((await snapshot()).animation, 'slash', 'stopping retains the standing attack');
   await page.keyboard.press('w'); await page.waitForTimeout(30);
   assert.equal((await snapshot()).attackId, null, 'jump still cancels the combo');
   results.reverse = { vx: reverse.vx, upperFacing: reverse.attackFacing, reversed: true };
 
   await reset(); await page.keyboard.down('d'); await page.waitForTimeout(300);
-  await page.keyboard.press('z'); await page.keyboard.press('Escape');
+  await clickSlash(page); await page.keyboard.press('Escape');
   const paused = await snapshot(); await page.waitForTimeout(180);
   assert.equal((await snapshot()).x, paused.x); assert.equal((await snapshot()).attackTime, paused.attackTime);
   assert.equal((await snapshot()).stridePhase, paused.stridePhase);
@@ -145,7 +146,7 @@ try {
   await page.goto('http://127.0.0.1:5189/?map=village', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__seolwol?.snapshot().ready);
   await page.keyboard.down('d'); await page.waitForTimeout(350);
-  await page.keyboard.press('z'); await page.waitForTimeout(140);
+  await clickSlash(page); await page.waitForTimeout(140);
   const village = await snapshot();
   assert.equal(village.animation, 'runSlash'); assert.equal(village.vx, 250);
   assert.ok(village.lighting.renderedShadows > 0);

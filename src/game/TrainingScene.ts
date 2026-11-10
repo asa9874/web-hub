@@ -1032,7 +1032,7 @@ export class TrainingScene extends Phaser.Scene {
         this.previousX = this.player.state.x;
         this.previousY = this.player.state.y;
         const input = this.controls.consume();
-        const dashing = Boolean(this.player.state.dash || input.dashAim);
+        const dashing = Boolean(this.player.state.dash || input.dashDirection);
         this.handleEvents(this.player.step(input, FIXED_STEP));
         if (this.player.state.dash) this.dashEffects.advance(this.player.state.x, this.player.state.y, this.actor);
         this.emitWallDust();

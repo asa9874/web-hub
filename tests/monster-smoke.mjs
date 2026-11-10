@@ -1,3 +1,4 @@
+import { clickSlash } from './melee-input.mjs';
 import { clickThrow } from './throw-input.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -79,12 +80,12 @@ try {
   const swordRange = await snapshot();
   assert.ok(swordRange.x > 1373 && swordRange.x < 1419);
   assert.equal(swordRange.playerHp, 100);
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await waitForMonsterHp(48);
   await expectDamage(12, 'melee');
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await page.waitForFunction(() => window.__seolwol.snapshot().queuedAttacks > 0);
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await waitForMonsterHp(32);
   await expectDamage(16, 'melee');
   await waitForMonsterHp(8);
@@ -222,7 +223,7 @@ try {
   assert.equal((await chop()).frame, 3);
   await page.screenshot({ path: 'test-results/monster/chop-recovery.png' });
   assert.equal((await snapshot()).playerHp, 75, 'one chop only deals 15 damage');
-  await page.keyboard.press('z');
+  await clickSlash(page);
   await page.waitForFunction(() =>
     window.__seolwol.snapshot().monsters.some(monster => monster.kind === 'chopDummy' && monster.health === 48 && monster.phase === 'recovery'));
 

@@ -105,9 +105,9 @@ try {
   assert.equal((await dialogue()).index, 0, 'Space jumps during short chatter');
   await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
   const walkStart=(await state()).x;
-  await page.keyboard.down('Shift');
+  await page.keyboard.down('Control');
   await page.keyboard.down('a');await page.waitForTimeout(180);await page.keyboard.up('a');
-  await page.keyboard.up('Shift');
+  await page.keyboard.up('Control');
   await page.waitForTimeout(100);
   assert.ok((await state()).x<walkStart-8,'short chatter permits normal movement');
   await page.keyboard.press('e');
