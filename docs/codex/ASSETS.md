@@ -40,7 +40,8 @@
 
 ## 보스 디자인 — 흰여우 수인 무녀 시안
 
-- [초상화 v1](../../assets/characters/white-fox-miko/portrait-v1/portrait.png)은 1254×1254 투명 PNG다. 이름과 채택 여부는 미정이다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/portrait-v1/generation-notes.md).
+- 현재 검토본은 [어린 여우 무녀 초상화 v2](../../assets/characters/white-fox-miko/portrait-v2-young/portrait.png)이며 1254×1254 투명 PNG다. 이름과 채택 여부는 미정이다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/portrait-v2-young/generation-notes.md).
+- 성숙한 인상의 [v1](../../assets/characters/white-fox-miko/portrait-v1/generation-notes.md)은 사용자 거절된 미사용 시안이다.
 
 ## 모모 — 선택된 원본
 
