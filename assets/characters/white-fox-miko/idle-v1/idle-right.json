@@ -13,6 +13,12 @@
   "silhouetteHeight": 68,
   "paletteColors": 32,
   "source": "generated-source.png",
+  "sourceLayout": {
+    "frameWidth": 1024,
+    "frameHeight": 1536,
+    "anchor": [500, 1499],
+    "silhouetteHeight": 1338
+  },
   "normalization": {
     "logicalSize": [
       64,

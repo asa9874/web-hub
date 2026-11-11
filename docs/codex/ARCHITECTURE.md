@@ -9,7 +9,7 @@
 | `src/game/controller.ts` | 플레이어의 순수 상태·가감속·가변 점프·이단점프·8방향 돌진·공격/투척 전환 |
 | `src/game/input.ts` | 키 입력, 한 번 누르기와 유지 구분, 입력 차단·해제 |
 | `src/game/TrainingScene.ts` | 로딩, 고정 1/120초 시뮬레이션 연결, 보간·카메라·효과·HUD 갱신 |
-| `src/game/assets.ts` | 설월의 현재 스트립·JSON 연결, 시간별 프레임 계산 |
+| `src/game/assets.ts` | 설월 스트립·시간별 프레임과 여우 무녀 외형 확인용 원본·발 앵커 연결 |
 | `src/game/combat.ts` | 3연격의 프레임 순서·타격 구간·연결 시점 |
 | `src/game/movingMelee.ts` | 독립 보행 위상·걷기/달리기 전용 전신 공격 PNG의 프레임 선택 |
 | `src/game/jumpMelee.ts` | 게임·설정집 공통 점프 상태 프레임·점프 전용 전신 공격 선택 |

@@ -92,9 +92,11 @@ const hud = {
   pauseButton: element<HTMLButtonElement>('pause-button'), error: element('error'),
 };
 function createScene(map: GameMap, arrival?: MapConnection['arrival']): TrainingScene {
-  const bossStart = new URLSearchParams(location.search).get('bossStart') === 'trigger' ? 'trigger' : 'dialogue';
+  const params = new URLSearchParams(location.search);
+  const bossStart = params.get('bossStart') === 'trigger' ? 'trigger' : 'dialogue';
   return new TrainingScene(controls, hud, map, {
     arrival, onExit: exit => { void travelTo(exit); }, quest: map.id === 'plain' ? quest : undefined, bossStart,
+    foxPreview: params.get('bossPreview') === 'fox',
     onBossIntro: (portrait, complete) => dialogue?.openCinematic(TEST_BOSS.dialogue, { name: TEST_BOSS.name, portrait, complete }),
   });
 }

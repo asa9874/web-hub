@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CHARACTER, timedFrame } from './assets.ts';
+import { CHARACTER, FOX_MIKO_IDLE, timedFrame } from './assets.ts';
 import { locomotionPose, movingMeleePose, strideAdvance } from './movingMelee.ts';
 import { jumpFrame, jumpMeleePose } from './jumpMelee.ts';
 import { movingThrowPose } from './movingThrow.ts';
@@ -158,14 +158,17 @@ export class TrainingScene extends Phaser.Scene {
   private bossTarget?: Target;
   private bossPortrait = '';
   private bossStarted = false;
+  private readonly foxPreview: boolean;
+  private foxMiko?: Phaser.GameObjects.Image;
 
   constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap(), private readonly options: {
     arrival?: MapConnection['arrival']; onExit?: (exit: MapConnection) => void; quest?: LocationQuest;
-    bossStart?: BossStart; onBossIntro?: (portrait: string, complete: () => void) => void;
+    bossStart?: BossStart; foxPreview?: boolean; onBossIntro?: (portrait: string, complete: () => void) => void;
   } = {}) {
     super('TrainingGround');
     this.map = map;
-    if (map.id === 'boss') this.boss = new BossEncounter(options.bossStart ?? 'dialogue', this.reducedMotion);
+    this.foxPreview = map.id === 'boss' && options.foxPreview === true;
+    if (map.id === 'boss' && !this.foxPreview) this.boss = new BossEncounter(options.bossStart ?? 'dialogue', this.reducedMotion);
     this.player = new PlayerController(map.surfaces, map.width, map.spawn);
     if (options.arrival) {
       const { x, y, facing } = options.arrival;
@@ -181,6 +184,7 @@ export class TrainingScene extends Phaser.Scene {
     this.sfx.preload();
     MovementEffects.preload(this);
     ShurikenImpactEffects.preload(this);
+    if (this.foxPreview && !this.textures.exists(FOX_MIKO_IDLE.key)) this.load.image(FOX_MIKO_IDLE.key, FOX_MIKO_IDLE.url);
     const chopKey = MONSTERS.chopDummy.texture;
     if (this.map.monsters?.some(spawn => spawn.kind === 'chopDummy') && !this.textures.exists(chopKey)) {
       this.load.spritesheet(chopKey, chopDummyUrl, { frameWidth: chopDummyArt.frameWidth, frameHeight: chopDummyArt.frameHeight });
@@ -205,7 +209,7 @@ export class TrainingScene extends Phaser.Scene {
   create(): void {
     this.cameras.main.roundPixels = true;
     if (this.map.id === 'village') this.villageView = buildVillage(this, this.reducedMotion, isRainyVillage());
-    this.lanternLights = this.villageView?.lights ?? (this.boss ? buildBossArena(this, this.map.width, this.boss.start === 'trigger')
+    this.lanternLights = this.villageView?.lights ?? (this.map.id === 'boss' ? buildBossArena(this, this.map.width, this.boss?.start === 'trigger')
       : this.map.id === 'plain' ? buildPlain(this, this.map.width) : buildScenery(this)).lights;
     if (this.boss) {
       this.bossPortrait = this.textures.getBase64(TEST_BOSS.texture);
@@ -234,6 +238,13 @@ export class TrainingScene extends Phaser.Scene {
     if (this.boss) {
       this.bossTarget = this.addTarget(TEST_BOSS.x, TEST_BOSS.y, 'bossDummy');
       this.targets.push(this.bossTarget);
+    }
+    if (this.foxPreview) {
+      const { key, frameWidth, frameHeight, anchor, silhouetteHeight, visibleHeight } = FOX_MIKO_IDLE;
+      this.add.ellipse(TEST_BOSS.x, TEST_BOSS.y + 1, 22, 5, 0x101827, 0.4).setDepth(4);
+      this.foxMiko = this.add.image(TEST_BOSS.x, TEST_BOSS.y, key)
+        .setOrigin(anchor[0] / frameWidth, anchor[1] / frameHeight)
+        .setScale(visibleHeight / silhouetteHeight).setFlipX(true).setDepth(VILLAGE_LAYERS.play.depth);
     }
     this.createExits();
     this.syncCamera(0);
@@ -427,6 +438,10 @@ export class TrainingScene extends Phaser.Scene {
       boss: this.boss && this.bossTarget ? {
         start: this.boss.start, fill: this.boss.fill, health: this.bossTarget.health,
         trailHealth: this.boss.trailHealth(this.bossTarget.health),
+      } : null,
+      foxMikoPreview: this.foxMiko ? {
+        x: this.foxMiko.x, y: this.foxMiko.y, texture: this.foxMiko.texture.key,
+        visibleHeight: FOX_MIKO_IDLE.visibleHeight, facing: this.foxMiko.flipX ? -1 : 1,
       } : null,
       sakura: this.villageView?.sakura.snapshot() ?? null,
       rain: this.villageView?.rain?.snapshot() ?? null,

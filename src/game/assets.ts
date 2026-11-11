@@ -26,6 +26,12 @@ import jumpSlash from '../../assets/characters/seolwol-jump-slash-v1/jump-slash-
 import walkThrow from '../../assets/characters/seolwol-moving-throw-v1/walk-throw-right.json';
 import runThrow from '../../assets/characters/seolwol-moving-throw-v1/run-throw-right.json';
 import jumpThrow from '../../assets/characters/seolwol-moving-throw-v1/jump-throw-right.json';
+import foxMikoUrl from '../../assets/characters/white-fox-miko/idle-v1/generated-source.png?url';
+import foxMiko from '../../assets/characters/white-fox-miko/idle-v1/idle-right.json';
+
+export const FOX_MIKO_IDLE = {
+  key: 'fox-miko-idle', url: foxMikoUrl, ...foxMiko.sourceLayout, visibleHeight: 68,
+};
 
 export const CHARACTER = {
   idle: { url: idleUrl, data: idle },
