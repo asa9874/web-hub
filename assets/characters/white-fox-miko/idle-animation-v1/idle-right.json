@@ -13,6 +13,9 @@
   "facing": "right",
   "loop": true,
   "duration": 2880,
+  "paletteColors": 128,
+  "colorReference": "../idle-v1/generated-source.png",
+  "colorNormalization": "opaque RGB histogram matching, shared reference palette, no dithering",
   "frames": [
     {
       "index": 0,
