@@ -1,0 +1,23 @@
+{
+  "image": "idle-right-64x96.png",
+  "frameSize": [
+    64,
+    96
+  ],
+  "anchor": [
+    32,
+    92
+  ],
+  "facing": "right",
+  "frames": 1,
+  "paletteSource": "../idle-v1/idle-right-64x96.png",
+  "alphaThreshold": 128,
+  "normalization": "whole-canvas nearest-neighbor, original 32-color palette, no dithering",
+  "source": "generated-source.png",
+  "bounds": [
+    12,
+    24,
+    51,
+    92
+  ]
+}
