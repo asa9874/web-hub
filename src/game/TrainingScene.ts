@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { CHARACTER, FOX_MIKO_IDLE, FOX_MIKO_WALK, timedFrame } from './assets.ts';
+import { CHARACTER, FOX_MIKO_IDLE, FOX_MIKO_WALK, FOX_MIKO_PORTRAIT, timedFrame } from './assets.ts';
+import { NpcRoam } from './npcRoam.ts';
 import { locomotionPose, movingMeleePose, strideAdvance } from './movingMelee.ts';
 import { jumpFrame, jumpMeleePose } from './jumpMelee.ts';
 import { movingThrowPose } from './movingThrow.ts';
@@ -162,10 +163,11 @@ export class TrainingScene extends Phaser.Scene {
   private foxMiko?: Phaser.GameObjects.Image;
   private foxMikoShadow?: Phaser.GameObjects.Ellipse;
   private foxPreviewTime = 0;
+  private foxRoam?: NpcRoam;
 
   constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap(), private readonly options: {
     arrival?: MapConnection['arrival']; onExit?: (exit: MapConnection) => void; quest?: LocationQuest;
-    bossStart?: BossStart; foxPreview?: boolean; foxMotion?: 'idle' | 'walk';
+    bossStart?: BossStart; foxPreview?: boolean; foxMotion?: 'idle' | 'walk' | 'roam';
     onBossIntro?: (portrait: string, complete: () => void) => void;
   } = {}) {
     super('TrainingGround');
@@ -188,7 +190,7 @@ export class TrainingScene extends Phaser.Scene {
     MovementEffects.preload(this);
     ShurikenImpactEffects.preload(this);
     for (const asset of [FOX_MIKO_IDLE, FOX_MIKO_WALK]) {
-      if (!this.foxPreview || this.textures.exists(asset.key)) continue;
+      if (this.map.id !== 'boss' || this.textures.exists(asset.key)) continue;
       this.load.spritesheet(asset.key, asset.url, {
         frameWidth: asset.frameWidth, frameHeight: asset.frameHeight,
       });
@@ -220,7 +222,7 @@ export class TrainingScene extends Phaser.Scene {
     this.lanternLights = this.villageView?.lights ?? (this.map.id === 'boss' ? buildBossArena(this, this.map.width, this.boss?.start === 'trigger')
       : this.map.id === 'plain' ? buildPlain(this, this.map.width) : buildScenery(this)).lights;
     if (this.boss) {
-      this.bossPortrait = this.textures.getBase64(TEST_BOSS.texture);
+      this.bossPortrait = FOX_MIKO_PORTRAIT;
       this.hud.setBossPortrait(this.bossPortrait);
     }
     if (this.map.id === 'plain') this.lightTest = new LightTest(this, this.reducedMotion);
@@ -244,15 +246,20 @@ export class TrainingScene extends Phaser.Scene {
       ...(this.map.monsters ?? []).map(({ x, y, kind }) => this.addTarget(x, y, kind)),
     ];
     if (this.boss) {
-      this.bossTarget = this.addTarget(TEST_BOSS.x, TEST_BOSS.y, 'bossDummy');
+      this.bossTarget = this.addTarget(TEST_BOSS.x, TEST_BOSS.y, 'foxMiko');
       this.targets.push(this.bossTarget);
     }
-    if (this.foxPreview) {
+    if (this.map.id === 'boss') {
       const { key, frameWidth, frameHeight, anchor, silhouetteHeight, visibleHeight } = FOX_MIKO_IDLE;
-      this.foxMikoShadow = this.add.ellipse(TEST_BOSS.x, TEST_BOSS.y + 1, 22, 5, 0x101827, 0.4).setDepth(4);
-      this.foxMiko = this.add.image(TEST_BOSS.x, TEST_BOSS.y, key, 0)
+      this.foxMikoShadow = this.bossTarget?.shadow ?? this.add.ellipse(TEST_BOSS.x, TEST_BOSS.y, 22, 5, 0x101827, 0.4);
+      this.foxMikoShadow.setDisplaySize(22, 5).setDepth(4);
+      this.foxMiko = (this.bossTarget?.sprite ?? this.add.image(TEST_BOSS.x, TEST_BOSS.y, key, 0)).setTexture(key, 0)
         .setOrigin(anchor[0] / frameWidth, anchor[1] / frameHeight)
         .setScale(visibleHeight / silhouetteHeight).setFlipX(true).setDepth(VILLAGE_LAYERS.play.depth);
+      if (!this.foxPreview || !this.options.foxMotion || this.options.foxMotion === 'roam') {
+        this.foxRoam = new NpcRoam(TEST_BOSS.roam);
+        this.foxRoam.state.facing = -1;
+      }
     }
     this.createExits();
     this.syncCamera(0);
@@ -414,7 +421,10 @@ export class TrainingScene extends Phaser.Scene {
     this.hitCount = 0;
     this.idleTime = 0;
     this.foxPreviewTime = 0;
-    this.renderFoxPreview(0);
+    if (this.foxRoam) {
+      this.foxRoam = new NpcRoam(TEST_BOSS.roam);
+      this.foxRoam.state.facing = -1;
+    }
     this.strideDistance = 0;
     this.stridePhase = 0;
     this.stepDistance = 0;
@@ -429,6 +439,7 @@ export class TrainingScene extends Phaser.Scene {
     this.swingArc = null;
     this.impactSlashCount = 0;
     for (const target of this.targets) this.resetTarget(target);
+    this.renderFoxMiko(0);
     this.options.quest?.reset();
     this.syncQuest();
     this.boss?.reset();
@@ -455,6 +466,10 @@ export class TrainingScene extends Phaser.Scene {
         frame: Number(this.foxMiko.frame.name),
         motion: this.foxMiko.texture.key === FOX_MIKO_WALK.key ? 'walk' : 'idle',
         shadowX: this.foxMikoShadow?.x,
+        shadowY: this.foxMikoShadow?.y,
+        roam: this.foxRoam ? { ...this.foxRoam.state, ...this.foxRoam.config } : null,
+        bounds: this.bossTarget ? { ...this.bossTarget.bounds } : null,
+        visible: this.foxMiko.visible,
         feetY: this.foxMiko.y + (FOX_MIKO_IDLE.anchor[1] - this.foxMiko.displayOriginY) * this.foxMiko.scaleY,
       } : null,
       sakura: this.villageView?.sakura.snapshot() ?? null,
@@ -925,8 +940,24 @@ export class TrainingScene extends Phaser.Scene {
     this.impactSlashes = this.impactSlashes.filter(slash => slash.life > 0);
   }
 
-  private renderFoxPreview(dt: number): void {
+  private renderFoxMiko(dt: number): void {
     if (!this.foxMiko) return;
+    if (this.foxRoam) {
+      if (this.bossTarget?.health === 0) return;
+      // The shared roaming state drives both the artwork and the actual hit target.
+      // Pausing never reaches this update; dialogue halts movement but keeps idle alive.
+      this.foxRoam.step(dt, this.dialogueActive, this.player.state.x);
+      const state = this.foxRoam.state;
+      const asset = state.action === 'walk' ? FOX_MIKO_WALK : FOX_MIKO_IDLE;
+      const frame = this.reducedMotion && state.action === 'idle' ? 0 : timedFrame(asset.frames, state.animationTime * 1000, true);
+      this.foxMiko.setTexture(asset.key, frame).setX(state.x).setFlipX(state.facing === -1);
+      this.foxMikoShadow?.setX(state.x);
+      if (this.bossTarget) {
+        this.bossTarget.x = state.x;
+        this.bossTarget.bounds.x = state.x - this.bossTarget.bounds.width / 2;
+      }
+      return;
+    }
     this.foxPreviewTime += dt;
     const walking = this.options.foxMotion === 'walk' && !this.reducedMotion;
     const asset = walking ? FOX_MIKO_WALK : FOX_MIKO_IDLE;
@@ -940,7 +971,7 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   private renderEffects(dt: number): void {
-    this.renderFoxPreview(dt);
+    this.renderFoxMiko(dt);
     this.movementEffects.update(dt);
     this.damageNumbers.update(dt);
     this.shurikenImpacts.update(dt);

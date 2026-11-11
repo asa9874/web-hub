@@ -8,5 +8,5 @@
 - 대기·작은 들숨·정리·눈깜빡임·눈뜨기·기본 복귀의 6프레임이다. 프레임 시간은 1350·260·240·100·180·750ms로 전체 2.88초이며 눈 감는 프레임은 100ms다.
 - [시트](idle-right-sheet.png), [메타데이터](idle-right.json), [접촉 시트](idle-right-contact.png), [반복 GIF](idle-right-preview.gif), [투명 APNG](idle-right-preview.png)를 저장했다.
 - 다시 내보내기는 프로젝트 루트에서 `python tools/export_fox_miko_idle.py`를 실행한다. 참조 캔버스는 최초 원본을 256×384로 최근접 축소한 씨앗을 각 셀 (128,96)에 놓아 만든다.
-- `/?map=boss&bossPreview=fox`에서 높이 68px, 설월을 바라보는 방향으로 재생한다. 움직임 감소 설정에서는 첫 프레임, 일시정지에서는 현재 프레임을 유지한다.
+- 현재는 기본 보스존에서 높이 68px로 자율 행동에 연결한다. `/?map=boss&bossPreview=fox&foxMotion=idle`에서는 고정 위치의 Idle을 확인한다. 움직임 감소 설정에서는 Idle 첫 프레임, 일시정지에서는 현재 프레임을 유지한다.
 - 첫·끝 프레임의 동일성, 전 프레임의 발 기준 y=375, 실제 게임의 6프레임 반복·접지·일시정지를 확인했다.

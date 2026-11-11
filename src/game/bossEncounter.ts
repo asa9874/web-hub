@@ -6,11 +6,12 @@ export const BOSS_ARENA_SPAWN = { x: 518, y: 304 };
 export const BOSS_WIDE_SHOT: CameraShot = { zoom: 0.5, focus: { x: BOSS_ARENA_WIDTH / 2, y: 84 } };
 
 export const TEST_BOSS = {
-  name: '달그늘 목인', texture: 'training-dummy', x: 758, y: 304, health: 100,
+  name: '여우 무녀', texture: 'fox-miko-idle-animation-v1', x: 758, y: 304, health: 100,
+  roam: { homeX: 758, minX: 686, maxX: 830, speed: 25, idleMin: 1.6, idleMax: 3.4, seed: 0xf0c5 },
   trigger: { x: 638, y: 304, width: 42 },
   dialogue: [
     { speaker: 'boss', expression: 'default', text: '달빛 아래 여기까지 온 검객이군.' },
-    { speaker: 'seolwol', expression: 'default', text: '잠깐. 목인이 말을 해?' },
+    { speaker: 'seolwol', expression: 'default', text: '이 마당의 주인인가.' },
     { speaker: 'boss', expression: 'default', text: '칼을 들어라. 이야기는 그다음이다.' },
   ] satisfies readonly DialogueLine[],
 };

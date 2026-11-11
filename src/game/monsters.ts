@@ -2,7 +2,7 @@ import type { MonsterStrike } from './monsterAttack.ts';
 import { TEST_BOSS } from './bossEncounter.ts';
 
 export const MONSTERS = {
-  bossDummy: {
+  foxMiko: {
     maxHealth: TEST_BOSS.health, width: 26, height: 60,
     texture: TEST_BOSS.texture, tint: 0xffffff,
   },

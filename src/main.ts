@@ -97,7 +97,7 @@ function createScene(map: GameMap, arrival?: MapConnection['arrival']): Training
   return new TrainingScene(controls, hud, map, {
     arrival, onExit: exit => { void travelTo(exit); }, quest: map.id === 'plain' ? quest : undefined, bossStart,
     foxPreview: params.get('bossPreview') === 'fox',
-    foxMotion: params.get('foxMotion') === 'walk' ? 'walk' : 'idle',
+    foxMotion: params.get('foxMotion') === 'walk' ? 'walk' : params.get('foxMotion') === 'idle' ? 'idle' : 'roam',
     onBossIntro: (portrait, complete) => dialogue?.openCinematic(TEST_BOSS.dialogue, { name: TEST_BOSS.name, portrait, complete }),
   });
 }

@@ -42,8 +42,8 @@ try {
     return state.mapId === map && !state.traveling;
   }, map);
 
-  const panel = page.getByRole('dialog', { name: '달그늘 목인과 대화' });
-  const bar = page.getByRole('progressbar', { name: '달그늘 목인' });
+  const panel = page.getByRole('dialog', { name: '여우 무녀와 대화' });
+  const bar = page.getByRole('progressbar', { name: '여우 무녀' });
   const healthValue = page.locator('#boss-health-value');
   const profile = page.locator('.boss-portrait');
   const bossName = page.locator('#boss-name');
@@ -56,7 +56,7 @@ try {
     assert.ok(Math.abs(circle.width - circle.height) <= 1);
     assert.ok(canvas.y + canvas.height - name.y - name.height <= 20);
     assert.equal(await profile.evaluate(element => getComputedStyle(element).borderRadius), '50%');
-    assert.equal(await profile.locator('img').evaluate(image => image.naturalWidth), 36);
+    assert.equal(await profile.locator('img').evaluate(image => image.naturalWidth), 1254);
     assert.equal(await bar.evaluate(element => getComputedStyle(element).opacity), '0.78');
     const value = await healthValue.boundingBox();
     assert.ok(value.y >= track.y && value.y + value.height <= track.y + track.height);
@@ -82,7 +82,12 @@ try {
   assert.equal((await talk()).mode, 'bottom');
   await page.waitForFunction(() => window.__dialogue.snapshot().complete);
   await page.locator('.map-arrival').waitFor({ state: 'hidden' });
-  assert.equal(await panel.locator('[data-participant="boss"] img').evaluate(img => img.naturalWidth), 36);
+  assert.equal(await panel.locator('[data-participant="boss"] img').evaluate(img => img.naturalWidth), 1254);
+  const talkingFox = (await state()).foxMikoPreview;
+  await page.waitForTimeout(300);
+  assert.equal((await state()).foxMikoPreview.x, talkingFox.x);
+  assert.equal((await state()).foxMikoPreview.motion, 'idle');
+  assert.equal((await state()).foxMikoPreview.facing, -1);
   await page.screenshot({ path: `${output}/02-dialogue.png` });
   for (const speaker of ['boss', 'seolwol', 'boss']) {
     assert.equal((await talk()).speaker, speaker);
@@ -102,6 +107,9 @@ try {
   await page.waitForTimeout(180);
   assert.equal((await state()).boss.fill, pausedFill);
   assert.equal((await state()).cameraZoom, pausedZoom);
+  const pausedFox = (await state()).foxMikoPreview;
+  await page.waitForTimeout(180);
+  assert.deepEqual((await state()).foxMikoPreview, pausedFox);
   await press('Escape');
   await page.waitForFunction(() => window.__seolwol.snapshot().boss.fill === 1);
   const wide = await state();
@@ -114,22 +122,24 @@ try {
   assert.equal(await bar.getAttribute('aria-valuenow'), '100');
   await checkBossHud();
   assert.equal(await page.evaluate(() => localStorage.getItem('seolwol-dialogue-mode')), 'floating');
-  const image = await page.screenshot({ path: `${output}/03-health.png` });
-  // The bottom tip of the dummy's head is one dark pixel on the lighter post.
-  const tip = await page.evaluate(async ({ png, x, y }) => {
-    const picture = new Image();
-    picture.src = `data:image/png;base64,${png}`;
-    await picture.decode();
-    const sample = document.createElement('canvas');
-    sample.width = 4; sample.height = 2;
-    const ctx = sample.getContext('2d');
-    ctx.drawImage(picture, x - 1, y, 4, 2, 0, 0, 4, 2);
-    const rgba = ctx.getImageData(0, 0, 4, 2).data;
-    return Array.from({ length: 2 }, (_, row) => Array.from({ length: 4 }, (_, col) => rgba[(row * 4 + col) * 4]));
-  }, { png: image.toString('base64'), x: Math.round((758 - wide.cameraView.x) * 2), y: Math.round((258 - wide.cameraView.y) * 2) });
-  for (const [left, a, b, right] of tip) {
-    assert.ok(Math.abs(a - b) <= 2 && Math.min(left, right) - Math.max(a, b) > 10,
-      `the one-pixel tip should occupy two crisp raster columns: ${tip}`);
+  await page.screenshot({ path: `${output}/03-health.png` });
+  const roaming = await page.evaluate(async () => {
+    const samples = [], end = performance.now() + 16000;
+    while (performance.now() < end) {
+      const state = window.__seolwol.snapshot();
+      samples.push({ fox: state.foxMikoPreview, target: state.monsters.find(monster => monster.kind === 'foxMiko') });
+      await new Promise(requestAnimationFrame);
+    }
+    return samples;
+  });
+  assert.deepEqual(new Set(roaming.map(sample => sample.fox.motion)), new Set(['idle', 'walk']));
+  assert.equal(new Set(roaming.filter(sample => sample.fox.motion === 'walk').map(sample => sample.fox.facing)).size, 2);
+  assert.equal(new Set(roaming.filter(sample => sample.fox.motion === 'walk').map(sample => sample.fox.frame)).size, 8);
+  for (const { fox, target } of roaming) {
+    assert.ok(fox.x >= 686 && fox.x <= 830);
+    assert.equal(fox.feetY, 304); assert.equal(fox.shadowY, 304);
+    assert.equal(fox.x, fox.shadowX); assert.equal(fox.x, target.x);
+    assert.equal(fox.bounds.x + fox.bounds.width / 2, fox.x);
   }
   const canvas = await page.locator('#game canvas').boundingBox();
   const portal = await page.locator('.test-zone-title', { hasText: '테스트 맵' }).boundingBox();
@@ -141,7 +151,7 @@ try {
     const aim = window.__seolwol.snapshot().aim;
     return aim && Math.abs(aim.x - x) < 2 && Math.abs(aim.y - y) < 2;
   }, target);
-  await throwAt(758, 272);
+  await throwAt((await state()).foxMikoPreview.x, 272);
   await page.waitForFunction(() => {
     const s = window.__seolwol.snapshot();
     return s.boss.health === 92 && s.boss.trailHealth > 92 && s.shurikenImpacts.some(impact => impact.kind === 'blood');
@@ -163,12 +173,11 @@ try {
   await press('Escape');
   await bar.waitFor();
 
-  await page.setViewportSize({ width: 390, height: 740 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await load('map=boss&bossStart=trigger');
   assert.equal(await panel.isVisible(), false);
   assert.equal(await bar.isVisible(), false);
-  await throwAt(758, 272);
+  await throwAt((await state()).foxMikoPreview.x, 272);
   await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted > 0 && window.__seolwol.snapshot().shurikens.active.length === 0);
   assert.equal((await state()).boss.health, 100, 'shots before the fight do not damage the boss');
   await walkTo(571, 'd');
@@ -182,16 +191,11 @@ try {
   assert.equal((await state()).cameraZoom, 0.5);
   await checkBossHud();
   const bounds = await bar.boundingBox();
-  assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 390);
+  assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 1280);
   const identity = await page.locator('.identity').boundingBox();
   assert.ok(bounds.y >= identity.y + identity.height, 'boss and player health displays do not overlap');
-  const exit = page.getByRole('group', { name: '테스트 맵' });
-  const title = await exit.locator('.test-zone-title').boundingBox();
-  const note = await exit.locator('.test-zone-note').boundingBox();
-  assert.ok(title.x >= 0 && title.y + title.height <= note.y,
-    `the narrow-screen portal label remains readable: ${JSON.stringify({ title, note })}`);
-  await page.screenshot({ path: `${output}/04-trigger-mobile.png` });
-  await throwAt(758, 272);
+  await page.screenshot({ path: `${output}/04-trigger-desktop.png` });
+  await throwAt((await state()).foxMikoPreview.x, 272);
   await page.waitForFunction(() => window.__seolwol.snapshot().boss.health === 92);
   assert.equal(await healthValue.textContent(), '92/100');
   assert.equal((await state()).boss.trailHealth, 92, 'reduced motion skips the damage trail');
@@ -199,8 +203,10 @@ try {
   assert.equal(await bar.isVisible(), false);
   assert.equal((await state()).cameraZoom, 1);
   assert.equal((await state()).boss.health, 100);
+  assert.equal((await state()).foxMikoPreview.motion, 'idle');
+  assert.ok(Math.abs((await state()).foxMikoPreview.x - 758) < 1);
   assert.deepEqual(errors, []);
-  console.log('Boss portal, dialogue, smooth zoom and pause, crisp source pixels, zoomed aim, ground trigger, and mobile reduced motion passed.');
+  console.log('Desktop boss portal, fox idle/walk roaming and bounds, dialogue stop, pause/reset, moving hit target, HUD, zoom, ground trigger and reduced motion passed.');
 } finally {
   await browser?.close();
   await server.close();

@@ -10,14 +10,15 @@
 
 ## 테스트보스 입장과 체력바
 
-- 보스 디자인은 **어른스러워 보이려는 도도한 어린 흰여우 수인 무녀**다. 사용자가 마지막 [기본 초상화 v4](../../assets/characters/white-fox-miko/portrait-v4-default/generation-notes.md)만 사용하기로 확정해 v1·v2·v3 이미지를 제거했다. 이름은 미정이며 현재 게임의 보스는 아래의 테스트 목인이다.
+- 보스 디자인은 **어른스러워 보이려는 도도한 어린 흰여우 수인 무녀**다. 사용자가 마지막 [기본 초상화 v4](../../assets/characters/white-fox-miko/portrait-v4-default/generation-notes.md)만 사용하기로 확정해 v1·v2·v3 이미지를 제거했다. 이름은 미정이며 게임에서는 임시로 **여우 무녀**라고 표시한다. 기본 보스존의 목인을 이 캐릭터로 교체했다.
 - 이 초상화를 기준으로 [전신 스탠딩 v1](../../assets/characters/white-fox-miko/full-body-v1/generation-notes.md)을 제작해 검토 대기다. 긴 주홍 하카마와 흰 타비·붉은 끈 짚신을 사용했다.
 - 빗자루 스탠딩은 휜 자루를 바로잡은 [v3](../../assets/characters/white-fox-miko/full-body-v3-straight-broom/generation-notes.md)가 현재 수정본이다. 채택 검토 대기다.
 - 도트 외형은 빗자루를 한 손으로 곧게 세운 [최초 v1](../../assets/characters/white-fox-miko/idle-v1/generation-notes.md)이 기준이다. 대각선 양손 자세 v2·v3의 이미지와 메타데이터는 사용자 요청으로 제거했다.
 - [Idle 애니메이션 v1](../../assets/characters/white-fox-miko/idle-animation-v1/generation-notes.md)은 6프레임·2.88초 루프로 작은 숨쉬기와 눈깜빡임을 재생한다. 최초 도트 기준의 밝기 보정과 공통 128색 팔레트로 프레임 간 색상 흔들림을 줄였다. 첫·끝은 동일한 기준 도트다.
-- [걷기 v1](../../assets/characters/white-fox-miko/walk-v1/generation-notes.md)은 8프레임·0.96초 루프다. 팔 움직임을 작게 유지하고 수직 빗자루를 든 채 발을 교대한다. Idle과 같은 배율·앵커·기준 팔레트를 쓴다. `/?map=boss&bossPreview=fox&foxMotion=walk`에서 좌우 보행을 확인한다. 달리기·점프·공격과 보스 AI는 미제작이다.
-- `/?map=boss&bossPreview=fox`에서 높이 68px, 설월을 바라보는 방향으로 Idle을 확인한다. 움직임 감소에서는 첫 프레임을 표시하고 일시정지에서는 현재 프레임을 유지한다. [이전 정적 배치 사진](../../recordings/fox-miko-placement-v1.png).
-- 테스트 맵 오른쪽 **보스존** 포탈 앞에서 `E`로 **테스트보스**에 입장한다. 뜰의 **달그늘 목인**은 기존 허수아비 스프라이트를 재사용한다.
+- [걷기 v1](../../assets/characters/white-fox-miko/walk-v1/generation-notes.md)은 8프레임·0.96초 루프다. 팔 움직임을 작게 유지하고 수직 빗자루를 든 채 발을 교대한다. Idle과 같은 배율·앵커·기준 팔레트를 쓴다. 달리기·점프·공격과 전투 AI는 미제작이다.
+- 여우 무녀는 기본 `/?map=boss`에 높이 68px로 배치된다. 모모와 같은 `NpcRoam`으로 중심 x=758에서 ±72px 안을 최대 25px/s로 걷거나 1.6~3.4초 쉰다. 대화 중에는 멈춰 설월을 바라본다. 일시정지는 위치·프레임을 유지하고 R은 시작 위치와 대기를 초기화한다. 이동하는 그림자·몸체 피격 판정도 같은 x를 따른다.
+- `/?map=boss&bossPreview=fox`는 전투 없는 자율 보행 확인이다. `&foxMotion=idle`은 고정 Idle, `&foxMotion=walk`는 기존 왕복 걷기 미리보기다. [이전 정적 배치 사진](../../recordings/fox-miko-placement-v1.png).
+- 테스트 맵 오른쪽 **보스존** 포탈 앞에서 `E`로 **테스트보스**에 입장한다. 확정 v4 초상화를 보스 대화와 하단 원형 프로필에도 사용한다.
 - 입장하면 하단 대화가 자동으로 열리고, 마지막 줄을 넘기거나 `Esc`로 건너뛰면 화면 맨 아래에 보스 HUD가 나타난다. 왼쪽 원형 프로필 아래에 작은 이름을 표시하고, 오른쪽의 반투명 체력바는 1.2초 동안 찬다. `bossStart=trigger`에서는 바닥 표식에 착지해 시작한다. [이용 방법](../map-travel.md#보스존-포탈).
 - 보스전이 시작되면 카메라가 1초 동안 50% 배율로 멀어져 기본 640px의 두 배인 1,280px 폭의 뜰을 한 화면에 담는다. 설월과 목인은 중앙 양쪽에 배치한다. 움직임 감소에서는 즉시 전환한다.
 - 카메라 줌은 2560×1440 캔버스에서 일정한 속도로 이어지고, 화면에 표시하는 단계에만 전환 중 보간을 적용한다. 멈추면 최근접 표시를 사용하며, 50% 구도에서 원본 도트 하나가 내부 렌더 픽셀 2×2를 차지한다.

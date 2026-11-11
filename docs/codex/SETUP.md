@@ -82,7 +82,7 @@ Windows PowerShell 실행 정책 때문에 `npm`이 차단되면 같은 명령�
 | `npm run test:workshop` | 5203 | 공방 통로 접지·앞기둥 가려짐 캡처·등롱 양쪽 벽 투영·점프·조명 |
 | `npm run test:rain` | 5204 | 날씨 맵 선택·처마 차단·바닥 물튀김·맵 왕복·일시정지·움직임 감소 |
 | `npm run test:wall` | 5205 | 연습벽 아래 통과·공중 접촉·파티클·느린 하강·해제·착지 |
-| `npm run test:boss` | 5206 | 보스존 왕복·자동 대화·체력바 충전/정지·접지 트리거·좁은 화면 |
+| `npm run test:boss` | 5206 | PC 보스존 왕복·여우 무녀 자율 이동·대화 정지·이동 피격·체력바·접지 트리거 |
 | `npm run test:dialogue` | 5184 | 두 대화창·초상화·입력·모바일 |
 | `npm run test:momo` | 5186 | 모모 원화·대기/걷기·마을·대화 이름 |
 | `npm run test:roam` | 5188 | 모모 자율 행동·대화 정지·일시정지·실제 영상 |

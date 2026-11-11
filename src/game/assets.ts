@@ -30,6 +30,9 @@ import foxMikoUrl from '../../assets/characters/white-fox-miko/idle-animation-v1
 import foxMiko from '../../assets/characters/white-fox-miko/idle-animation-v1/idle-right.json';
 import foxMikoWalkUrl from '../../assets/characters/white-fox-miko/walk-v1/walk-right-sheet.png?url';
 import foxMikoWalk from '../../assets/characters/white-fox-miko/walk-v1/walk-right.json';
+import foxMikoPortraitUrl from '../../assets/characters/white-fox-miko/portrait-v4-default/portrait.png?url';
+
+export const FOX_MIKO_PORTRAIT = foxMikoPortraitUrl;
 
 export const FOX_MIKO_IDLE = {
   key: 'fox-miko-idle-animation-v1', url: foxMikoUrl, ...foxMiko,

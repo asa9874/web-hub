@@ -9,7 +9,7 @@
 | `src/game/controller.ts` | 플레이어의 순수 상태·가감속·가변 점프·이단점프·8방향 돌진·공격/투척 전환 |
 | `src/game/input.ts` | 키 입력, 한 번 누르기와 유지 구분, 입력 차단·해제 |
 | `src/game/TrainingScene.ts` | 로딩, 고정 1/120초 시뮬레이션 연결, 보간·카메라·효과·HUD 갱신 |
-| `src/game/assets.ts` | 설월 스트립·시간별 프레임과 여우 무녀 외형 확인용 원본·발 앵커 연결 |
+| `src/game/assets.ts` | 설월 스트립·시간별 프레임과 여우 무녀 Idle·걷기·초상화·발 앵커 연결 |
 | `src/game/combat.ts` | 3연격의 프레임 순서·타격 구간·연결 시점 |
 | `src/game/movingMelee.ts` | 독립 보행 위상·걷기/달리기 전용 전신 공격 PNG의 프레임 선택 |
 | `src/game/jumpMelee.ts` | 게임·설정집 공통 점프 상태 프레임·점프 전용 전신 공격 선택 |
@@ -26,7 +26,7 @@
 | `src/ui/pauseVolume.ts`, `src/main.ts` | 일시정지 소리 슬라이더·브라우저 저장·배경음과 Phaser 효과음 음량 연결 |
 | `src/game/world.ts`, `maps.ts` | 충돌면·재질·시작점·맵 선택 |
 | `src/game/mapTravel.ts` | 연결된 경계의 근접·바깥 방향 이동 판정 |
-| `src/game/bossEncounter.ts`, `bossScenery.ts` | 달그늘 목인 설정·대사, 대화/접지 시작 조건, 체력바 충전·피해 잔상, 보스존 배경·포탈 |
+| `src/game/bossEncounter.ts`, `bossScenery.ts` | 여우 무녀 설정·대사·자율 보행 범위, 대화/접지 시작 조건, 체력바 충전·피해 잔상, 보스존 배경·포탈 |
 | `src/game/cameraFraming.ts` | 화면 배율과 월드 초점 전환, 가시 범위 계산, 화면 고정 레이어 |
 | `src/game/plainScenery.ts` | 단차 없는 테스트 맵 배경 |
 | `src/game/monsters.ts` | 몬스터 종류별 체력·접촉 피해·몸체·그림 설정 |

@@ -8,5 +8,6 @@
 - 알파 128 미만은 투명 처리했다. 최초 도트 원본을 기준으로 불투명 픽셀의 RGB 히스토그램을 맞추고, Idle과 같은 원본에서 추출한 공통 128색 팔레트를 적용했다. 디더링은 없다.
 - [게임 시트](walk-right-sheet.png), [메타데이터](walk-right.json), [접촉 시트](walk-right-contact.png), [GIF](walk-right-preview.gif), [투명 APNG](walk-right-preview.png), 개별 프레임을 저장했다.
 - 다시 내보내기: 프로젝트 루트에서 `python tools/export_fox_miko_walk.py`. 원본·프롬프트를 보존한다.
-- 게임 미리보기는 `/?map=boss&bossPreview=fox&foxMotion=walk`다. 25px/s로 x=662~758을 오가며 접지 자세에서 방향을 바꾼다. 그림자는 발 위치를 따른다. 기본 주소는 기존 Idle을 유지하며 실제 보스 AI·전투 동작은 추가하지 않았다.
+- 걷기만 보는 미리보기는 `/?map=boss&bossPreview=fox&foxMotion=walk`다. 25px/s로 x=662~758을 오가며 접지 자세에서 방향을 바꾼다. 그림자는 발 위치를 따른다.
 - 일시정지는 프레임과 위치를 유지하고, R은 미리보기를 초기화한다. 움직임 감소 설정에서는 Idle 첫 프레임을 고정 표시한다.
+- 현재 기본 보스존에서는 기존 목인을 대체해 `NpcRoam`의 Idle·걷기 전환에 연결한다. 중심 x=758, 범위 ±72px, 최대 속도 25px/s, 대기 1.6~3.4초다. 대화 중에는 멈추고 이동 시 몸체 판정·그림자를 동기화한다. 달리기·점프·공격 AI는 아직 없다.

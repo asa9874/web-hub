@@ -167,7 +167,10 @@ export class DialogueUI {
   private applyMode(mode: DialogueMode): void {
     this.panel.dataset.mode = mode;
     this.panel.setAttribute('role', mode === 'floating' ? 'status' : 'dialog');
-    this.panel.setAttribute('aria-label', this.cinematic ? `${this.cinematic.name}과 대화` : '마을 주민과 대화');
+    const name = this.cinematic?.name;
+    const finalCode = name?.charCodeAt(name.length - 1) ?? 0;
+    const particle = finalCode >= 0xac00 && finalCode <= 0xd7a3 && (finalCode - 0xac00) % 28 === 0 ? '와' : '과';
+    this.panel.setAttribute('aria-label', name ? `${name}${particle} 대화` : '마을 주민과 대화');
     if (mode === 'bottom') this.panel.setAttribute('aria-modal', 'true');
     else this.panel.removeAttribute('aria-modal');
     this.find('.dialogue-instructions').textContent = this.cinematic
