@@ -1,6 +1,6 @@
 # 흰여우 무녀 보스 초상화 v1
 
-2026-11-11. 성숙한 인상이 사용자 의도와 달라 거절된 초기 시안이다. 현재 검토본은 [어린 여우 무녀 v2](../portrait-v2-young/generation-notes.md)다.
+2026-11-11. 성숙한 인상이 사용자 의도와 달라 거절된 초기 시안이다. 현재 검토본은 [도도한 어린 여우 무녀 v3](../portrait-v3-proud/generation-notes.md)다.
 
 - [초상화 PNG](portrait.png)는 1254×1254 RGBA이며 실제 투명 알파를 포함한다.
 - 내장 이미지 생성 도구를 사용했다. [설월 기본 초상화](../../rabbit-samurai-portrait.png)는 선화·채색과 상반신 ¾ 구도의 참조다.
