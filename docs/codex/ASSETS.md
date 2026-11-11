@@ -38,6 +38,10 @@
 
 점프 베기도 기존 점프를 기준으로 제작한 전용 전신 PNG `jumpSlash`를 쓴다. 공격 4포즈×점프 8자세이며 접힌 다리·낙하 자세를 유지한다. 복귀 행은 원래 점프 전신 도트와 동일하다. [제작·프롬프트](../../assets/characters/seolwol-jump-slash-v1/generation-notes.md), [상태 연결·시연](../jump-melee.md)을 참고한다.
 
+## 보스 디자인 — 흰여우 수인 무녀 시안
+
+- [초상화 v1](../../assets/characters/white-fox-miko/portrait-v1/portrait.png)은 1254×1254 투명 PNG다. 이름과 채택 여부는 미정이다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/portrait-v1/generation-notes.md).
+
 ## 모모 — 선택된 원본
 
 폴더: `assets/characters/pink-rabbit-npc/`. 세부 설정은 [모모 문서](../characters/momo.md).
