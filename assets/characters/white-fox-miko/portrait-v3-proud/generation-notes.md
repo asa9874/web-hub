@@ -2,7 +2,7 @@
 
 2026-11-11. 사용자 의도는 **조금 도도하며 어른스러워 보이려고 하는 어린 여우 수인**이다. 사용자가 이 디자인을 승인했다. 기본 초상화로는 턱을 내리도록 요청해 [v4](../portrait-v4-default/generation-notes.md)를 제작했다. 이름은 미정이다.
 
-- [초상화 PNG](portrait.png)는 1254×1254 RGBA이며 실제 투명 알파를 포함한다. 내장 이미지 생성 도구의 결과를 그대로 복사했다.
-- [v2](../portrait-v2-young/portrait.png)는 어린 비율과 복장, [설월 초상화](../../rabbit-samurai-portrait.png)는 절제된 반쯤 감긴 눈의 연기와 화풍을 참고했다.
+- 이 시안의 PNG는 사용자 요청으로 제거했다. 확정 이미지는 [기본 초상화 v4](../portrait-v4-default/portrait.png)다.
+- [v2 제작 기록](../portrait-v2-young/generation-notes.md)의 시안은 어린 비율과 복장, [설월 초상화](../../rabbit-samurai-portrait.png)는 절제된 반쯤 감긴 눈의 연기와 화풍을 참고했다.
 - 반쯤 내리뜬 호박색 눈, 살짝 든 턱, 입을 꾹 다문 표정으로 짐짓 의젓한 태도를 표현했다. 둥근 볼과 작은 어깨의 어린 비율을 유지한다.
 - 한쪽 땋은 머리와 붉은 끈·방울, 여우 꼬리와 흰 무녀복을 사용했다. [실제 생성 프롬프트](prompt.md)를 보존한다.

@@ -40,10 +40,8 @@
 
 ## 보스 디자인 — 흰여우 수인 무녀 시안
 
-- 기본 초상화 작업본은 [턱을 내린 v4](../../assets/characters/white-fox-miko/portrait-v4-default/portrait.png)이며 1254×1254 투명 PNG다. 이름은 미정이다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/portrait-v4-default/generation-notes.md).
-- [도도한 초상화 v3](../../assets/characters/white-fox-miko/portrait-v3-proud/generation-notes.md)는 사용자가 디자인을 승인한 기준이다. 기본 초상화에서는 턱을 내리도록 요청했다.
-- 성숙한 인상의 [v1](../../assets/characters/white-fox-miko/portrait-v1/generation-notes.md)은 사용자 거절된 미사용 시안이다.
-- 순진한 인상의 [v2](../../assets/characters/white-fox-miko/portrait-v2-young/generation-notes.md)도 사용자 거절된 시안이다.
+- 확정된 기본 초상화는 [턱을 내린 v4](../../assets/characters/white-fox-miko/portrait-v4-default/portrait.png)이며 1254×1254 투명 PNG다. 이름은 미정이다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/portrait-v4-default/generation-notes.md).
+- 사용자 요청으로 이전 v1·v2·v3 이미지를 제거했다. 각 폴더의 생성 프롬프트와 제작 기록은 이력이다.
 
 ## 모모 — 선택된 원본
 
