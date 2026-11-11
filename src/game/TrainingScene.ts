@@ -184,7 +184,11 @@ export class TrainingScene extends Phaser.Scene {
     this.sfx.preload();
     MovementEffects.preload(this);
     ShurikenImpactEffects.preload(this);
-    if (this.foxPreview && !this.textures.exists(FOX_MIKO_IDLE.key)) this.load.image(FOX_MIKO_IDLE.key, FOX_MIKO_IDLE.url);
+    if (this.foxPreview && !this.textures.exists(FOX_MIKO_IDLE.key)) {
+      this.load.spritesheet(FOX_MIKO_IDLE.key, FOX_MIKO_IDLE.url, {
+        frameWidth: FOX_MIKO_IDLE.frameWidth, frameHeight: FOX_MIKO_IDLE.frameHeight,
+      });
+    }
     const chopKey = MONSTERS.chopDummy.texture;
     if (this.map.monsters?.some(spawn => spawn.kind === 'chopDummy') && !this.textures.exists(chopKey)) {
       this.load.spritesheet(chopKey, chopDummyUrl, { frameWidth: chopDummyArt.frameWidth, frameHeight: chopDummyArt.frameHeight });
@@ -242,7 +246,7 @@ export class TrainingScene extends Phaser.Scene {
     if (this.foxPreview) {
       const { key, frameWidth, frameHeight, anchor, silhouetteHeight, visibleHeight } = FOX_MIKO_IDLE;
       this.add.ellipse(TEST_BOSS.x, TEST_BOSS.y + 1, 22, 5, 0x101827, 0.4).setDepth(4);
-      this.foxMiko = this.add.image(TEST_BOSS.x, TEST_BOSS.y, key)
+      this.foxMiko = this.add.image(TEST_BOSS.x, TEST_BOSS.y, key, 0)
         .setOrigin(anchor[0] / frameWidth, anchor[1] / frameHeight)
         .setScale(visibleHeight / silhouetteHeight).setFlipX(true).setDepth(VILLAGE_LAYERS.play.depth);
     }
@@ -442,6 +446,8 @@ export class TrainingScene extends Phaser.Scene {
       foxMikoPreview: this.foxMiko ? {
         x: this.foxMiko.x, y: this.foxMiko.y, texture: this.foxMiko.texture.key,
         visibleHeight: FOX_MIKO_IDLE.visibleHeight, facing: this.foxMiko.flipX ? -1 : 1,
+        frame: Number(this.foxMiko.frame.name),
+        feetY: this.foxMiko.y + (FOX_MIKO_IDLE.anchor[1] - this.foxMiko.displayOriginY) * this.foxMiko.scaleY,
       } : null,
       sakura: this.villageView?.sakura.snapshot() ?? null,
       rain: this.villageView?.rain?.snapshot() ?? null,
@@ -912,6 +918,7 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   private renderEffects(dt: number): void {
+    if (this.foxMiko) this.foxMiko.setFrame(this.reducedMotion ? 0 : timedFrame(FOX_MIKO_IDLE.frames, this.elapsed * 1000, true));
     this.movementEffects.update(dt);
     this.damageNumbers.update(dt);
     this.shurikenImpacts.update(dt);
