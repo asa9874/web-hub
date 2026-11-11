@@ -28,9 +28,14 @@ import runThrow from '../../assets/characters/seolwol-moving-throw-v1/run-throw-
 import jumpThrow from '../../assets/characters/seolwol-moving-throw-v1/jump-throw-right.json';
 import foxMikoUrl from '../../assets/characters/white-fox-miko/idle-animation-v1/idle-right-sheet.png?url';
 import foxMiko from '../../assets/characters/white-fox-miko/idle-animation-v1/idle-right.json';
+import foxMikoWalkUrl from '../../assets/characters/white-fox-miko/walk-v1/walk-right-sheet.png?url';
+import foxMikoWalk from '../../assets/characters/white-fox-miko/walk-v1/walk-right.json';
 
 export const FOX_MIKO_IDLE = {
   key: 'fox-miko-idle-animation-v1', url: foxMikoUrl, ...foxMiko,
+};
+export const FOX_MIKO_WALK = {
+  key: 'fox-miko-walk-v1', url: foxMikoWalkUrl, ...foxMikoWalk,
 };
 
 export const CHARACTER = {

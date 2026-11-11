@@ -45,6 +45,7 @@
 - 빗자루 스탠딩의 현재 수정본은 [곧은 자루의 v3](../../assets/characters/white-fox-miko/full-body-v3-straight-broom/full-body.png)이며 1024×1536 RGBA다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/full-body-v3-straight-broom/generation-notes.md). v2의 자루가 휘었다는 사용자 지적을 반영했다.
 - 현재 도트 기준은 빗자루를 한 손으로 곧게 세운 [최초 생성 v1](../../assets/characters/white-fox-miko/idle-v1/generated-source.png)이다. 같은 폴더에 [64×96 내보내기](../../assets/characters/white-fox-miko/idle-v1/idle-right-64x96.png)도 있다. [제작 기록](../../assets/characters/white-fox-miko/idle-v1/generation-notes.md).
 - [Idle 애니메이션 v1](../../assets/characters/white-fox-miko/idle-animation-v1/idle-right-sheet.png)은 256×384 프레임 6장, 공통 발 앵커 (125,375), 2.88초 루프다. 최초 도트 기준의 색상 보정과 공통 128색 팔레트를 적용했다. `/?map=boss&bossPreview=fox`에 높이 68px로 연결했다. [원본·내보내기·프롬프트](../../assets/characters/white-fox-miko/idle-animation-v1/generation-notes.md).
+- [걷기 v1](../../assets/characters/white-fox-miko/walk-v1/walk-right-sheet.png)은 256×384 프레임 8장, 0.96초 루프로 Idle과 같은 배율·발 앵커·기준 팔레트를 유지한다. 미리보기 주소에 `&foxMotion=walk`를 붙인다. [원본·내보내기·프롬프트](../../assets/characters/white-fox-miko/walk-v1/generation-notes.md).
 - 대각선 양손 자세 v2·v3는 사용자 요청으로 이미지와 메타데이터를 제거했다. 프롬프트와 제작 기록만 이력으로 남겼다.
 - 사용자 요청으로 초상화의 이전 v1·v2·v3 이미지를 제거했다. 각 폴더의 생성 프롬프트와 제작 기록은 이력이다.
 

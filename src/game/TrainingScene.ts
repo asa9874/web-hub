@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CHARACTER, FOX_MIKO_IDLE, timedFrame } from './assets.ts';
+import { CHARACTER, FOX_MIKO_IDLE, FOX_MIKO_WALK, timedFrame } from './assets.ts';
 import { locomotionPose, movingMeleePose, strideAdvance } from './movingMelee.ts';
 import { jumpFrame, jumpMeleePose } from './jumpMelee.ts';
 import { movingThrowPose } from './movingThrow.ts';
@@ -160,10 +160,13 @@ export class TrainingScene extends Phaser.Scene {
   private bossStarted = false;
   private readonly foxPreview: boolean;
   private foxMiko?: Phaser.GameObjects.Image;
+  private foxMikoShadow?: Phaser.GameObjects.Ellipse;
+  private foxPreviewTime = 0;
 
   constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap(), private readonly options: {
     arrival?: MapConnection['arrival']; onExit?: (exit: MapConnection) => void; quest?: LocationQuest;
-    bossStart?: BossStart; foxPreview?: boolean; onBossIntro?: (portrait: string, complete: () => void) => void;
+    bossStart?: BossStart; foxPreview?: boolean; foxMotion?: 'idle' | 'walk';
+    onBossIntro?: (portrait: string, complete: () => void) => void;
   } = {}) {
     super('TrainingGround');
     this.map = map;
@@ -184,9 +187,10 @@ export class TrainingScene extends Phaser.Scene {
     this.sfx.preload();
     MovementEffects.preload(this);
     ShurikenImpactEffects.preload(this);
-    if (this.foxPreview && !this.textures.exists(FOX_MIKO_IDLE.key)) {
-      this.load.spritesheet(FOX_MIKO_IDLE.key, FOX_MIKO_IDLE.url, {
-        frameWidth: FOX_MIKO_IDLE.frameWidth, frameHeight: FOX_MIKO_IDLE.frameHeight,
+    for (const asset of [FOX_MIKO_IDLE, FOX_MIKO_WALK]) {
+      if (!this.foxPreview || this.textures.exists(asset.key)) continue;
+      this.load.spritesheet(asset.key, asset.url, {
+        frameWidth: asset.frameWidth, frameHeight: asset.frameHeight,
       });
     }
     const chopKey = MONSTERS.chopDummy.texture;
@@ -245,7 +249,7 @@ export class TrainingScene extends Phaser.Scene {
     }
     if (this.foxPreview) {
       const { key, frameWidth, frameHeight, anchor, silhouetteHeight, visibleHeight } = FOX_MIKO_IDLE;
-      this.add.ellipse(TEST_BOSS.x, TEST_BOSS.y + 1, 22, 5, 0x101827, 0.4).setDepth(4);
+      this.foxMikoShadow = this.add.ellipse(TEST_BOSS.x, TEST_BOSS.y + 1, 22, 5, 0x101827, 0.4).setDepth(4);
       this.foxMiko = this.add.image(TEST_BOSS.x, TEST_BOSS.y, key, 0)
         .setOrigin(anchor[0] / frameWidth, anchor[1] / frameHeight)
         .setScale(visibleHeight / silhouetteHeight).setFlipX(true).setDepth(VILLAGE_LAYERS.play.depth);
@@ -409,6 +413,8 @@ export class TrainingScene extends Phaser.Scene {
     this.shake = 0;
     this.hitCount = 0;
     this.idleTime = 0;
+    this.foxPreviewTime = 0;
+    this.renderFoxPreview(0);
     this.strideDistance = 0;
     this.stridePhase = 0;
     this.stepDistance = 0;
@@ -447,6 +453,8 @@ export class TrainingScene extends Phaser.Scene {
         x: this.foxMiko.x, y: this.foxMiko.y, texture: this.foxMiko.texture.key,
         visibleHeight: FOX_MIKO_IDLE.visibleHeight, facing: this.foxMiko.flipX ? -1 : 1,
         frame: Number(this.foxMiko.frame.name),
+        motion: this.foxMiko.texture.key === FOX_MIKO_WALK.key ? 'walk' : 'idle',
+        shadowX: this.foxMikoShadow?.x,
         feetY: this.foxMiko.y + (FOX_MIKO_IDLE.anchor[1] - this.foxMiko.displayOriginY) * this.foxMiko.scaleY,
       } : null,
       sakura: this.villageView?.sakura.snapshot() ?? null,
@@ -917,8 +925,22 @@ export class TrainingScene extends Phaser.Scene {
     this.impactSlashes = this.impactSlashes.filter(slash => slash.life > 0);
   }
 
+  private renderFoxPreview(dt: number): void {
+    if (!this.foxMiko) return;
+    this.foxPreviewTime += dt;
+    const walking = this.options.foxMotion === 'walk' && !this.reducedMotion;
+    const asset = walking ? FOX_MIKO_WALK : FOX_MIKO_IDLE;
+    this.foxMiko.setTexture(asset.key, this.reducedMotion ? 0 : timedFrame(asset.frames, this.foxPreviewTime * 1000, true));
+    // Four full strides per leg keep the preview inside the arena and turn at contact.
+    const legDuration = FOX_MIKO_WALK.duration / 1000 * 4;
+    const phase = this.foxPreviewTime % (legDuration * 2);
+    const distance = walking ? Math.min(phase, legDuration * 2 - phase) * FOX_MIKO_WALK.previewSpeed : 0;
+    this.foxMiko.setX(TEST_BOSS.x - distance).setFlipX(!walking || phase < legDuration);
+    this.foxMikoShadow?.setX(this.foxMiko.x);
+  }
+
   private renderEffects(dt: number): void {
-    if (this.foxMiko) this.foxMiko.setFrame(this.reducedMotion ? 0 : timedFrame(FOX_MIKO_IDLE.frames, this.elapsed * 1000, true));
+    this.renderFoxPreview(dt);
     this.movementEffects.update(dt);
     this.damageNumbers.update(dt);
     this.shurikenImpacts.update(dt);

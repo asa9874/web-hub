@@ -14,7 +14,8 @@
 - 이 초상화를 기준으로 [전신 스탠딩 v1](../../assets/characters/white-fox-miko/full-body-v1/generation-notes.md)을 제작해 검토 대기다. 긴 주홍 하카마와 흰 타비·붉은 끈 짚신을 사용했다.
 - 빗자루 스탠딩은 휜 자루를 바로잡은 [v3](../../assets/characters/white-fox-miko/full-body-v3-straight-broom/generation-notes.md)가 현재 수정본이다. 채택 검토 대기다.
 - 도트 외형은 빗자루를 한 손으로 곧게 세운 [최초 v1](../../assets/characters/white-fox-miko/idle-v1/generation-notes.md)이 기준이다. 대각선 양손 자세 v2·v3의 이미지와 메타데이터는 사용자 요청으로 제거했다.
-- [Idle 애니메이션 v1](../../assets/characters/white-fox-miko/idle-animation-v1/generation-notes.md)은 6프레임·2.88초 루프로 작은 숨쉬기와 눈깜빡임을 재생한다. 최초 도트 기준의 밝기 보정과 공통 128색 팔레트로 프레임 간 색상 흔들림을 줄였다. 첫·끝은 동일한 기준 도트다. 다른 동작은 미제작이다.
+- [Idle 애니메이션 v1](../../assets/characters/white-fox-miko/idle-animation-v1/generation-notes.md)은 6프레임·2.88초 루프로 작은 숨쉬기와 눈깜빡임을 재생한다. 최초 도트 기준의 밝기 보정과 공통 128색 팔레트로 프레임 간 색상 흔들림을 줄였다. 첫·끝은 동일한 기준 도트다.
+- [걷기 v1](../../assets/characters/white-fox-miko/walk-v1/generation-notes.md)은 8프레임·0.96초 루프다. 팔 움직임을 작게 유지하고 수직 빗자루를 든 채 발을 교대한다. Idle과 같은 배율·앵커·기준 팔레트를 쓴다. `/?map=boss&bossPreview=fox&foxMotion=walk`에서 좌우 보행을 확인한다. 달리기·점프·공격과 보스 AI는 미제작이다.
 - `/?map=boss&bossPreview=fox`에서 높이 68px, 설월을 바라보는 방향으로 Idle을 확인한다. 움직임 감소에서는 첫 프레임을 표시하고 일시정지에서는 현재 프레임을 유지한다. [이전 정적 배치 사진](../../recordings/fox-miko-placement-v1.png).
 - 테스트 맵 오른쪽 **보스존** 포탈 앞에서 `E`로 **테스트보스**에 입장한다. 뜰의 **달그늘 목인**은 기존 허수아비 스프라이트를 재사용한다.
 - 입장하면 하단 대화가 자동으로 열리고, 마지막 줄을 넘기거나 `Esc`로 건너뛰면 화면 맨 아래에 보스 HUD가 나타난다. 왼쪽 원형 프로필 아래에 작은 이름을 표시하고, 오른쪽의 반투명 체력바는 1.2초 동안 찬다. `bossStart=trigger`에서는 바닥 표식에 착지해 시작한다. [이용 방법](../map-travel.md#보스존-포탈).

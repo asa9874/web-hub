@@ -1,0 +1,54 @@
+{
+  "image": "walk-right-sheet.png",
+  "frameWidth": 256,
+  "frameHeight": 384,
+  "frameCount": 8,
+  "columns": 8,
+  "anchor": [
+    125,
+    375
+  ],
+  "silhouetteHeight": 335,
+  "visibleHeight": 68,
+  "facing": "right",
+  "loop": true,
+  "duration": 960,
+  "paletteColors": 128,
+  "colorReference": "../idle-v1/generated-source.png",
+  "colorNormalization": "opaque RGB histogram matching, shared reference palette, no dithering",
+  "previewSpeed": 25,
+  "frames": [
+    {
+      "index": 0,
+      "duration": 120
+    },
+    {
+      "index": 1,
+      "duration": 120
+    },
+    {
+      "index": 2,
+      "duration": 120
+    },
+    {
+      "index": 3,
+      "duration": 120
+    },
+    {
+      "index": 4,
+      "duration": 120
+    },
+    {
+      "index": 5,
+      "duration": 120
+    },
+    {
+      "index": 6,
+      "duration": 120
+    },
+    {
+      "index": 7,
+      "duration": 120
+    }
+  ]
+}
