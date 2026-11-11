@@ -43,7 +43,8 @@
 - 확정된 기본 초상화는 [턱을 내린 v4](../../assets/characters/white-fox-miko/portrait-v4-default/portrait.png)이며 1254×1254 투명 PNG다. 이름은 미정이다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/portrait-v4-default/generation-notes.md).
 - [전신 스탠딩 v1](../../assets/characters/white-fox-miko/full-body-v1/full-body.png)은 초상화를 기준으로 제작한 1024×1536 RGBA 검토본이다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/full-body-v1/generation-notes.md).
 - 빗자루 스탠딩의 현재 수정본은 [곧은 자루의 v3](../../assets/characters/white-fox-miko/full-body-v3-straight-broom/full-body.png)이며 1024×1536 RGBA다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/full-body-v3-straight-broom/generation-notes.md). v2의 자루가 휘었다는 사용자 지적을 반영했다.
-- 사용자 요청으로 이전 v1·v2·v3 이미지를 제거했다. 각 폴더의 생성 프롬프트와 제작 기록은 이력이다.
+- [인게임 대기 도트 v1](../../assets/characters/white-fox-miko/idle-v1/idle-right-64x96.png)은 오른쪽 방향 64×96·단일 프레임, 발 앵커 (32,92), 실루엣 높이 68px의 검토본이다. [원본·정규화·프롬프트](../../assets/characters/white-fox-miko/idle-v1/generation-notes.md).
+- 사용자 요청으로 초상화의 이전 v1·v2·v3 이미지를 제거했다. 각 폴더의 생성 프롬프트와 제작 기록은 이력이다.
 
 ## 모모 — 선택된 원본
 
