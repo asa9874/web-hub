@@ -17,7 +17,7 @@ const TOP_SPEED = 206;
 const CAST_INTERVAL = 7.2;
 export const BLUE_BLAST_RADIUS = 44;
 export const BLUE_BLAST_DAMAGE = 14;
-export const BLUE_BLAST_TIME = 0.42;
+const BLUE_BLAST_TIME = 0.5;
 export const FOX_FIRE_BURST_TIME = 0.34;
 export const FOX_FIRE_DAMAGE = 8;
 
@@ -86,7 +86,7 @@ export class FoxFirePattern {
       }
     }
     if (this.nextBlue && this.charge > 0 && !this.blueTarget) {
-      this.blueTarget = { x: Math.max(BLUE_BLAST_RADIUS, Math.min(worldWidth - BLUE_BLAST_RADIUS, player.x)), y: floorY - 13 };
+      this.blueTarget = { ...player };
     }
     for (const fire of this.fires) {
       fire.age += dt;

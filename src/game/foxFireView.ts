@@ -1,17 +1,21 @@
 import type Phaser from 'phaser';
 import type { FoxFirePattern } from './foxFirePattern.ts';
-import { BLUE_BLAST_RADIUS, BLUE_BLAST_TIME, FOX_FIRE_BURST_TIME, FOX_FIRE_LIFETIME } from './foxFirePattern.ts';
+import { BLUE_BLAST_RADIUS, FOX_FIRE_BURST_TIME, FOX_FIRE_LIFETIME } from './foxFirePattern.ts';
 import type { AimPoint } from './throwing.ts';
 import fireUrl from '../../assets/effects/kohaku-fox-fire/kohaku-fox-fire.png?url';
 import art from '../../assets/effects/kohaku-fox-fire/kohaku-fox-fire.json';
 import boltUrl from '../../assets/effects/kohaku-blue-bolt/kohaku-blue-bolt.png?url';
 import boltArt from '../../assets/effects/kohaku-blue-bolt/kohaku-blue-bolt.json';
+import soulBurstUrl from '../../assets/effects/kohaku-blue-bolt/kohaku-soul-burst.png?url';
+import soulBurstArt from '../../assets/effects/kohaku-blue-bolt/kohaku-soul-burst.json';
 
 const KEY = 'kohaku-fox-fire';
 const clip = art.meta.pixelfx;
 const [width, height] = clip.frameSize;
 const BOLT_KEY = 'kohaku-blue-bolt';
 const boltClip = boltArt.meta.pixelfx;
+const SOUL_BURST_KEY = 'kohaku-soul-burst';
+const soulBurstClip = soulBurstArt.meta.pixelfx;
 
 interface FireSprite {
   image: Phaser.GameObjects.Image;
@@ -23,11 +27,14 @@ export class FoxFireView {
   private readonly sparks: Phaser.GameObjects.Graphics;
   private readonly sigil: Phaser.GameObjects.Graphics;
   private readonly blueBolt: Phaser.GameObjects.Image;
+  private readonly soulBurst: Phaser.GameObjects.Image;
 
   static preload(scene: Phaser.Scene): void {
     if (!scene.textures.exists(KEY)) scene.load.spritesheet(KEY, fireUrl, { frameWidth: width, frameHeight: height });
     const [frameWidth, frameHeight] = boltClip.frameSize;
     if (!scene.textures.exists(BOLT_KEY)) scene.load.spritesheet(BOLT_KEY, boltUrl, { frameWidth, frameHeight });
+    if (!scene.textures.exists(SOUL_BURST_KEY)) scene.load.spritesheet(SOUL_BURST_KEY, soulBurstUrl,
+      { frameWidth: soulBurstClip.frameSize[0], frameHeight: soulBurstClip.frameSize[1] });
   }
 
   constructor(private readonly scene: Phaser.Scene, private readonly reducedMotion: boolean) {
@@ -35,13 +42,16 @@ export class FoxFireView {
     this.sigil = scene.add.graphics().setDepth(4);
     this.blueBolt = scene.add.image(0, 0, BOLT_KEY, 0).setDepth(13).setVisible(false)
       .setOrigin(boltClip.pivot[0] / boltClip.frameSize[0], boltClip.pivot[1] / boltClip.frameSize[1]);
+    this.soulBurst = scene.add.image(0, 0, SOUL_BURST_KEY, 0).setDepth(14).setVisible(false)
+      .setOrigin(soulBurstClip.pivot[0] / soulBurstClip.frameSize[0], soulBurstClip.pivot[1] / soulBurstClip.frameSize[1]);
   }
 
-  private drawBlueBolt(pattern: FoxFirePattern, floorY: number): void {
+  private drawBlueBolt(pattern: FoxFirePattern): void {
     const flight = pattern.blueFlight;
     const target = pattern.blueTarget;
     const blast = pattern.blueBlast;
     this.blueBolt.setVisible(Boolean(flight));
+    this.soulBurst.setVisible(Boolean(blast));
     if (flight) {
       const left = Math.cos(flight.angle) < 0;
       this.blueBolt.setPosition(Math.round(flight.x), Math.round(flight.y)).setFlipX(left)
@@ -49,31 +59,23 @@ export class FoxFireView {
         .setFrame(this.reducedMotion ? 0 : Math.floor(flight.age * boltClip.fps) % boltClip.frames)
         .setScale(flight.braking && !this.reducedMotion ? 0.83 : 1, 1);
     }
-    if (!target) return;
-    const x = Math.round(target.x);
-    const y = floorY - 2;
-    if (!blast) {
-      this.sigil.fillStyle(0x306ce2, 0.65).fillRect(x - BLUE_BLAST_RADIUS, y, BLUE_BLAST_RADIUS * 2, 3);
-      this.sparks.fillStyle(0x9fe0ff, 0.9);
-      for (const side of [-1, 1]) this.sparks.fillRect(x + side * BLUE_BLAST_RADIUS - 1, y - 8, 2, 10);
-      this.sparks.fillRect(x - 5, y - 8, 11, 2).fillRect(x, y - 12, 2, 10);
+    if (blast) {
+      const frame = Math.min(soulBurstClip.frames - 1, Math.floor(blast.age * soulBurstClip.fps));
+      this.soulBurst.setPosition(Math.round(blast.x), Math.round(blast.y))
+        .setFrame(this.reducedMotion ? 4 : frame)
+        .setAlpha(this.reducedMotion ? Math.max(0, 0.65 - blast.age * 1.3) : 1);
       return;
     }
-    const progress = blast.age / BLUE_BLAST_TIME;
-    const fade = 1 - progress;
-    const radius = this.reducedMotion ? BLUE_BLAST_RADIUS : BLUE_BLAST_RADIUS * Math.min(1, 0.28 + progress * 3.3);
-    const groundRadius = progress < 0.24 ? BLUE_BLAST_RADIUS : radius;
-    this.sparks.fillStyle(0x63bcff, fade * 0.9).fillRect(Math.round(x - groundRadius), y - 3, Math.round(groundRadius * 2), 5);
-    this.sparks.fillStyle(0xb9e9ff, fade * 0.85);
-    for (let i = 0; i < 19; i++) {
-      const angle = Math.PI + Math.PI * i / 18;
-      const height = this.reducedMotion ? radius * 0.56 : radius * (0.56 + (i % 3) * 0.19);
-      const px = Math.round(x + Math.cos(angle) * radius);
-      const py = Math.round(blast.y + Math.sin(angle) * height);
-      this.sparks.fillRect(px - 1, py, 3, i % 2 ? 5 : 3);
+    if (!target) return;
+    this.sparks.fillStyle(0xff656f, 0.92);
+    for (let i = 0; i < 24; i++) {
+      const start = i * Math.PI / 12;
+      for (let pixel = 0; pixel < 6; pixel++) {
+        const angle = start + pixel / BLUE_BLAST_RADIUS;
+        this.sparks.fillRect(Math.round(target.x + Math.cos(angle) * BLUE_BLAST_RADIUS) - 1,
+          Math.round(target.y + Math.sin(angle) * BLUE_BLAST_RADIUS) - 1, 2, 2);
+      }
     }
-    this.sparks.fillStyle(0xf2fcff, fade * fade * 0.95)
-      .fillRect(x - Math.round(radius * 0.24), Math.round(blast.y - radius * 0.4), Math.round(radius * 0.48), Math.round(radius * 0.6));
   }
 
   private drawCast(pattern: FoxFirePattern, origin: AimPoint, floorY: number): void {
@@ -144,7 +146,7 @@ export class FoxFireView {
     }
     this.sparks.clear();
     this.drawCast(pattern, origin, floorY);
-    this.drawBlueBolt(pattern, floorY);
+    this.drawBlueBolt(pattern);
     for (const fire of pattern.fires) {
       let sprite = this.sprites.get(fire.id);
       if (!sprite) {

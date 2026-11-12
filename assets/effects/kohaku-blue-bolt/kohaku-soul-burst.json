@@ -1,0 +1,391 @@
+{
+ "frames": [
+  {
+   "filename": "kohaku-soul-burst 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 1",
+   "frame": {
+    "x": 120,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 2",
+   "frame": {
+    "x": 240,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 3",
+   "frame": {
+    "x": 360,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 4",
+   "frame": {
+    "x": 0,
+    "y": 120,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 5",
+   "frame": {
+    "x": 120,
+    "y": 120,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 6",
+   "frame": {
+    "x": 240,
+    "y": 120,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 7",
+   "frame": {
+    "x": 360,
+    "y": 120,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 8",
+   "frame": {
+    "x": 0,
+    "y": 240,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 9",
+   "frame": {
+    "x": 120,
+    "y": 240,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 10",
+   "frame": {
+    "x": 240,
+    "y": 240,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 11",
+   "frame": {
+    "x": 360,
+    "y": 240,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 12",
+   "frame": {
+    "x": 0,
+    "y": 360,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 13",
+   "frame": {
+    "x": 120,
+    "y": 360,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 14",
+   "frame": {
+    "x": 240,
+    "y": 360,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "kohaku-soul-burst 15",
+   "frame": {
+    "x": 360,
+    "y": 360,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "kohaku-soul-burst.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 480,
+   "h": 480
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "kohaku-soul-burst",
+    "from": 0,
+    "to": 15,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "fire/kohaku-soul-burst",
+   "name": "Kohaku soul flame burst",
+   "fps": 30,
+   "loop": false,
+   "frames": 16,
+   "frameSize": [
+    120,
+    120
+   ],
+   "pivot": [
+    60,
+    60
+   ],
+   "columns": 4
+  }
+ }
+}

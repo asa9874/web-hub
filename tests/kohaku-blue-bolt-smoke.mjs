@@ -23,6 +23,7 @@ try {
   const before = await state();
   const target = before.foxFire.blueTarget;
   assert.equal(target.x, before.x);
+  assert.equal(target.y, before.y - 36);
   await page.keyboard.down('a');
   await page.waitForFunction(x => window.__seolwol.snapshot().x < x - 82, target.x);
   await page.keyboard.up('a');

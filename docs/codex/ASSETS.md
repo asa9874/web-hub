@@ -40,7 +40,7 @@
 
 ## 보스 디자인 — 흰여우 수인 무녀 코하쿠
 
-- [직선 파란 여우불](../../assets/effects/kohaku-blue-bolt/generation-notes.md)은 코하쿠의 두 번째 패턴에서 지면 표시점으로 날아가는 투사체다. [꼬마 여우령 달리기](../../assets/effects/kohaku-fox-spirit/generation-notes.md)는 이전 시안으로 보존한다.
+- [직선 파란 여우불과 영혼 화염 폭발](../../assets/effects/kohaku-blue-bolt/generation-notes.md)은 코하쿠의 두 번째 패턴에서 공중 표시점으로 날아가 원형으로 터지는 효과다. [꼬마 여우령 달리기](../../assets/effects/kohaku-fox-spirit/generation-notes.md)는 이전 시안으로 보존한다.
 
 - [여우불 v1](../../assets/effects/kohaku-fox-fire/generation-notes.md)은 코하쿠의 첫 패턴에 사용하는 반복 불꽃과 표창 명중 시의 소멸 효과다. PixelFX 소스, 투명 시트와 반복 미리보기가 있다.
 
