@@ -180,12 +180,19 @@ try {
   await throwAt((await state()).foxMikoPreview.x, 272);
   await page.waitForFunction(() => window.__seolwol.snapshot().shurikens.emitted > 0 && window.__seolwol.snapshot().shurikens.active.length === 0);
   assert.equal((await state()).boss.health, 100, 'shots before the fight do not damage the boss');
-  await walkTo(571, 'd');
+  await walkTo(607, 'd');
   await page.keyboard.down('w');
   await walkTo(633, 'd');
   assert.equal((await state()).grounded, false);
   assert.equal(await bar.isVisible(), false);
+  await page.waitForFunction(() => window.__seolwol.snapshot().y < 242);
   await page.keyboard.up('w');
+  await page.waitForFunction(() => {
+    const s = window.__seolwol.snapshot();
+    return s.grounded && s.y === 242;
+  });
+  assert.equal(await bar.isVisible(), false, 'landing on the platform above the trigger does not start the fight');
+  await press('s');
   await bar.waitFor();
   assert.equal((await state()).boss.fill, 1, 'reduced motion fills immediately after the ground trigger');
   assert.equal((await state()).cameraZoom, 0.5);
