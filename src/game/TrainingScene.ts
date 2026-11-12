@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { CHARACTER, FOX_MIKO_IDLE, FOX_MIKO_WALK, FOX_MIKO_PORTRAIT, timedFrame } from './assets.ts';
 import { NpcRoam } from './npcRoam.ts';
+import { FOX_FIRE_DAMAGE, FoxFirePattern } from './foxFirePattern.ts';
+import { FoxFireView } from './foxFireView.ts';
 import { locomotionPose, movingMeleePose, strideAdvance } from './movingMelee.ts';
 import { jumpFrame, jumpMeleePose } from './jumpMelee.ts';
 import { movingThrowPose } from './movingThrow.ts';
@@ -159,6 +161,8 @@ export class TrainingScene extends Phaser.Scene {
   private bossTarget?: Target;
   private bossPortrait = '';
   private bossStarted = false;
+  private readonly foxFire = new FoxFirePattern();
+  private foxFireView?: FoxFireView;
   private readonly foxPreview: boolean;
   private foxMiko?: Phaser.GameObjects.Image;
   private foxMikoShadow?: Phaser.GameObjects.Ellipse;
@@ -189,6 +193,7 @@ export class TrainingScene extends Phaser.Scene {
     this.sfx.preload();
     MovementEffects.preload(this);
     ShurikenImpactEffects.preload(this);
+    if (this.boss) FoxFireView.preload(this);
     for (const asset of [FOX_MIKO_IDLE, FOX_MIKO_WALK]) {
       if (this.map.id !== 'boss' || this.textures.exists(asset.key)) continue;
       this.load.spritesheet(asset.key, asset.url, {
@@ -248,6 +253,7 @@ export class TrainingScene extends Phaser.Scene {
     if (this.boss) {
       this.bossTarget = this.addTarget(TEST_BOSS.x, TEST_BOSS.y, 'foxMiko');
       this.targets.push(this.bossTarget);
+      this.foxFireView = new FoxFireView(this, this.reducedMotion);
     }
     if (this.map.id === 'boss') {
       const { key, frameWidth, frameHeight, anchor, silhouetteHeight, visibleHeight } = FOX_MIKO_IDLE;
@@ -434,6 +440,7 @@ export class TrainingScene extends Phaser.Scene {
     this.particles = [];
     this.shurikens.clear();
     this.shurikenImpacts.clear();
+    this.foxFire.clear();
     this.damageNumbers.clear();
     this.impactSlashes = [];
     this.swingArc = null;
@@ -460,6 +467,7 @@ export class TrainingScene extends Phaser.Scene {
         start: this.boss.start, fill: this.boss.fill, health: this.bossTarget.health,
         trailHealth: this.boss.trailHealth(this.bossTarget.health),
       } : null,
+      foxFire: this.boss ? { charge: this.foxFire.charge, fires: this.foxFire.fires.map(fire => ({ ...fire })) } : null,
       foxMikoPreview: this.foxMiko ? {
         x: this.foxMiko.x, y: this.foxMiko.y, texture: this.foxMiko.texture.key,
         visibleHeight: FOX_MIKO_IDLE.visibleHeight, facing: this.foxMiko.flipX ? -1 : 1,
@@ -673,6 +681,7 @@ export class TrainingScene extends Phaser.Scene {
         this.impactSlashes = [];
         this.shurikens.clear();
         this.shurikenImpacts.clear();
+        this.foxFire.clear();
         this.damageNumbers.clear();
         this.burst(state.x, state.y - 28, 12);
       }
@@ -769,6 +778,7 @@ export class TrainingScene extends Phaser.Scene {
   private updateShurikens(): void {
     const targets = this.targets.flatMap((target, id) => target.health > 0 && (target !== this.bossTarget || this.bossStarted)
       ? [{ id, ...target.bounds }] : []);
+    targets.push(...this.foxFire.targets());
     for (const impact of this.shurikens.step(FIXED_STEP, targets, this.map.surfaces)) {
       if (impact.surface) {
         const surface = impact.surface;
@@ -780,11 +790,20 @@ export class TrainingScene extends Phaser.Scene {
         continue;
       }
       if (impact.targetId === null) continue;
+      if (impact.targetId < 0) {
+        const fire = this.foxFire.remove(impact.targetId);
+        if (fire) {
+          this.shurikenImpacts.emit('foxFire', fire.x, fire.y);
+          this.sfx.play('shurikenHit', 0.15, 1.45);
+        }
+        continue;
+      }
       const target = this.targets[impact.targetId];
       if (target.health <= 0) continue;
       const fromLeft = impact.x <= target.x;
       const applied = this.damageTarget(target, fromLeft ? 1 : -1, SHURIKEN_DAMAGE);
       if (target === this.bossTarget) this.boss?.recordDamage(target.health + applied);
+      if (target === this.bossTarget && target.health === 0) this.foxFire.clear();
       this.sfx.play('shurikenHit', 0.20);
       this.damageNumbers.show(applied, impact.x, impact.y, impact.facing, 'shuriken');
       const state = this.player.state;
@@ -971,6 +990,7 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   private renderEffects(dt: number): void {
+    if (this.bossTarget) this.foxFireView?.update(this.foxFire, { x: this.bossTarget.x, y: this.bossTarget.sprite.y - 42 });
     this.renderFoxMiko(dt);
     this.movementEffects.update(dt);
     this.damageNumbers.update(dt);
@@ -1163,7 +1183,20 @@ export class TrainingScene extends Phaser.Scene {
           }
         } else this.stepDistance = 0;
         this.checkAttack();
+        if (this.bossStarted && this.bossTarget && this.bossTarget.health > 0 && state.hp > 0) {
+          const cast = this.foxFire.step(FIXED_STEP, { x: this.bossTarget.x, y: this.bossTarget.sprite.y - 42 },
+            { x: state.x, y: state.y - 36 }, TEST_BOSS.y, this.map.width);
+          if (cast) this.sfx.play('throw', 0.22, 0.72);
+        }
         this.updateShurikens();
+        if (this.bossStarted && state.hp > 0) {
+          const fire = this.foxFire.touch(this.player.bodyBounds());
+          if (fire) {
+            this.shurikenImpacts.emit('foxFire', fire.x, fire.y);
+            this.receiveMonsterDamage(FOX_FIRE_DAMAGE, fire.x <= state.x ? 1 : -1);
+            if (state.hp === 0) this.foxFire.clear();
+          }
+        }
         this.updateMonsterCombat();
         this.accumulator = Math.max(0, this.accumulator - FIXED_STEP);
         if (this.hitStop > 0) break;

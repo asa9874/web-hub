@@ -40,7 +40,7 @@
 
 ## 보스 디자인 — 흰여우 수인 무녀 코하쿠
 
-- [여우불 v1](../../assets/effects/kohaku-fox-fire/generation-notes.md)은 코하쿠 패턴용 단일 효과다. PixelFX 소스, 투명 시트와 반복 미리보기가 있다.
+- [여우불 v1](../../assets/effects/kohaku-fox-fire/generation-notes.md)은 코하쿠의 첫 패턴에 사용하는 반복 불꽃과 표창 명중 시의 소멸 효과다. PixelFX 소스, 투명 시트와 반복 미리보기가 있다.
 
 - 코하쿠의 확정 기본 초상화는 [턱을 내린 v4](../../assets/characters/white-fox-miko/portrait-v4-default/portrait.png)이며 1254×1254 투명 PNG다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/portrait-v4-default/generation-notes.md).
 - [전신 스탠딩 v1](../../assets/characters/white-fox-miko/full-body-v1/full-body.png)은 초상화를 기준으로 제작한 1024×1536 RGBA 검토본이다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/full-body-v1/generation-notes.md).

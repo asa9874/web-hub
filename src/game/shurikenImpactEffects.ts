@@ -3,10 +3,13 @@ import bloodUrl from '../../assets/effects/shuriken-impact/shuriken-blood.png?ur
 import dustUrl from '../../assets/effects/shuriken-impact/shuriken-dust.png?url';
 import blood from '../../assets/effects/shuriken-impact/shuriken-blood.json';
 import dust from '../../assets/effects/shuriken-impact/shuriken-dust.json';
+import foxFireUrl from '../../assets/effects/kohaku-fox-fire/kohaku-fox-fire-pop.png?url';
+import foxFire from '../../assets/effects/kohaku-fox-fire/kohaku-fox-fire-pop.json';
 
 const clips = {
   blood: { key: 'shuriken-blood', url: bloodUrl, ...blood.meta.pixelfx },
   dust: { key: 'shuriken-dust', url: dustUrl, ...dust.meta.pixelfx },
+  foxFire: { key: 'kohaku-fox-fire-pop', url: foxFireUrl, ...foxFire.meta.pixelfx },
 };
 type ImpactKind = keyof typeof clips;
 

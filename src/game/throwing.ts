@@ -10,7 +10,7 @@ export interface Shuriken {
   directionX: number; directionY: number; facing: 1 | -1; age: number; distance: number;
 }
 
-export interface ProjectileTarget { id: number; x: number; y: number; width: number; height: number }
+export interface ProjectileTarget { id: number; x: number; y: number; width: number; height: number; singleHit?: boolean }
 export interface ProjectileImpact { targetId: number | null; x: number; y: number; facing: 1 | -1; surface?: Surface }
 
 function impactTime(projectile: Shuriken, dx: number, dy: number, x: number, y: number, width: number, height: number): number {
@@ -48,6 +48,7 @@ export class ShurikenSystem {
 
   step(dt: number, targets: readonly ProjectileTarget[], surfaces: readonly Surface[]): ProjectileImpact[] {
     const impacts: ProjectileImpact[] = [];
+    const consumed = new Set<number>();
     this.projectiles = this.projectiles.filter(projectile => {
       const travel = Math.min(THROW.speed * dt, THROW.range - projectile.distance);
       projectile.previousX = projectile.x;
@@ -63,9 +64,20 @@ export class ShurikenSystem {
         nearest = time;
         hit = { targetId, x: projectile.x + dx * time, y: projectile.y + dy * time, facing: projectile.facing, surface };
       };
-      for (const target of targets) test(target.x, target.y, target.width, target.height, target.id);
+      let oneHitTarget: ProjectileTarget | undefined;
+      for (const target of targets) {
+        if (consumed.has(target.id)) continue;
+        const before = nearest;
+        test(target.x, target.y, target.width, target.height, target.id);
+        if (nearest < before) oneHitTarget = target.singleHit ? target : undefined;
+      }
       for (const surface of surfaces) test(surface.x, surface.y, surface.width, surface.depth, null, surface);
-      if (hit) { impacts.push(hit); return false; }
+      if (hit) {
+        const impact: ProjectileImpact = hit;
+        if (oneHitTarget && impact.targetId === oneHitTarget.id) consumed.add(oneHitTarget.id);
+        impacts.push(impact);
+        return false;
+      }
       projectile.x += dx;
       projectile.y += dy;
       projectile.distance += travel;

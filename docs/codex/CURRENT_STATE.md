@@ -10,14 +10,14 @@
 
 ## 테스트보스 입장과 체력바
 
-- 코하쿠 패턴용 [여우불 한 점](../../assets/effects/kohaku-fox-fire/generation-notes.md)을 PixelFX로 제작했다. 40×44px, 16프레임으로 반복하는 효과 에셋이다.
+- 코하쿠의 첫 패턴은 **유도 여우불 10개**다. 전투 시작 2.8초 뒤 첫 시전하고 7.2초마다 반복한다. 코하쿠 몸에서 퍼져 나온 불이 시간차를 두고 설월을 추적한다. 닿으면 8 피해를 주고, 우클릭 표창 한 발로 [PixelFX 불티](../../assets/effects/kohaku-fox-fire/generation-notes.md)를 내며 꺼진다.
 
 - **코하쿠**는 어른스러워 보이려는 도도한 어린 흰여우 수인 무녀다. 호박색 눈에서 이름을 따왔고, 보스 대화와 체력바에 표시한다. 사용자가 마지막 [기본 초상화 v4](../../assets/characters/white-fox-miko/portrait-v4-default/generation-notes.md)만 사용하기로 확정해 v1·v2·v3 이미지를 제거했다. 기본 보스존의 목인을 코하쿠로 교체했다.
 - 이 초상화를 기준으로 [전신 스탠딩 v1](../../assets/characters/white-fox-miko/full-body-v1/generation-notes.md)을 제작해 검토 대기다. 긴 주홍 하카마와 흰 타비·붉은 끈 짚신을 사용했다.
 - 빗자루 스탠딩은 휜 자루를 바로잡은 [v3](../../assets/characters/white-fox-miko/full-body-v3-straight-broom/generation-notes.md)가 현재 수정본이다. 채택 검토 대기다.
 - 도트 외형은 빗자루를 한 손으로 곧게 세운 [최초 v1](../../assets/characters/white-fox-miko/idle-v1/generation-notes.md)이 기준이다. 대각선 양손 자세 v2·v3의 이미지와 메타데이터는 사용자 요청으로 제거했다.
 - [Idle 애니메이션 v1](../../assets/characters/white-fox-miko/idle-animation-v1/generation-notes.md)은 6프레임·2.88초 루프로 작은 숨쉬기와 눈깜빡임을 재생한다. 최초 도트 기준의 밝기 보정과 공통 128색 팔레트로 프레임 간 색상 흔들림을 줄였다. 첫·끝은 동일한 기준 도트다.
-- [걷기 v1](../../assets/characters/white-fox-miko/walk-v1/generation-notes.md)은 8프레임·0.96초 루프다. 팔 움직임을 작게 유지하고 수직 빗자루를 든 채 발을 교대한다. Idle과 같은 배율·앵커·기준 팔레트를 쓴다. 달리기·점프·공격과 전투 AI는 미제작이다.
+- [걷기 v1](../../assets/characters/white-fox-miko/walk-v1/generation-notes.md)은 8프레임·0.96초 루프다. 팔 움직임을 작게 유지하고 수직 빗자루를 든 채 발을 교대한다. Idle과 같은 배율·앵커·기준 팔레트를 쓴다. 달리기·점프·시전 전용 포즈는 미제작이다.
 - 여우 무녀는 기본 `/?map=boss`에 높이 68px로 배치된다. 모모와 같은 `NpcRoam`으로 중심 x=758에서 ±72px 안을 최대 25px/s로 걷거나 1.6~3.4초 쉰다. 대화 중에는 멈춰 설월을 바라본다. 일시정지는 위치·프레임을 유지하고 R은 시작 위치와 대기를 초기화한다. 이동하는 그림자·몸체 피격 판정도 같은 x를 따른다.
 - `/?map=boss&bossPreview=fox`는 전투 없는 자율 보행 확인이다. `&foxMotion=idle`은 고정 Idle, `&foxMotion=walk`는 기존 왕복 걷기 미리보기다. [이전 정적 배치 사진](../../recordings/fox-miko-placement-v1.png).
 - 테스트 맵 오른쪽 **보스존** 포탈 앞에서 `E`로 **테스트보스**에 입장한다. 확정 v4 초상화를 보스 대화와 하단 원형 프로필에도 사용한다.
