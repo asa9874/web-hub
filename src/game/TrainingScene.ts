@@ -168,6 +168,7 @@ export class TrainingScene extends Phaser.Scene {
   constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap(), private readonly options: {
     arrival?: MapConnection['arrival']; onExit?: (exit: MapConnection) => void; quest?: LocationQuest;
     bossStart?: BossStart; foxPreview?: boolean; foxMotion?: 'idle' | 'walk' | 'roam';
+    wideThrow?: boolean;
     onBossIntro?: (portrait: string, complete: () => void) => void;
   } = {}) {
     super('TrainingGround');
@@ -206,6 +207,7 @@ export class TrainingScene extends Phaser.Scene {
       });
     }
     for (const [key, asset] of Object.entries(CHARACTER)) {
+      if (key === 'throwWide' && !this.options.wideThrow) continue;
       if (this.textures.exists(key)) continue;
       this.load.spritesheet(key, asset.url, { frameWidth: asset.data.frameWidth, frameHeight: asset.data.frameHeight });
     }
@@ -837,7 +839,11 @@ export class TrainingScene extends Phaser.Scene {
     if (state.throwAction) {
       const frame = timedFrame(CHARACTER.throw.data.frames, state.throwAction.time * 1000 * THROW.playbackRate, false);
       this.movingThrow = movingThrowPose(state, this.stridePhase, frame);
-      return this.movingThrow ?? { key: 'throw', frame };
+      if (this.movingThrow) return this.movingThrow;
+      if (this.options.wideThrow) {
+        return { key: 'throwWide', frame: timedFrame(CHARACTER.throwWide.data.frames, state.throwAction.time * 1000, false) };
+      }
+      return { key: 'throw', frame };
     }
     if (state.attack) {
       const frames = COMBO[state.attack.stage].frames;
@@ -1065,7 +1071,8 @@ export class TrainingScene extends Phaser.Scene {
 
   private throwHand(facing: 1 | -1): AimPoint {
     const pose = movingThrowPose(this.player.state, this.stridePhase, 3, facing);
-    return pose ? CHARACTER[pose.key].data.releaseHands[pose.motionFrame] : { x: THROW.handX, y: THROW.handY };
+    if (pose) return CHARACTER[pose.key].data.releaseHands[pose.motionFrame];
+    return this.options.wideThrow ? CHARACTER.throwWide.data.releaseHand : { x: THROW.handX, y: THROW.handY };
   }
 
   private renderAim(): void {
