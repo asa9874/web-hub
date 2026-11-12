@@ -31,7 +31,7 @@ import { BossEncounter, BOSS_WIDE_SHOT, TEST_BOSS } from './bossEncounter.ts';
 import { applyCameraFrame, CameraFraming, cameraView, FOLLOW_SHOT, LOGICAL_VIEW } from './cameraFraming.ts';
 import type { CameraShot } from './cameraFraming.ts';
 import type { BossStart } from './bossEncounter.ts';
-import { buildBossArena, drawPortal } from './bossScenery.ts';
+import { buildBossArena, drawPortal, preloadFoxShrine } from './bossScenery.ts';
 import { TestZoneStands } from './testZones.ts';
 import type { TestZone } from './testZones.ts';
 import { QUEST_TEST_FLOOR } from './questTestFloor.ts';
@@ -190,6 +190,7 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   preload(): void {
+    if (this.map.id === 'boss') preloadFoxShrine(this);
     this.sfx.preload();
     MovementEffects.preload(this);
     ShurikenImpactEffects.preload(this);

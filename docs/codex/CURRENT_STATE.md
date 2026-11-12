@@ -11,6 +11,8 @@
 
 ## 테스트보스 입장과 체력바
 
+- 테스트보스 후경에 여우신 신사의 본전·도리이·여우 석상·돌등롱·정화대·에마 걸이를 배치했다. 장식은 전투 충돌면에 포함되지 않는다. [실제 배치 화면](../../recordings/fox-shrine-arena-v1.png).
+
 - 패턴 2 **파란 여우불 폭발**은 시전 예고가 시작될 때 설월 몸통의 월드 좌표를 붉은 점선 원으로 고정한다. [파란 여우불](../../assets/effects/kohaku-blue-bolt/generation-notes.md)이 표시점으로 직선 급가속·급감속한다. 도착 0.18초 뒤 PixelFX 영혼 불꽃이 원형으로 터지며 반경 44px 안에 14 피해를 한 번 준다. [꼬마 여우령 달리기](../../assets/effects/kohaku-fox-spirit/generation-notes.md)는 이전 시안이다.
 - 패턴 2는 세 발을 순서대로 발사한다. 폭발 이펙트가 끝난 뒤 0.34초 쉬고, 설월의 현재 위치에 다음 표식을 새로 고정한다. [한 발 시전 영상](../../recordings/kohaku-blue-bolt-pattern-v2.mp4)에서 개별 발사의 공중 표식과 원형 폭발을 확인할 수 있다.
 

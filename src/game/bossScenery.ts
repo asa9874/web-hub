@@ -2,6 +2,38 @@ import type Phaser from 'phaser';
 import { BOSS_TEST_PLATFORM, TEST_BOSS } from './bossEncounter.ts';
 import type { MapPortal } from './maps.ts';
 import { buildPlain } from './plainScenery.ts';
+import sanctuary from '../../assets/environment/fox-shrine/sanctuary.png?url';
+import torii from '../../assets/environment/fox-shrine/torii.png?url';
+import guardian from '../../assets/environment/fox-shrine/guardian.png?url';
+import lantern from '../../assets/environment/fox-shrine/stone-lantern.png?url';
+import basin from '../../assets/environment/fox-shrine/purification.png?url';
+import ema from '../../assets/environment/fox-shrine/ema-rack.png?url';
+
+const shrineTextures = { sanctuary, torii, guardian, lantern, basin, ema };
+type ShrineProp = keyof typeof shrineTextures;
+
+export function preloadFoxShrine(scene: Phaser.Scene): void {
+  for (const [name, url] of Object.entries(shrineTextures)) {
+    const key = 'fox-shrine-' + name;
+    if (!scene.textures.exists(key)) scene.load.image(key, url);
+  }
+}
+
+function addFoxShrine(scene: Phaser.Scene): void {
+  const place = (prop: ShrineProp, x: number, y: number, depth: number, tint: number, flip = false) => {
+    scene.add.image(x, y, 'fox-shrine-' + prop).setOrigin(0.5, 1)
+      .setDepth(depth).setTint(tint).setFlipX(flip);
+  };
+  place('torii', 218, 300, -4, 0x9c8d9e);
+  place('sanctuary', 781, 302, -5, 0x9992a7);
+  place('basin', 385, 302, -3, 0xada6b5);
+  place('ema', 1095, 302, -3, 0xaaa0b0);
+  place('guardian', 609, 303, -2, 0xb4adbf);
+  place('guardian', 953, 303, -2, 0xb4adbf, true);
+  for (const x of [116, 470, 1012, 1224]) {
+    place('lantern', x, 303, -2, 0xada6bb);
+  }
+}
 
 export function buildBossArena(scene: Phaser.Scene, width: number, withTrigger: boolean): { lights: Phaser.GameObjects.Image[] } {
   const view = buildPlain(scene, width, false);
@@ -14,15 +46,7 @@ export function buildBossArena(scene: Phaser.Scene, width: number, withTrigger: 
       floor.fillRect(x + 1, 307 + row * 15, 41, 14);
     }
   }
-  const arena = scene.add.graphics().setDepth(-2);
-  for (const x of [136, 392, 912, width - 100]) {
-    arena.fillStyle(0x343047); arena.fillRect(x - 7, 158, 14, 146);
-    arena.fillStyle(0x574558); arena.fillRect(x - 5, 162, 3, 135);
-    arena.fillStyle(0x413548); arena.fillRect(x - 11, 295, 22, 9);
-    arena.fillRect(x - 10, 155, 20, 7);
-    arena.fillStyle(0xc79676); arena.fillRect(x - 4, 171, 8, 5);
-    scene.add.image(x, 174, 'lantern-glow').setDepth(-1).setAlpha(0.65);
-  }
+  addFoxShrine(scene);
   const platform = BOSS_TEST_PLATFORM;
   const ledge = scene.add.graphics({ x: platform.x, y: platform.y }).setDepth(2);
   ledge.fillStyle(0x3b2938).fillRect(0, 0, platform.width, platform.depth);
