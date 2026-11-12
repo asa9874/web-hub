@@ -5,7 +5,7 @@ import type { Surface } from './world.ts';
 export const BOSS_ARENA_WIDTH = 1280;
 export const BOSS_ARENA_SPAWN = { x: 518, y: 304 };
 const PLATFORM_WIDTH = BOSS_ARENA_WIDTH * 0.8;
-export const BOSS_PLATFORMS: readonly Surface[] = [242, 152, 62].map(y => ({
+export const BOSS_PLATFORMS: readonly Surface[] = [242, 42, -158].map(y => ({
   x: (BOSS_ARENA_WIDTH - PLATFORM_WIDTH) / 2,
   y, width: PLATFORM_WIDTH, depth: 9, kind: 'platform', material: 'wood',
 }));
