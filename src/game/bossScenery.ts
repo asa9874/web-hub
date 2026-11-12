@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { TEST_BOSS } from './bossEncounter.ts';
+import { BOSS_TEST_PLATFORM, TEST_BOSS } from './bossEncounter.ts';
 import type { MapPortal } from './maps.ts';
 import { buildPlain } from './plainScenery.ts';
 
@@ -22,6 +22,15 @@ export function buildBossArena(scene: Phaser.Scene, width: number, withTrigger: 
     arena.fillRect(x - 10, 155, 20, 7);
     arena.fillStyle(0xc79676); arena.fillRect(x - 4, 171, 8, 5);
     scene.add.image(x, 174, 'lantern-glow').setDepth(-1).setAlpha(0.65);
+  }
+  const platform = BOSS_TEST_PLATFORM;
+  const ledge = scene.add.graphics({ x: platform.x, y: platform.y }).setDepth(2);
+  ledge.fillStyle(0x3b2938).fillRect(0, 0, platform.width, platform.depth);
+  ledge.fillStyle(0x86605a).fillRect(0, 0, platform.width, 2);
+  ledge.fillStyle(0x60434a).fillRect(2, 2, platform.width - 4, 4);
+  for (let x = 10; x < platform.width - 8; x += 22) {
+    ledge.fillStyle(0xc3987a).fillRect(x, 3, 3, 2);
+    ledge.fillStyle(0x392b39).fillRect(x + 6, 6, 2, 3);
   }
   if (withTrigger) {
     const { x, y, width: plateWidth } = TEST_BOSS.trigger;

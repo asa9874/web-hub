@@ -1,4 +1,5 @@
 import type { Surface } from './world.ts';
+import { surfaceAtFeet } from './world.ts';
 import { COMBO, COMBO_GRACE } from './combat.ts';
 import type { ComboStep, HitBounds } from './combat.ts';
 import { THROW } from './throwing.ts';
@@ -44,6 +45,7 @@ export interface PlayerInput {
   jumpHeld: boolean;
   jumpPressed: boolean;
   jumpReleased: boolean;
+  dropPressed?: boolean;
   attackPressed: boolean;
   throwPressed: boolean;
   throwAim?: AimPoint;
@@ -289,7 +291,8 @@ export class PlayerController {
       if (state.comboTimer === 0) state.comboStep = 0;
     }
     if (input.dashDirection && this.canDash) this.startDash(input.dashDirection, events);
-    if (!state.dash) {
+    const dropped = !state.dash && input.dropPressed && this.dropFromPlatform();
+    if (!state.dash && !dropped) {
       if (input.jumpPressed) state.jumpBuffer = MOVEMENT.jumpBufferTime;
       const wallJump = input.jumpPressed && state.wallSlide;
       if (wallJump || (state.jumpBuffer > 0 && (state.grounded || state.coyote > 0))) {
@@ -392,6 +395,19 @@ export class PlayerController {
       state.vy = state.wallSlide.hold > 0 ? 0 : approach(state.vy, MOVEMENT.wallSlideSpeed, MOVEMENT.wallSlideAcceleration * dt);
     } else state.vy = Math.min(650, state.vy + gravity * dt);
     this.moveVertically(state.y + state.vy * dt, input.jumpHeld, events);
+  }
+
+  private dropFromPlatform(): boolean {
+    const state = this.state;
+    if (!state.grounded || surfaceAtFeet(this.surfaces, state.x, state.y)?.kind !== 'platform') return false;
+    // Cross the one-way landing tolerance so this surface cannot catch the next fall step.
+    state.y += 0.25;
+    state.vy = 105;
+    state.grounded = false;
+    state.coyote = 0;
+    state.jumpBuffer = 0;
+    state.landTimer = 0;
+    return true;
   }
 
   private moveVertically(nextY: number, jumpHeld: boolean, events: PlayerEvent[]): void {

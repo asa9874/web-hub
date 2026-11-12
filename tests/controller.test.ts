@@ -355,6 +355,26 @@ test('one-way platforms permit ascent and catch a swept high-speed fall', () => 
   assert.equal(player.state.y, 304);
 });
 
+test('a down press passes only the platform supporting the player', () => {
+  const lower: Surface = { x: 120, y: 270, width: 200, depth: 9, kind: 'platform' };
+  const upper: Surface = { ...lower, y: 220 };
+  const player = new PlayerController([floor, lower, upper], 2000, { x: 190, y: 220 });
+
+  player.step(input({ dropPressed: true }), dt);
+  assert.ok(player.state.y > upper.y && !player.state.grounded);
+  assert.equal(player.state.coyote, 0);
+  for (let i = 0; i < 60; i++) player.step(empty, dt);
+  assert.equal(player.state.y, lower.y);
+  assert.equal(player.state.grounded, true);
+
+  player.step(input({ dropPressed: true }), dt);
+  for (let i = 0; i < 60; i++) player.step(empty, dt);
+  assert.equal(player.state.y, floor.y);
+  player.step(input({ dropPressed: true }), dt);
+  assert.equal(player.state.y, floor.y);
+  assert.equal(player.state.grounded, true);
+});
+
 test('attacks face the input direction, retain facing, and end their active window', () => {
   const player = create();
   player.step(input({ axis: -1, attackPressed: true }), dt);

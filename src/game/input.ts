@@ -2,12 +2,14 @@ import type { PlayerInput } from './controller.ts';
 import type { AimPoint } from './throwing.ts';
 
 const JUMP_KEYS = new Set(['KeyW', 'Space']);
+const DROP_KEYS = new Set(['KeyS', 'ArrowDown']);
 const DASH_KEYS = new Set(['ShiftLeft', 'ShiftRight']);
 
 export class GameInput {
   private readonly down = new Set<string>();
   private jumpPressed = false;
   private jumpReleased = false;
+  private dropPressed = false;
   private attackPressed = false;
   private pointer: AimPoint | null = null;
   private throwAim: AimPoint | null = null;
@@ -17,7 +19,7 @@ export class GameInput {
   private readonly onKeyUp: (event: KeyboardEvent) => void;
 
   constructor(private readonly surface: HTMLElement, private readonly commands: { pause: () => void; reset: () => void; blur: () => void; interact: () => void; blocked?: () => boolean; aimAt: (position: AimPoint) => AimPoint | null }) {
-    const captured = new Set(['KeyA', 'KeyS', 'KeyD', ...JUMP_KEYS, ...DASH_KEYS, 'ControlLeft', 'ControlRight', 'Escape', 'KeyR', 'KeyE']);
+    const captured = new Set(['KeyA', 'KeyD', ...DROP_KEYS, ...JUMP_KEYS, ...DASH_KEYS, 'ControlLeft', 'ControlRight', 'Escape', 'KeyR', 'KeyE']);
     this.onKeyDown = event => {
       if (commands.blocked?.()) { this.clear(); return; }
       if (!captured.has(event.code)) return;
@@ -26,6 +28,7 @@ export class GameInput {
       event.preventDefault();
       if (event.repeat || this.down.has(event.code)) return;
       this.down.add(event.code);
+      if (DROP_KEYS.has(event.code)) this.dropPressed = true;
       if (JUMP_KEYS.has(event.code)) {
         this.jumpPressed = true;
         this.jumpReleased = false;
@@ -94,6 +97,7 @@ export class GameInput {
       jumpHeld: this.jumpHeld,
       jumpPressed: this.jumpPressed,
       jumpReleased: this.jumpReleased,
+      dropPressed: this.dropPressed,
       attackPressed: this.attackPressed,
       throwPressed: this.throwAim !== null,
       throwAim: this.throwAim ?? undefined,
@@ -102,6 +106,7 @@ export class GameInput {
     };
     this.jumpPressed = false;
     this.jumpReleased = false;
+    this.dropPressed = false;
     this.attackPressed = false;
     this.throwAim = null;
     this.dashDirection = undefined;
@@ -111,6 +116,7 @@ export class GameInput {
   clear(): void {
     this.down.clear();
     this.jumpPressed = false;
+    this.dropPressed = false;
     this.attackPressed = false;
     this.throwAim = null;
     this.throwHeld = false;

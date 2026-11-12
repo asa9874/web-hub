@@ -1,8 +1,10 @@
 import type { DialogueLine } from './dialogue.ts';
 import type { CameraShot } from './cameraFraming.ts';
+import type { Surface } from './world.ts';
 
 export const BOSS_ARENA_WIDTH = 1280;
 export const BOSS_ARENA_SPAWN = { x: 518, y: 304 };
+export const BOSS_TEST_PLATFORM = { x: 426, y: 246, width: 174, depth: 9, kind: 'platform', material: 'wood' } satisfies Surface;
 export const BOSS_WIDE_SHOT: CameraShot = { zoom: 0.5, focus: { x: BOSS_ARENA_WIDTH / 2, y: 84 } };
 
 export const TEST_BOSS = {
