@@ -7,12 +7,13 @@ interface FoxFire extends AimPoint {
   heading: number;
   age: number;
   delay: number;
+  boost: number;
 }
 
 const COUNT = 10;
 const RADIUS = 8;
 export const FOX_FIRE_LIFETIME = 4.8;
-const TURN_RATE = 1.8;
+const TOP_SPEED = 206;
 export const FOX_FIRE_DAMAGE = 8;
 
 function bounds(fire: FoxFire): HitBounds {
@@ -36,13 +37,18 @@ export class FoxFirePattern {
     for (const fire of this.fires) {
       fire.age += dt;
       const seeking = Math.max(0, fire.age - fire.delay);
+      const ramp = Math.max(0, Math.min(1, (seeking - 0.16) / 0.95));
+      fire.boost = ramp * ramp * (3 - 2 * ramp);
       if (seeking > 0) {
         const target = Math.atan2(player.y - fire.y, player.x - fire.x);
         const delta = target - fire.heading;
         const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
-        fire.heading += Math.max(-TURN_RATE * dt, Math.min(TURN_RATE * dt, turn));
+        // Turn into the pursuit before accelerating. Fast flames carry their momentum past a dodge.
+        const turnRate = 2.7 - 1.35 * fire.boost;
+        fire.heading += Math.max(-turnRate, Math.min(turnRate, turn * 3.4)) * dt;
       }
-      const speed = seeking > 0 ? Math.min(152, 61 + seeking * 39) : 118 - 70 * fire.age;
+      const launchSpeed = 118 - 70 * Math.min(fire.age, fire.delay);
+      const speed = launchSpeed + (TOP_SPEED - launchSpeed) * fire.boost;
       fire.x += Math.cos(fire.heading) * speed * dt;
       fire.y = Math.min(floorY - 11, fire.y + Math.sin(fire.heading) * speed * dt);
     }
@@ -51,7 +57,7 @@ export class FoxFirePattern {
     this.untilCast = 7.2;
     this.fires = Array.from({ length: COUNT }, (_, i) => ({
       ...origin, id: --this.serial, heading: -Math.PI + 0.13 + (Math.PI - 0.26) * i / (COUNT - 1),
-      age: 0, delay: 0.48 + (i % 5) * 0.075,
+      age: 0, delay: 0.48 + (i % 5) * 0.075, boost: 0,
     }));
     return true;
   }

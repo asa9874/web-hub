@@ -9,8 +9,13 @@ const KEY = 'kohaku-fox-fire';
 const clip = art.meta.pixelfx;
 const [width, height] = clip.frameSize;
 
+interface FireSprite {
+  image: Phaser.GameObjects.Image;
+  trail: (AimPoint & { age: number })[];
+}
+
 export class FoxFireView {
-  private readonly sprites = new Map<number, Phaser.GameObjects.Image>();
+  private readonly sprites = new Map<number, FireSprite>();
   private readonly sparks: Phaser.GameObjects.Graphics;
 
   static preload(scene: Phaser.Scene): void {
@@ -23,9 +28,9 @@ export class FoxFireView {
 
   update(pattern: FoxFirePattern, origin: AimPoint): void {
     const live = new Set(pattern.fires.map(fire => fire.id));
-    for (const [id, image] of this.sprites) {
+    for (const [id, sprite] of this.sprites) {
       if (live.has(id)) continue;
-      image.destroy();
+      sprite.image.destroy();
       this.sprites.delete(id);
     }
     this.sparks.clear();
@@ -39,23 +44,28 @@ export class FoxFireView {
       }
     }
     for (const fire of pattern.fires) {
-      let image = this.sprites.get(fire.id);
-      if (!image) {
-        image = this.scene.add.image(fire.x, fire.y, KEY, 0).setDepth(13)
+      let sprite = this.sprites.get(fire.id);
+      if (!sprite) {
+        const image = this.scene.add.image(fire.x, fire.y, KEY, 0).setDepth(13)
           .setOrigin(clip.pivot[0] / width, (clip.pivot[1] - 8) / height);
-        this.sprites.set(fire.id, image);
+        sprite = { image, trail: [] };
+        this.sprites.set(fire.id, sprite);
       }
       const frame = Math.floor(fire.age * clip.fps - fire.id) % clip.frames;
-      image.setPosition(Math.round(fire.x), Math.round(fire.y)).setFrame(this.reducedMotion ? 0 : frame)
+      const scale = this.reducedMotion ? 1 : 0.55 + 0.45 * Math.min(1, fire.age / 0.16);
+      sprite.image.setPosition(Math.round(fire.x), Math.round(fire.y)).setFrame(this.reducedMotion ? 0 : frame)
         .setFlipX(Math.cos(fire.heading) < 0)
-        .setScale(this.reducedMotion ? 1 : 0.55 + 0.45 * Math.min(1, fire.age / 0.16))
+        .setScale(scale, scale * (this.reducedMotion ? 1 : 1 + fire.boost * 0.12))
         .setAlpha(Math.min(1, (FOX_FIRE_LIFETIME - fire.age) / 0.2));
       if (this.reducedMotion) continue;
-      for (let i = 1; i <= 4; i++) {
-        const distance = Math.min(fire.age * 90, i * 5 + (fire.age * 48) % 4);
-        this.sparks.fillStyle(i < 2 ? 0xb3bdf1 : 0x8076c3, (5 - i) * 0.12);
-        this.sparks.fillRect(Math.round(fire.x - Math.cos(fire.heading) * distance),
-          Math.round(fire.y - Math.sin(fire.heading) * distance), i < 3 ? 2 : 1, 1);
+      const last = sprite.trail.at(-1);
+      if (!last || fire.age - last.age >= 0.024) sprite.trail.push({ x: fire.x, y: fire.y, age: fire.age });
+      sprite.trail = sprite.trail.filter(point => fire.age - point.age < 0.21);
+      for (const point of sprite.trail) {
+        const intensity = 1 - (fire.age - point.age) / 0.21;
+        const size = intensity > 0.7 ? 3 : intensity > 0.36 ? 2 : 1;
+        this.sparks.fillStyle(intensity > 0.65 ? 0xc6d4ff : 0x8076c3, intensity * (0.45 + fire.boost * 0.4));
+        this.sparks.fillRect(Math.round(point.x), Math.round(point.y), size, size);
       }
     }
   }
