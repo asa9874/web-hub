@@ -94,7 +94,7 @@ export interface PlayerState {
   dash: Dash | null;
   dashCooldown: number;
   attack: Attack | null;
-  throwAction: { time: number; facing: 1 | -1; released: boolean; aim?: AimPoint; releasePose?: number; queued: { aim?: AimPoint } | null } | null;
+  throwAction: { time: number; facing: 1 | -1; released: boolean; aim?: AimPoint; queued: { aim?: AimPoint } | null } | null;
   comboStep: 0 | ComboStep;
   comboTimer: number;
 }
@@ -103,7 +103,7 @@ export type PlayerEvent =
   | { type: 'jump'; kind: 'ground' | 'wall' | 'air'; x: number; y: number }
   | { type: 'land'; impact: number }
   | { type: 'attack' }
-  | { type: 'throwRelease'; x: number; y: number; facing: 1 | -1; aim?: AimPoint; releasePose?: number }
+  | { type: 'throwRelease'; x: number; y: number; facing: 1 | -1; aim?: AimPoint }
   | (DashEventPosition & { type: 'dashStart' })
   | (DashEventPosition & { type: 'dashEnd'; contact: 'wall' | 'floor' | 'ceiling' | null })
   | { type: 'respawn' };
@@ -127,19 +127,16 @@ export class PlayerController {
   private hurtCooldown = 0;
   private wallRegrab = 0;
   private wallPush = 0;
-  private throwPoseIndex = 0;
   private readonly surfaces: readonly Surface[];
   private readonly solids: readonly Surface[];
   private readonly worldWidth: number;
   private readonly spawn: { x: number; y: number };
-  private readonly throwPoseCount: number;
 
-  constructor(surfaces: readonly Surface[], worldWidth: number, spawn: { x: number; y: number }, throwPoseCount = 0) {
+  constructor(surfaces: readonly Surface[], worldWidth: number, spawn: { x: number; y: number }) {
     this.surfaces = surfaces;
     this.solids = surfaces.filter(surface => surface.kind === 'solid');
     this.worldWidth = worldWidth;
     this.spawn = spawn;
-    this.throwPoseCount = throwPoseCount;
     this.reset();
   }
 
@@ -149,11 +146,6 @@ export class PlayerController {
 
   get canDash(): boolean {
     return !this.state.dash && this.state.dashCooldown === 0;
-  }
-
-  get nextThrowReleasePose(): number | undefined {
-    const { grounded, landTimer, vx, dash } = this.state;
-    if (this.throwPoseCount > 0 && grounded && landTimer === 0 && !dash && Math.abs(vx) <= 8) return this.throwPoseIndex;
   }
 
   changeHealth(amount: number): void {
@@ -171,7 +163,6 @@ export class PlayerController {
     this.hurtCooldown = 0;
     this.wallRegrab = 0;
     this.wallPush = 0;
-    this.throwPoseIndex = 0;
     this.state = {
       hp: MAX_PLAYER_HP,
       x: this.spawn.x, y: this.spawn.y, vx: 0, vy: 0, facing: 1,
@@ -215,25 +206,12 @@ export class PlayerController {
     events.push({ type: 'attack' });
   }
 
-  private releaseThrow(action: NonNullable<PlayerState['throwAction']>, events: PlayerEvent[]): void {
-    action.released = true;
-    const { x, y } = this.state;
-    const { facing, aim, releasePose } = action;
-    events.push({ type: 'throwRelease', x: x + facing * THROW.handX, y: y + THROW.handY,
-      facing, aim, ...(releasePose === undefined ? {} : { releasePose }) });
-  }
-
-  private startThrow(events: PlayerEvent[], axis: number, aim?: AimPoint, fallback = this.state.facing): void {
+  private startThrow(aim?: AimPoint, fallback = this.state.facing): void {
     const state = this.state;
     const facing = !aim || aim.x === state.x ? fallback : aim.x > state.x ? 1 : -1;
-    const releasePose = axis === 0 ? this.nextThrowReleasePose : undefined;
-    const action = state.throwAction = { time: 0, facing, released: false, aim, queued: null, releasePose };
+    state.throwAction = { time: 0, facing, released: false, aim, queued: null };
     this.state.facing = facing;
     this.state.comboStep = 0; this.state.comboTimer = 0;
-    if (releasePose !== undefined) {
-      this.releaseThrow(action, events);
-      this.throwPoseIndex = (releasePose + 1) % this.throwPoseCount;
-    }
   }
 
   private moveHorizontally(nextX: number, axis: number): void {
@@ -328,15 +306,17 @@ export class PlayerController {
       if (input.throwPressed && !action.queued) action.queued = { aim: input.throwAim };
       action.time += dt;
       if (!action.released && action.time >= THROW.releaseAt) {
-        this.releaseThrow(action, events);
+        action.released = true;
+        events.push({ type: 'throwRelease', x: state.x + action.facing * THROW.handX, y: state.y + THROW.handY,
+          facing: action.facing, aim: action.aim });
       }
       if (action.time >= THROW.duration) {
         state.throwAction = null;
-        if (action.queued) this.startThrow(events, axis, action.queued.aim, axis === 0 ? action.facing : state.facing);
-        else if (input.throwHeldAim) this.startThrow(events, axis, input.throwHeldAim);
+        if (action.queued) this.startThrow(action.queued.aim, axis === 0 ? action.facing : state.facing);
+        else if (input.throwHeldAim) this.startThrow(input.throwHeldAim);
       }
     } else if ((input.throwPressed || input.throwHeldAim) && !state.attack) {
-      this.startThrow(events, axis, input.throwPressed ? input.throwAim : input.throwHeldAim);
+      this.startThrow(input.throwPressed ? input.throwAim : input.throwHeldAim);
     } else if (state.attack) {
       const attack = state.attack;
       const timing = COMBO[attack.stage];

@@ -1,10 +1,7 @@
 import type { Surface } from './world.ts';
 
 const THROW_PLAYBACK_RATE = 3;
-export const THROW = {
-  playbackRate: THROW_PLAYBACK_RATE, duration: 0.525 / THROW_PLAYBACK_RATE, releaseAt: 0.24 / THROW_PLAYBACK_RATE,
-  releasePoseHold: 0.095, speed: 1300, range: 650, handX: 23, handY: -44,
-} as const;
+export const THROW = { playbackRate: THROW_PLAYBACK_RATE, duration: 0.525 / THROW_PLAYBACK_RATE, releaseAt: 0.24 / THROW_PLAYBACK_RATE, speed: 1300, range: 650, handX: 23, handY: -44 } as const;
 
 export interface AimPoint { x: number; y: number }
 

@@ -168,14 +168,13 @@ export class TrainingScene extends Phaser.Scene {
   constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap(), private readonly options: {
     arrival?: MapConnection['arrival']; onExit?: (exit: MapConnection) => void; quest?: LocationQuest;
     bossStart?: BossStart; foxPreview?: boolean; foxMotion?: 'idle' | 'walk' | 'roam';
-    wideThrow?: boolean;
     onBossIntro?: (portrait: string, complete: () => void) => void;
   } = {}) {
     super('TrainingGround');
     this.map = map;
     this.foxPreview = map.id === 'boss' && options.foxPreview === true;
     if (map.id === 'boss' && !this.foxPreview) this.boss = new BossEncounter(options.bossStart ?? 'dialogue', this.reducedMotion);
-    this.player = new PlayerController(map.surfaces, map.width, map.spawn, options.wideThrow ? CHARACTER.throwWide.data.frameCount : 0);
+    this.player = new PlayerController(map.surfaces, map.width, map.spawn);
     if (options.arrival) {
       const { x, y, facing } = options.arrival;
       Object.assign(this.player.state, { x, y, facing, jumpOriginY: y, lastGroundY: y });
@@ -207,7 +206,6 @@ export class TrainingScene extends Phaser.Scene {
       });
     }
     for (const [key, asset] of Object.entries(CHARACTER)) {
-      if (key === 'throwWide' && !this.options.wideThrow) continue;
       if (this.textures.exists(key)) continue;
       this.load.spritesheet(key, asset.url, { frameWidth: asset.data.frameWidth, frameHeight: asset.data.frameHeight });
     }
@@ -652,7 +650,7 @@ export class TrainingScene extends Phaser.Scene {
       }
       if (event.type === 'throwRelease') {
         this.sfx.play('throw', 0.24, 1.38);
-        const hand = this.throwHand(event.facing, event.releasePose);
+        const hand = this.throwHand(event.facing);
         this.shurikens.spawn(event.x + event.facing * (hand.x - THROW.handX), event.y + hand.y - THROW.handY, event.facing, event.aim);
       }
       if (event.type === 'jump') {
@@ -836,11 +834,8 @@ export class TrainingScene extends Phaser.Scene {
     this.movingMelee = null;
     this.jumpMelee = null;
     this.movingThrow = null;
-    const throwing = state.throwAction;
-    if (throwing?.releasePose !== undefined) {
-      if (throwing.time < THROW.releasePoseHold) return { key: 'throwWide', frame: throwing.releasePose };
-    } else if (throwing) {
-      const frame = timedFrame(CHARACTER.throw.data.frames, throwing.time * 1000 * THROW.playbackRate, false);
+    if (state.throwAction) {
+      const frame = timedFrame(CHARACTER.throw.data.frames, state.throwAction.time * 1000 * THROW.playbackRate, false);
       this.movingThrow = movingThrowPose(state, this.stridePhase, frame);
       return this.movingThrow ?? { key: 'throw', frame };
     }
@@ -1068,8 +1063,7 @@ export class TrainingScene extends Phaser.Scene {
     return { x: view.x + position.x * view.width, y: view.y + position.y * view.height };
   }
 
-  private throwHand(facing: 1 | -1, releasePose?: number): AimPoint {
-    if (releasePose !== undefined) return CHARACTER.throwWide.data.releaseHands[releasePose];
+  private throwHand(facing: 1 | -1): AimPoint {
     const pose = movingThrowPose(this.player.state, this.stridePhase, 3, facing);
     return pose ? CHARACTER[pose.key].data.releaseHands[pose.motionFrame] : { x: THROW.handX, y: THROW.handY };
   }
@@ -1082,9 +1076,7 @@ export class TrainingScene extends Phaser.Scene {
     this.aim = null;
     if (!target) return;
     const facing = target.x === this.actor.x ? this.player.state.facing : target.x > this.actor.x ? 1 : -1;
-    const action = this.player.state.throwAction;
-    const releasePose = action && action.time < THROW.releasePoseHold ? action.releasePose : this.player.nextThrowReleasePose;
-    const hand = this.throwHand(facing, releasePose);
+    const hand = this.throwHand(facing);
     const origin = { x: this.actor.x + facing * hand.x, y: this.actor.y + hand.y };
     this.aim = { ...target, origin };
     const dx = target.x - origin.x, dy = target.y - origin.y;
