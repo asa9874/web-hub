@@ -464,6 +464,28 @@ test('jumping cancels buffered follow-ups and clears the combo', () => {
   assert.equal(player.state.attack?.stage, 1);
 });
 
+test('the alternate stationary throw releases immediately and advances one pose per shot', () => {
+  const player = new PlayerController([floor], 2000, { x: 190, y: 304 }, 3);
+  const aim = { x: 80, y: 250 };
+  const first = player.step(input({ throwPressed: true, throwAim: aim }), dt)
+    .find(event => event.type === 'throwRelease');
+  assert.equal(first?.releasePose, 0);
+  assert.equal(first?.facing, -1);
+  assert.equal(player.state.throwAction?.time, 0);
+
+  const queuedAim = { x: 400, y: 260 };
+  player.step(input({ throwPressed: true, throwAim: queuedAim }), dt);
+  const shots = [];
+  for (let tick = 0; tick < 72; tick++) {
+    shots.push(...player.step(input({ throwHeldAim: aim }), dt).filter(event => event.type === 'throwRelease'));
+  }
+  assert.deepEqual(shots.map(shot => shot.releasePose), [1, 2, 0]);
+  assert.deepEqual(shots[0].aim, queuedAim);
+  assert.equal(shots[0].facing, 1);
+  player.reset();
+  assert.equal(player.nextThrowReleasePose, 0);
+});
+
 test('throwing retrieves first, releases once from the hand, locks facing and completes recovery', () => {
   const player = create();
   player.step(input({ throwPressed: true }), dt);

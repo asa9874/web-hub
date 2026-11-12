@@ -5,7 +5,7 @@ import jumpUrl from '../../assets/characters/seolwol-jump/jump-right-sheet.png?u
 import wallSlideUrl from '../../assets/characters/seolwol-wall-slide-v3/wall-slide-right-sheet.png?url';
 import slashUrl from '../../assets/characters/seolwol-slash/slash-right-sheet.png?url';
 import throwUrl from '../../assets/characters/seolwol-throw/throw-right-sheet.png?url';
-import wideThrowUrl from '../../assets/characters/seolwol-throw-wide-v1/throw-right-sheet.png?url';
+import wideThrowUrl from '../../assets/characters/seolwol-throw-release-v1/throw-right-sheet.png?url';
 import hurtUrl from '../../assets/characters/seolwol-hurt-v1/hurt-right-sheet.png?url';
 import walkSlashUrl from '../../assets/characters/seolwol-moving-slash-v2/walk-slash-right-sheet.png?url';
 import runSlashUrl from '../../assets/characters/seolwol-moving-slash-v2/run-slash-right-sheet.png?url';
@@ -20,7 +20,7 @@ import jump from '../../assets/characters/seolwol-jump/jump-right.json';
 import wallSlide from '../../assets/characters/seolwol-wall-slide-v3/wall-slide-right.json';
 import slash from '../../assets/characters/seolwol-slash/slash-right.json';
 import throwing from '../../assets/characters/seolwol-throw/throw-right.json';
-import wideThrow from '../../assets/characters/seolwol-throw-wide-v1/throw-right.json';
+import wideThrow from '../../assets/characters/seolwol-throw-release-v1/throw-right.json';
 import hurt from '../../assets/characters/seolwol-hurt-v1/hurt-right.json';
 import walkSlash from '../../assets/characters/seolwol-moving-slash-v2/walk-slash-right.json';
 import runSlash from '../../assets/characters/seolwol-moving-slash-v2/run-slash-right.json';

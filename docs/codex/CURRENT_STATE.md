@@ -6,7 +6,7 @@
 
 - `A`·`D`로 좌우 달리기, `Ctrl`을 함께 누르면 걷기, `W` 또는 `Space`로 점프한다. 길게 누르면 높이 뛰고 공중에서 새로 누르면 이단점프한다. [전체 조작](SETUP.md#입력).
 - `Shift`로 `WASD` 방향 돌진, 좌클릭으로 베기와 3연격, 우클릭으로 조준점 방향 표창을 사용한다. 우클릭을 누르고 있으면 연사한다.
-- 제자리 표창 투척의 2프레임 비교판은 `/?map=training&throwMotion=wide`에서 우클릭으로 확인한다. 준비 80ms 뒤 팔을 크게 뻗으며 표창을 발사하고 그 자세를 95ms 보여준다. 설정집 **표창 크게 던지기**에도 연결했다. [제작 기록](../../assets/characters/seolwol-throw-wide-v1/generation-notes.md).
+- 제자리 표창 투척 비교판은 `/?map=training&throwMotion=wide`에서 우클릭으로 확인한다. 준비 동작 없이 즉시 발사하며 수평·높은·낮은 완료 자세를 한 발씩 순환한다. 각 자세는 95ms, 발사 간격은 175ms다. 설정집 **표창 크게 던지기**에도 연결했다. [제작 기록](../../assets/characters/seolwol-throw-release-v1/generation-notes.md).
 - 이단점프 순간의 발 위치에서 은보라색 도트 파동이 가로로 퍼지고 파편이 아래로 흩어진다. [이펙트 제작 기록](../../assets/effects/air-jump/generation-notes.md).
 
 ## 테스트보스 입장과 체력바

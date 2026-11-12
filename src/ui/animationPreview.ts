@@ -27,12 +27,13 @@ export const PREVIEW_CLIPS = [
   { id: 'strike3', label: '3격', note: '무게를 실은 마무리와 커다란 이중 반달.' },
   { id: 'combo', label: '3연격', note: '1격 → 2격 → 3격을 이어서 재생.' },
   { id: 'throw', label: '표창 투척', note: '기존 기본 손목 투척만 3배속으로 이어 재생한다. 표창은 별도 투사체다.' },
-  { id: 'throwWide', label: '표창 크게 던지기', note: '준비 80ms, 팔을 뻗는 자세 95ms. 두 번째 프레임에 표창을 놓는다.' },
+  { id: 'throwWide', label: '표창 크게 던지기', note: '한 발에 한 자세씩 수평·높게·낮게 순서로 던진다.' },
   { id: 'walkThrow', label: '걸으며 표창', note: '걷는 속도와 발걸음을 유지하며 기본 손목 투척을 잇는다.' },
   { id: 'runThrow', label: '달리며 표창', note: '달리는 자세와 속도를 유지하며 표창을 던진다.' },
   { id: 'jumpThrow', label: '점프 표창', note: '상승·정점·낙하 자세에 맞는 전신 도트로 표창을 던진다.' },
 ] as const;
 export type PreviewClip = typeof PREVIEW_CLIPS[number]['id'];
+const RELEASE_PREVIEW_INTERVAL = 0.44;
 
 export class AnimationPreview {
   private readonly context: CanvasRenderingContext2D;
@@ -113,6 +114,12 @@ export class AnimationPreview {
 
   private advance(delta: number): void {
     if (this.clip === 'wallSlide') return;
+    if (this.clip === 'throwWide') {
+      const duration = CHARACTER.throwWide.data.frameCount * RELEASE_PREVIEW_INTERVAL;
+      this.cycleTime = (this.cycleTime + delta) % duration;
+      this.elapsed += delta;
+      return;
+    }
     const dt = 1 / 120;
     this.accumulator += delta;
     while (this.accumulator >= dt) {
@@ -132,7 +139,7 @@ export class AnimationPreview {
         jumpReleased: (jumping || airHurt) && (crosses(0.3) || (this.clip === 'double' && crosses(0.72))),
         attackPressed: ((this.clip === 'combo' || movingAttack) && (crosses(0) || crosses(0.1) || crosses(0.18))) || (this.clip === 'jumpSlash' && crosses(0.12)),
         throwPressed: ((this.clip === 'throw' || movingThrow) && (crosses(0) || crosses(0.1) || crosses(0.25)))
-          || (this.clip === 'throwWide' && crosses(0)) || (this.clip === 'jumpThrow' && crosses(0.12)),
+          || (this.clip === 'jumpThrow' && crosses(0.12)),
       };
       this.player.step(input, dt);
       this.stridePhase += strideAdvance(this.player.state.vx, Math.abs(this.player.state.vx) * dt);
@@ -141,7 +148,6 @@ export class AnimationPreview {
         : ['jump', 'jumpSlash', 'jumpThrow'].includes(this.clip) ? 1.35
         : this.clip === 'combo' || movingAttack || movingThrow ? 1.5
         : this.clip === 'throw' ? THROW.duration * 3 + 0.3
-        : this.clip === 'throwWide' ? THROW.duration + 0.6
         : this.clip.startsWith('strike') ? 1.1 : Infinity;
       if (this.cycleTime >= duration || ((this.clip === 'hurt' || airHurt) && this.cycleTime >= 1.25)) { this.restart(); break; }
     }
@@ -154,13 +160,13 @@ export class AnimationPreview {
 
   private pose(): { key: keyof typeof CHARACTER; frame: number } {
     if (this.clip === 'wallSlide') return { key: 'wallSlide', frame: 0 };
+    if (this.clip === 'throwWide' && this.cycleTime % RELEASE_PREVIEW_INTERVAL < THROW.releasePoseHold) {
+      return { key: 'throwWide', frame: Math.floor(this.cycleTime / RELEASE_PREVIEW_INTERVAL) };
+    }
     const state = this.player.state;
     const hurt = this.previewHurt();
     if (hurt) return { key: 'hurt', frame: hurt.frame };
     if (state.throwAction) {
-      if (this.clip === 'throwWide') {
-        return { key: 'throwWide', frame: timedFrame(CHARACTER.throwWide.data.frames, state.throwAction.time * 1000, false) };
-      }
       const frame = timedFrame(CHARACTER.throw.data.frames, state.throwAction.time * 1000 * THROW.playbackRate, false);
       return movingThrowPose(state, this.stridePhase, frame) ?? { key: 'throw', frame };
     }

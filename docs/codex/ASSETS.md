@@ -22,14 +22,14 @@
 | 베기 | `assets/characters/seolwol-slash/slash-right-sheet.png`와 JSON | **96×96**, 4장, 앵커 (48,92) |
 | 이동 베기 | `assets/characters/seolwol-moving-slash-v2/`의 `walk-slash-right-sheet.png`·`run-slash-right-sheet.png`와 JSON | 전용 전신, 동작별 96×96·32장, 앵커 (48,92) |
 | 투척 1 | `assets/characters/seolwol-throw/throw-right-sheet.png`와 JSON | 기존 손목 투척, 64×96·6장, 런타임 3배속 |
-| 큰 동작 제자리 투척 | [제작 기록·시트](../../assets/characters/seolwol-throw-wide-v1/generation-notes.md) | 비교판, 96×96·2장, 80·95ms, 앵커 (48,92) |
+| 큰 동작 제자리 투척 | [제작 기록·시트](../../assets/characters/seolwol-throw-release-v1/generation-notes.md) | 비교판, 96×96·3종, 한 발에 한 장 95ms, 앵커 (48,92) |
 | 이동·점프 투척 | `assets/characters/seolwol-moving-throw-v1/`의 `walk-throw-right-sheet.png`·`run-throw-right-sheet.png`·`jump-throw-right-sheet.png`와 JSON | 전용 전신, 각각 96×96·48장, 앵커 (48,92) |
 
 각 JSON은 같은 폴더에서 같은 접두사의 `.json`이다. 연결은 `src/game/assets.ts`, 3연격 시간·순서는 `combat.ts`가 관리한다. 원본 기준 설월의 실제 실루엣은 약 80px다. 반복 프레임 시간과 이동 기반 재생 시간을 구분한다.
 
 벽 미끄러짐 v3는 등과 어깨 위로 올린 손바닥을 왼쪽 벽에 대고 오른쪽을 본다. 반대팔은 앞으로 굽히고 두 무릎을 몸 아래로 접는다. 오른쪽 벽에서는 같은 그림을 반전한다. [v3 제작 기록](../../assets/characters/seolwol-wall-slide-v3/generation-notes.md), [v2 제작 기록](../../assets/characters/seolwol-wall-slide-v2/generation-notes.md), [v1 제작 기록](../../assets/characters/seolwol-wall-slide-v1/generation-notes.md).
 
-기본 투척 JSON은 제작 당시 1배속 타이밍(발사 240ms·총 525ms)을 보존한다. 기본 게임·설정집은 `THROW.playbackRate=3`으로 재생하여 발사 80ms·총 175ms다. 큰 동작 비교판은 실제 프레임 시간 80·95ms를 쓴다.
+기본 투척 JSON은 제작 당시 1배속 타이밍(발사 240ms·총 525ms)을 보존한다. 기본 게임·설정집은 `THROW.playbackRate=3`으로 재생하여 발사 80ms·총 175ms다. 큰 동작 비교판은 즉시 발사하며 각 완료 자세를 95ms 표시한다. [이전 2프레임 버전](../../assets/characters/seolwol-throw-wide-v1/generation-notes.md)의 마지막 장이 새 비교판의 첫 자세다.
 
 기본 투척은 연속 입력에도 **기존 1번 모션**을 사용한다. 이전 2·3번은 사용자 거절로 import·프리로드·게임·설정집에서 제외했다. `seolwol-throw-variants-v1/`의 그림·JSON·생성 원본은 미사용 시안으로 보존한다. [거절된 제작 이력](../../assets/characters/seolwol-throw-variants-v1/generation-notes.md), [현재 연속 투척 동작](../throw-cycle.md).
 
