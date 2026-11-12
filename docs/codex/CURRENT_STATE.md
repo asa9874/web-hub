@@ -10,7 +10,7 @@
 
 ## 테스트보스 입장과 체력바
 
-- 패턴 2용 [꼬마 여우령 달리기](../../assets/effects/kohaku-fox-spirit/generation-notes.md)를 PixelFX로 제작했다. 80×48px, 8프레임, 0.5초 반복 에셋이다.
+- 패턴 2용 [직선 파란 여우불](../../assets/effects/kohaku-blue-bolt/generation-notes.md)을 PixelFX로 제작했다. 64×24px, 10프레임, 0.5초 반복 에셋이다. [꼬마 여우령 달리기](../../assets/effects/kohaku-fox-spirit/generation-notes.md)는 이전 시안이다.
 
 - 코하쿠의 첫 패턴은 **유도 여우불 10개**다. 전투 시작 2.8초 뒤 첫 시전하고 7.2초마다 반복한다. 코하쿠 몸에서 퍼져 나온 불이 시간차를 두고 설월을 추적한다. 닿으면 8 피해를 주고, 우클릭 표창 한 발로 [PixelFX 불티](../../assets/effects/kohaku-fox-fire/generation-notes.md)를 내며 꺼진다.
 - 불꽃은 처음 퍼질 때 감속하고, 방향을 꺾은 뒤 약 1초 동안 최대 206px/s까지 부드럽게 가속한다. 빠를수록 회전 폭이 줄고, 직전 약 0.2초의 실제 위치에 도트 잔상을 남긴다.

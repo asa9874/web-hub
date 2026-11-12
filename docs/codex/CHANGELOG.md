@@ -2,6 +2,10 @@
 
 날짜는 한국 시간. 후속 작업자는 실제 완료·검증 결과만 추가한다. 최신순으로 간단히 유지한다.
 
+## 2026-11-12 — 직선 파란 여우불
+
+- 패턴 2용으로 파란 수평 불덩이를 제작했다. PixelFX 검사와 10프레임 투명 시트 렌더를 통과했다. [제작 기록과 GIF](../../assets/effects/kohaku-blue-bolt/generation-notes.md).
+
 ## 2026-11-12 — 꼬마 여우령 달리기 도트
 
 - 패턴 2용으로 청보라 여우령의 8프레임 달리기를 PixelFX로 제작했다. 도구 검사와 투명 시트·반복 GIF 검증을 통과했다. [제작 기록](../../assets/effects/kohaku-fox-spirit/generation-notes.md).
