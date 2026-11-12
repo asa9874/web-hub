@@ -6,7 +6,7 @@ export const BOSS_ARENA_SPAWN = { x: 518, y: 304 };
 export const BOSS_WIDE_SHOT: CameraShot = { zoom: 0.5, focus: { x: BOSS_ARENA_WIDTH / 2, y: 84 } };
 
 export const TEST_BOSS = {
-  name: '여우 무녀', texture: 'fox-miko-idle-animation-v1', x: 758, y: 304, health: 100,
+  name: '코하쿠', texture: 'fox-miko-idle-animation-v1', x: 758, y: 304, health: 100,
   roam: { homeX: 758, minX: 686, maxX: 830, speed: 25, idleMin: 1.6, idleMax: 3.4, seed: 0xf0c5 },
   trigger: { x: 638, y: 304, width: 42 },
   dialogue: [

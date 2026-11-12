@@ -38,15 +38,15 @@
 
 점프 베기도 기존 점프를 기준으로 제작한 전용 전신 PNG `jumpSlash`를 쓴다. 공격 4포즈×점프 8자세이며 접힌 다리·낙하 자세를 유지한다. 복귀 행은 원래 점프 전신 도트와 동일하다. [제작·프롬프트](../../assets/characters/seolwol-jump-slash-v1/generation-notes.md), [상태 연결·시연](../jump-melee.md)을 참고한다.
 
-## 보스 디자인 — 흰여우 수인 무녀 시안
+## 보스 디자인 — 흰여우 수인 무녀 코하쿠
 
-- 확정된 기본 초상화는 [턱을 내린 v4](../../assets/characters/white-fox-miko/portrait-v4-default/portrait.png)이며 1254×1254 투명 PNG다. 이름은 미정이다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/portrait-v4-default/generation-notes.md).
+- 코하쿠의 확정 기본 초상화는 [턱을 내린 v4](../../assets/characters/white-fox-miko/portrait-v4-default/portrait.png)이며 1254×1254 투명 PNG다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/portrait-v4-default/generation-notes.md).
 - [전신 스탠딩 v1](../../assets/characters/white-fox-miko/full-body-v1/full-body.png)은 초상화를 기준으로 제작한 1024×1536 RGBA 검토본이다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/full-body-v1/generation-notes.md).
 - 빗자루 스탠딩의 현재 수정본은 [곧은 자루의 v3](../../assets/characters/white-fox-miko/full-body-v3-straight-broom/full-body.png)이며 1024×1536 RGBA다. [제작 기록·프롬프트](../../assets/characters/white-fox-miko/full-body-v3-straight-broom/generation-notes.md). v2의 자루가 휘었다는 사용자 지적을 반영했다.
 - 현재 도트 기준은 빗자루를 한 손으로 곧게 세운 [최초 생성 v1](../../assets/characters/white-fox-miko/idle-v1/generated-source.png)이다. 같은 폴더에 [64×96 내보내기](../../assets/characters/white-fox-miko/idle-v1/idle-right-64x96.png)도 있다. [제작 기록](../../assets/characters/white-fox-miko/idle-v1/generation-notes.md).
 - [Idle 애니메이션 v1](../../assets/characters/white-fox-miko/idle-animation-v1/idle-right-sheet.png)은 256×384 프레임 6장, 공통 발 앵커 (125,375), 2.88초 루프다. 최초 도트 기준의 색상 보정과 공통 128색 팔레트를 적용했다. 기본 보스존에 높이 68px로 연결하고 자율 행동에 따라 걷기와 전환한다. [원본·내보내기·프롬프트](../../assets/characters/white-fox-miko/idle-animation-v1/generation-notes.md).
 - [걷기 v1](../../assets/characters/white-fox-miko/walk-v1/walk-right-sheet.png)은 256×384 프레임 8장, 0.96초 루프로 Idle과 같은 배율·발 앵커·기준 팔레트를 유지한다. 미리보기 주소에 `&foxMotion=walk`를 붙인다. [원본·내보내기·프롬프트](../../assets/characters/white-fox-miko/walk-v1/generation-notes.md).
-- 기본 보스존의 기존 목인을 여우 무녀로 교체했으며 확정 v4 초상화를 대화·보스 HUD에도 사용한다. 임시 이름은 **여우 무녀**다. 전투 없는 확인은 `/?map=boss&bossPreview=fox`, 고정 Idle 확인은 여기에 `&foxMotion=idle`을 붙인다.
+- 기본 보스존의 기존 목인을 코하쿠로 교체했으며 확정 v4 초상화를 대화·보스 HUD에도 사용한다. 전투 없는 확인은 `/?map=boss&bossPreview=fox`, 고정 Idle 확인은 여기에 `&foxMotion=idle`을 붙인다.
 - 대각선 양손 자세 v2·v3는 사용자 요청으로 이미지와 메타데이터를 제거했다. 프롬프트와 제작 기록만 이력으로 남겼다.
 - 사용자 요청으로 초상화의 이전 v1·v2·v3 이미지를 제거했다. 각 폴더의 생성 프롬프트와 제작 기록은 이력이다.
 

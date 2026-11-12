@@ -10,7 +10,7 @@
 
 ## 테스트보스 입장과 체력바
 
-- 보스 디자인은 **어른스러워 보이려는 도도한 어린 흰여우 수인 무녀**다. 사용자가 마지막 [기본 초상화 v4](../../assets/characters/white-fox-miko/portrait-v4-default/generation-notes.md)만 사용하기로 확정해 v1·v2·v3 이미지를 제거했다. 이름은 미정이며 게임에서는 임시로 **여우 무녀**라고 표시한다. 기본 보스존의 목인을 이 캐릭터로 교체했다.
+- **코하쿠**는 어른스러워 보이려는 도도한 어린 흰여우 수인 무녀다. 호박색 눈에서 이름을 따왔고, 보스 대화와 체력바에 표시한다. 사용자가 마지막 [기본 초상화 v4](../../assets/characters/white-fox-miko/portrait-v4-default/generation-notes.md)만 사용하기로 확정해 v1·v2·v3 이미지를 제거했다. 기본 보스존의 목인을 코하쿠로 교체했다.
 - 이 초상화를 기준으로 [전신 스탠딩 v1](../../assets/characters/white-fox-miko/full-body-v1/generation-notes.md)을 제작해 검토 대기다. 긴 주홍 하카마와 흰 타비·붉은 끈 짚신을 사용했다.
 - 빗자루 스탠딩은 휜 자루를 바로잡은 [v3](../../assets/characters/white-fox-miko/full-body-v3-straight-broom/generation-notes.md)가 현재 수정본이다. 채택 검토 대기다.
 - 도트 외형은 빗자루를 한 손으로 곧게 세운 [최초 v1](../../assets/characters/white-fox-miko/idle-v1/generation-notes.md)이 기준이다. 대각선 양손 자세 v2·v3의 이미지와 메타데이터는 사용자 요청으로 제거했다.

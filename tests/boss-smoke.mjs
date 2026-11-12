@@ -42,8 +42,8 @@ try {
     return state.mapId === map && !state.traveling;
   }, map);
 
-  const panel = page.getByRole('dialog', { name: '여우 무녀와 대화' });
-  const bar = page.getByRole('progressbar', { name: '여우 무녀' });
+  const panel = page.getByRole('dialog', { name: '코하쿠와 대화' });
+  const bar = page.getByRole('progressbar', { name: '코하쿠' });
   const healthValue = page.locator('#boss-health-value');
   const profile = page.locator('.boss-portrait');
   const bossName = page.locator('#boss-name');
