@@ -53,10 +53,37 @@ try {
   assert.ok(Math.max(...speeds) > length * 2, 'the bolt reaches a distinct acceleration peak');
   assert.ok(speeds.at(-1) < 10, 'the bolt stops at the marked spot before the blast');
   await page.screenshot({ path: 'test-results/kohaku-blue-bolt-blast.png' });
+  let lastTarget = target;
+  for (const side of [1, -1]) {
+    await page.waitForFunction(() => !window.__seolwol.snapshot().foxFire.blueTarget);
+    const clearedAt = (await state()).worldTime;
+    await page.waitForFunction(() => window.__seolwol.snapshot().foxFire.blueTarget);
+    const marked = await state();
+    const nextTarget = marked.foxFire.blueTarget;
+    assert.ok(marked.worldTime - clearedAt > 0.27, 'each new marker has a visible gap after the prior explosion');
+    assert.equal(nextTarget.x, marked.x);
+    assert.notEqual(nextTarget.x, lastTarget.x);
+    lastTarget = nextTarget;
+    const key = side > 0 ? 'd' : 'a';
+    await page.keyboard.down(key);
+    await page.waitForFunction(({ x, side }) => (window.__seolwol.snapshot().x - x) * side > 82, { x: nextTarget.x, side });
+    await page.keyboard.up(key);
+    await page.waitForFunction(() => window.__seolwol.snapshot().foxFire.blueBlast);
+    const nextBlast = await state();
+    assert.equal(nextBlast.foxFire.blueBlast.x, nextTarget.x);
+    assert.equal(nextBlast.playerHp, before.playerHp);
+  }
+  await page.waitForFunction(() => !window.__seolwol.snapshot().foxFire.blueTarget);
+  const next = await page.waitForFunction(() => {
+    const fire = window.__seolwol.snapshot().foxFire;
+    if (fire.blueTarget) return 'blue';
+    if (fire.fires.length) return 'homing';
+  });
+  assert.equal(await next.jsonValue(), 'homing', 'the volley ends after exactly three shots');
   await page.keyboard.press('r');
   assert.equal((await state()).foxFire.blueTarget, undefined);
   assert.deepEqual(errors, []);
-  console.log('Homing then straight bolt, locked target, acceleration, braking, blast, dodge and reset passed.');
+  console.log('Three timed straight bolts, new locked targets, acceleration, braking, dodges and return to homing passed.');
 } finally {
   await browser?.close();
   await server.close();
