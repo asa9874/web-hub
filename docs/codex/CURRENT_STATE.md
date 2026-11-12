@@ -11,6 +11,7 @@
 ## 테스트보스 입장과 체력바
 
 - 코하쿠의 첫 패턴은 **유도 여우불 10개**다. 전투 시작 2.8초 뒤 첫 시전하고 7.2초마다 반복한다. 코하쿠 몸에서 퍼져 나온 불이 시간차를 두고 설월을 추적한다. 닿으면 8 피해를 주고, 우클릭 표창 한 발로 [PixelFX 불티](../../assets/effects/kohaku-fox-fire/generation-notes.md)를 내며 꺼진다.
+- [실제 게임 녹화](../../recordings/kohaku-fox-fire-pattern-v1.mp4)는 고정 확대 구도로 시전, 표창 소멸, 이동하는 설월 추적을 담았다. 1280×720, 약 5초다.
 
 - **코하쿠**는 어른스러워 보이려는 도도한 어린 흰여우 수인 무녀다. 호박색 눈에서 이름을 따왔고, 보스 대화와 체력바에 표시한다. 사용자가 마지막 [기본 초상화 v4](../../assets/characters/white-fox-miko/portrait-v4-default/generation-notes.md)만 사용하기로 확정해 v1·v2·v3 이미지를 제거했다. 기본 보스존의 목인을 코하쿠로 교체했다.
 - 이 초상화를 기준으로 [전신 스탠딩 v1](../../assets/characters/white-fox-miko/full-body-v1/generation-notes.md)을 제작해 검토 대기다. 긴 주홍 하카마와 흰 타비·붉은 끈 짚신을 사용했다.
