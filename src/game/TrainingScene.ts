@@ -990,7 +990,10 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   private renderEffects(dt: number): void {
-    if (this.bossTarget) this.foxFireView?.update(this.foxFire, { x: this.bossTarget.x, y: this.bossTarget.sprite.y - 42 });
+    if (this.bossTarget) {
+      const { x, sprite } = this.bossTarget;
+      this.foxFireView?.update(this.foxFire, { x, y: sprite.y - 42 }, sprite.y);
+    }
     this.renderFoxMiko(dt);
     this.movementEffects.update(dt);
     this.damageNumbers.update(dt);

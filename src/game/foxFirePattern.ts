@@ -14,6 +14,8 @@ const COUNT = 10;
 const RADIUS = 8;
 export const FOX_FIRE_LIFETIME = 4.8;
 const TOP_SPEED = 206;
+const CAST_INTERVAL = 7.2;
+export const FOX_FIRE_BURST_TIME = 0.34;
 export const FOX_FIRE_DAMAGE = 8;
 
 function bounds(fire: FoxFire): HitBounds {
@@ -24,12 +26,19 @@ export class FoxFirePattern {
   fires: FoxFire[] = [];
   private untilCast = 2.8;
   private serial = 0;
+  private castOrigin?: AimPoint;
 
-  get charge(): number { return Math.max(0, 1 - this.untilCast / 0.55); }
+  get charge(): number { return Math.max(0, 1 - this.untilCast / 0.76); }
+
+  get burst(): (AimPoint & { age: number }) | undefined {
+    const age = CAST_INTERVAL - this.untilCast;
+    if (this.castOrigin && age < FOX_FIRE_BURST_TIME) return { ...this.castOrigin, age };
+  }
 
   clear(): void {
     this.fires = [];
     this.untilCast = 2.8;
+    this.castOrigin = undefined;
   }
 
   step(dt: number, origin: AimPoint, player: AimPoint, floorY: number, worldWidth: number): boolean {
@@ -54,7 +63,8 @@ export class FoxFirePattern {
     }
     this.fires = this.fires.filter(fire => fire.age < FOX_FIRE_LIFETIME && fire.x > -20 && fire.x < worldWidth + 20 && fire.y > -115);
     if (this.untilCast > 0) return false;
-    this.untilCast = 7.2;
+    this.untilCast = CAST_INTERVAL;
+    this.castOrigin = { ...origin };
     this.fires = Array.from({ length: COUNT }, (_, i) => ({
       ...origin, id: --this.serial, heading: -Math.PI + 0.13 + (Math.PI - 0.26) * i / (COUNT - 1),
       age: 0, delay: 0.48 + (i % 5) * 0.075, boost: 0,

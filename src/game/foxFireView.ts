@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { FoxFirePattern } from './foxFirePattern.ts';
-import { FOX_FIRE_LIFETIME } from './foxFirePattern.ts';
+import { FOX_FIRE_BURST_TIME, FOX_FIRE_LIFETIME } from './foxFirePattern.ts';
 import type { AimPoint } from './throwing.ts';
 import fireUrl from '../../assets/effects/kohaku-fox-fire/kohaku-fox-fire.png?url';
 import art from '../../assets/effects/kohaku-fox-fire/kohaku-fox-fire.json';
@@ -17,6 +17,7 @@ interface FireSprite {
 export class FoxFireView {
   private readonly sprites = new Map<number, FireSprite>();
   private readonly sparks: Phaser.GameObjects.Graphics;
+  private readonly sigil: Phaser.GameObjects.Graphics;
 
   static preload(scene: Phaser.Scene): void {
     if (!scene.textures.exists(KEY)) scene.load.spritesheet(KEY, fireUrl, { frameWidth: width, frameHeight: height });
@@ -24,9 +25,69 @@ export class FoxFireView {
 
   constructor(private readonly scene: Phaser.Scene, private readonly reducedMotion: boolean) {
     this.sparks = scene.add.graphics().setDepth(12);
+    this.sigil = scene.add.graphics().setDepth(4);
   }
 
-  update(pattern: FoxFirePattern, origin: AimPoint): void {
+  private drawCast(pattern: FoxFirePattern, origin: AimPoint, floorY: number): void {
+    this.sigil.clear();
+    const charge = pattern.charge;
+    const burst = pattern.burst;
+    if (charge > 0) {
+      const progress = this.reducedMotion ? 1 : charge;
+      // The ring closes progressively as a countdown around Kohaku's feet.
+      const segments = Math.max(1, Math.ceil(progress * 32));
+      for (let i = 0; i < 32; i++) {
+        const angle = i * Math.PI / 16;
+        const lit = i < segments;
+        this.sigil.fillStyle(lit ? 0xe2d9ff : 0x8076c3, lit ? 0.94 : 0.35);
+        this.sigil.fillRect(Math.round(origin.x + Math.cos(angle) * 37) - 2,
+          Math.round(floorY - 2 + Math.sin(angle) * 8) - 1, 4, 2);
+      }
+      this.sparks.fillStyle(0xb8a8fa, 0.55 + progress * 0.4);
+      for (let i = 0; i < 12; i++) {
+        const angle = i * Math.PI / 6 + (this.reducedMotion ? 0 : progress * 1.2);
+        const distance = 44 - progress * 27;
+        const x = Math.round(origin.x + Math.cos(angle) * distance);
+        const y = Math.round(origin.y + Math.sin(angle) * distance);
+        this.sparks.fillRect(x - 1, y - 1, 3, 3);
+      }
+      // Vertical ticks give the preparatory seal a readable silhouette above the floor.
+      this.sparks.fillStyle(0xe9dfff, 0.65 + progress * 0.25);
+      for (const side of [-1, 1]) {
+        const x = Math.round(origin.x + side * 37);
+        const rise = Math.round(5 + progress * 15);
+        this.sparks.fillRect(x, floorY - rise, 2, rise);
+        this.sparks.fillRect(x - 2, floorY - rise - 2, 6, 2);
+      }
+    }
+    if (!burst) return;
+    const progress = burst.age / FOX_FIRE_BURST_TIME;
+    const fade = 1 - progress;
+    const radius = this.reducedMotion ? 38 : 16 + 65 * (1 - fade * fade);
+    for (let i = 0; i < 36; i++) {
+      const angle = i * Math.PI / 18;
+      const x = Math.round(burst.x + Math.cos(angle) * radius);
+      const y = Math.round(floorY - 2 + Math.sin(angle) * radius * 0.18);
+      this.sigil.fillStyle(i % 3 === 0 ? 0xf8f1ff : 0xb3a1fb, fade * 0.9);
+      this.sigil.fillRect(x - 2, y - 1, 5, 3);
+    }
+    if (this.reducedMotion) return;
+    for (let i = 0; i < 12; i++) {
+      const angle = i * Math.PI / 6;
+      const x = Math.round(burst.x + Math.cos(angle) * radius * 0.78);
+      const y = Math.round(burst.y + Math.sin(angle) * radius * 0.52);
+      this.sparks.fillStyle(0xc7b9ff, fade * 0.9);
+      this.sparks.fillRect(x - 1, y - 1, 3, 3);
+    }
+    if (progress < 0.29) {
+      const flash = 1 - progress / 0.29;
+      this.sparks.fillStyle(0xf9f2ff, flash * 0.9);
+      this.sparks.fillRect(Math.round(burst.x) - 3, Math.round(burst.y) - 17, 7, 35);
+      this.sparks.fillRect(Math.round(burst.x) - 14, Math.round(burst.y) - 2, 29, 5);
+    }
+  }
+
+  update(pattern: FoxFirePattern, origin: AimPoint, floorY: number): void {
     const live = new Set(pattern.fires.map(fire => fire.id));
     for (const [id, sprite] of this.sprites) {
       if (live.has(id)) continue;
@@ -34,15 +95,7 @@ export class FoxFireView {
       this.sprites.delete(id);
     }
     this.sparks.clear();
-    const charge = pattern.charge;
-    if (charge > 0) {
-      this.sparks.fillStyle(0xb3bdf1, 0.35 + charge * 0.5);
-      for (let i = 0; i < 10; i++) {
-        const angle = i * Math.PI / 5 + (this.reducedMotion ? 0 : charge * 2);
-        const distance = 32 - charge * 23;
-        this.sparks.fillRect(Math.round(origin.x + Math.cos(angle) * distance), Math.round(origin.y + Math.sin(angle) * distance), 2, 2);
-      }
-    }
+    this.drawCast(pattern, origin, floorY);
     for (const fire of pattern.fires) {
       let sprite = this.sprites.get(fire.id);
       if (!sprite) {
