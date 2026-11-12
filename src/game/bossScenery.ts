@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { BOSS_TEST_PLATFORM, TEST_BOSS } from './bossEncounter.ts';
+import { BOSS_PLATFORMS, TEST_BOSS } from './bossEncounter.ts';
 import type { MapPortal } from './maps.ts';
 import { buildPlain } from './plainScenery.ts';
 import sanctuary from '../../assets/environment/fox-shrine/sanctuary.png?url';
@@ -47,14 +47,15 @@ export function buildBossArena(scene: Phaser.Scene, width: number, withTrigger: 
     }
   }
   addFoxShrine(scene);
-  const platform = BOSS_TEST_PLATFORM;
-  const ledge = scene.add.graphics({ x: platform.x, y: platform.y }).setDepth(2);
-  ledge.fillStyle(0x3b2938).fillRect(0, 0, platform.width, platform.depth);
-  ledge.fillStyle(0x86605a).fillRect(0, 0, platform.width, 2);
-  ledge.fillStyle(0x60434a).fillRect(2, 2, platform.width - 4, 4);
-  for (let x = 10; x < platform.width - 8; x += 22) {
-    ledge.fillStyle(0xc3987a).fillRect(x, 3, 3, 2);
-    ledge.fillStyle(0x392b39).fillRect(x + 6, 6, 2, 3);
+  const ledges = scene.add.graphics().setDepth(2);
+  for (const { x, y, width, depth } of BOSS_PLATFORMS) {
+    ledges.fillStyle(0x3b2938).fillRect(x, y, width, depth);
+    ledges.fillStyle(0xa5796b).fillRect(x, y, width, 2);
+    ledges.fillStyle(0x60434a).fillRect(x + 2, y + 2, width - 4, 4);
+    for (let offset = 10; offset < width - 8; offset += 22) {
+      ledges.fillStyle(0xc3987a).fillRect(x + offset, y + 3, 3, 2);
+      ledges.fillStyle(0x392b39).fillRect(x + offset + 6, y + 6, 2, 3);
+    }
   }
   if (withTrigger) {
     const { x, y, width: plateWidth } = TEST_BOSS.trigger;

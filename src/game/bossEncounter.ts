@@ -4,7 +4,16 @@ import type { Surface } from './world.ts';
 
 export const BOSS_ARENA_WIDTH = 1280;
 export const BOSS_ARENA_SPAWN = { x: 518, y: 304 };
-export const BOSS_TEST_PLATFORM = { x: 426, y: 246, width: 174, depth: 9, kind: 'platform', material: 'wood' } satisfies Surface;
+export const BOSS_PLATFORMS: readonly Surface[] = [
+  { x: 146, y: 244, width: 142, depth: 9, kind: 'platform', material: 'wood' },
+  { x: 426, y: 246, width: 174, depth: 9, kind: 'platform', material: 'wood' },
+  { x: 717, y: 244, width: 142, depth: 9, kind: 'platform', material: 'wood' },
+  { x: 1014, y: 246, width: 140, depth: 9, kind: 'platform', material: 'wood' },
+  { x: 244, y: 183, width: 112, depth: 9, kind: 'platform', material: 'wood' },
+  { x: 493, y: 184, width: 123, depth: 9, kind: 'platform', material: 'wood' },
+  { x: 824, y: 180, width: 118, depth: 9, kind: 'platform', material: 'wood' },
+  { x: 1090, y: 182, width: 112, depth: 9, kind: 'platform', material: 'wood' },
+];
 export const BOSS_WIDE_SHOT: CameraShot = { zoom: 0.5, focus: { x: BOSS_ARENA_WIDTH / 2, y: 84 } };
 
 export const TEST_BOSS = {
