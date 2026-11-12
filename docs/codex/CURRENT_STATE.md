@@ -10,9 +10,9 @@
 
 ## 테스트보스 입장과 체력바
 
-- 패턴 2용 [직선 파란 여우불](../../assets/effects/kohaku-blue-bolt/generation-notes.md)을 PixelFX로 제작했다. 64×24px, 10프레임, 0.5초 반복 에셋이다. [꼬마 여우령 달리기](../../assets/effects/kohaku-fox-spirit/generation-notes.md)는 이전 시안이다.
+- 패턴 2 **파란 여우불 폭발**은 예고가 시작될 때 설월의 x 좌표를 지면에 표시하고 고정한다. [파란 여우불](../../assets/effects/kohaku-blue-bolt/generation-notes.md)이 코하쿠 몸에서 표시점으로 직선 급가속·급감속한다. 도착 0.18초 뒤 반경 44px 안에 14 피해를 한 번 준다. [꼬마 여우령 달리기](../../assets/effects/kohaku-fox-spirit/generation-notes.md)는 이전 시안이다.
 
-- 코하쿠의 첫 패턴은 **유도 여우불 10개**다. 전투 시작 2.8초 뒤 첫 시전하고 7.2초마다 반복한다. 코하쿠 몸에서 퍼져 나온 불이 시간차를 두고 설월을 추적한다. 닿으면 8 피해를 주고, 우클릭 표창 한 발로 [PixelFX 불티](../../assets/effects/kohaku-fox-fire/generation-notes.md)를 내며 꺼진다.
+- 코하쿠는 전투 시작 2.8초 뒤 **유도 여우불 10개**를 첫 시전하고 7.2초마다 패턴 1과 2를 번갈아 쓴다. 코하쿠 몸에서 퍼져 나온 유도 불꽃이 시간차를 두고 설월을 추적한다. 닿으면 8 피해를 주고, 우클릭 표창 한 발로 [PixelFX 불티](../../assets/effects/kohaku-fox-fire/generation-notes.md)를 내며 꺼진다.
 - 불꽃은 처음 퍼질 때 감속하고, 방향을 꺾은 뒤 약 1초 동안 최대 206px/s까지 부드럽게 가속한다. 빠를수록 회전 폭이 줄고, 직전 약 0.2초의 실제 위치에 도트 잔상을 남긴다.
 - 시전 0.76초 전부터 코하쿠 발밑의 결계가 차오르고, 발동 순간 몸에서 흰빛이 터지며 지면에 청보라 파동이 퍼진다. [시전 효과 게임 녹화](../../recordings/kohaku-fox-fire-pattern-v3.mp4)는 고정 확대 구도로 발동과 표창 소멸, 추적을 담았다. 1280×720, 약 5초다.
 

@@ -15,6 +15,9 @@ const RADIUS = 8;
 export const FOX_FIRE_LIFETIME = 4.8;
 const TOP_SPEED = 206;
 const CAST_INTERVAL = 7.2;
+export const BLUE_BLAST_RADIUS = 44;
+export const BLUE_BLAST_DAMAGE = 14;
+export const BLUE_BLAST_TIME = 0.42;
 export const FOX_FIRE_BURST_TIME = 0.34;
 export const FOX_FIRE_DAMAGE = 8;
 
@@ -24,9 +27,29 @@ function bounds(fire: FoxFire): HitBounds {
 
 export class FoxFirePattern {
   fires: FoxFire[] = [];
+  blueTarget?: AimPoint;
+  bolt?: { start: AimPoint; target: AimPoint; age: number; travel: number };
   private untilCast = 2.8;
   private serial = 0;
   private castOrigin?: AimPoint;
+  private nextBlue = false;
+
+  get blueBlast() {
+    if (!this.bolt) return undefined;
+    const age = this.bolt.age - this.bolt.travel - 0.18;
+    if (age >= 0 && age < BLUE_BLAST_TIME) return { ...this.bolt.target, age };
+  }
+
+  get blueFlight() {
+    const bolt = this.bolt;
+    if (!bolt || this.blueBlast) return undefined;
+    const t = Math.min(1, bolt.age / bolt.travel);
+    const progress = t < 0.6 ? 0.82 * (t / 0.6) ** 2 : 1 - 0.18 * ((1 - t) / 0.4) ** 6;
+    const dx = bolt.target.x - bolt.start.x;
+    const dy = bolt.target.y - bolt.start.y;
+    return { x: bolt.start.x + dx * progress, y: bolt.start.y + dy * progress,
+      angle: Math.atan2(dy, dx), age: bolt.age, braking: t >= 0.6 };
+  }
 
   get charge(): number { return Math.max(0, 1 - this.untilCast / 0.76); }
 
@@ -39,10 +62,32 @@ export class FoxFirePattern {
     this.fires = [];
     this.untilCast = 2.8;
     this.castOrigin = undefined;
+    this.nextBlue = false;
+    this.blueTarget = undefined;
+    this.bolt = undefined;
   }
 
-  step(dt: number, origin: AimPoint, player: AimPoint, floorY: number, worldWidth: number): boolean {
+  step(dt: number, origin: AimPoint, player: AimPoint, floorY: number, worldWidth: number, body?: HitBounds) {
     this.untilCast -= dt;
+    let blueHit = false;
+    if (this.bolt) {
+      const blastAt = this.bolt.travel + 0.18;
+      const previousAge = this.bolt.age;
+      this.bolt.age += dt;
+      if (body && previousAge < blastAt && this.bolt.age >= blastAt) {
+        const { x, y } = this.bolt.target;
+        const dx = x - Math.max(body.x, Math.min(body.x + body.width, x));
+        const dy = y - Math.max(body.y, Math.min(body.y + body.height, y));
+        blueHit = dx * dx + dy * dy <= BLUE_BLAST_RADIUS ** 2;
+      }
+      if (this.bolt.age >= blastAt + BLUE_BLAST_TIME) {
+        this.bolt = undefined;
+        this.blueTarget = undefined;
+      }
+    }
+    if (this.nextBlue && this.charge > 0 && !this.blueTarget) {
+      this.blueTarget = { x: Math.max(BLUE_BLAST_RADIUS, Math.min(worldWidth - BLUE_BLAST_RADIUS, player.x)), y: floorY - 13 };
+    }
     for (const fire of this.fires) {
       fire.age += dt;
       const seeking = Math.max(0, fire.age - fire.delay);
@@ -62,14 +107,21 @@ export class FoxFirePattern {
       fire.y = Math.min(floorY - 11, fire.y + Math.sin(fire.heading) * speed * dt);
     }
     this.fires = this.fires.filter(fire => fire.age < FOX_FIRE_LIFETIME && fire.x > -20 && fire.x < worldWidth + 20 && fire.y > -115);
-    if (this.untilCast > 0) return false;
+    if (this.untilCast > 0) return { cast: false, blueHit };
     this.untilCast = CAST_INTERVAL;
     this.castOrigin = { ...origin };
+    if (this.nextBlue && this.blueTarget) {
+      const distance = Math.hypot(this.blueTarget.x - origin.x, this.blueTarget.y - origin.y);
+      this.bolt = { start: { ...origin }, target: this.blueTarget, age: 0, travel: Math.max(0.42, Math.min(0.9, distance / 540)) };
+      this.nextBlue = false;
+      return { cast: true, blueHit };
+    }
+    this.nextBlue = true;
     this.fires = Array.from({ length: COUNT }, (_, i) => ({
       ...origin, id: --this.serial, heading: -Math.PI + 0.13 + (Math.PI - 0.26) * i / (COUNT - 1),
       age: 0, delay: 0.48 + (i % 5) * 0.075, boost: 0,
     }));
-    return true;
+    return { cast: true, blueHit };
   }
 
   targets() {

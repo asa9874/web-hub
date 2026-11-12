@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { CHARACTER, FOX_MIKO_IDLE, FOX_MIKO_WALK, FOX_MIKO_PORTRAIT, timedFrame } from './assets.ts';
 import { NpcRoam } from './npcRoam.ts';
-import { FOX_FIRE_DAMAGE, FoxFirePattern } from './foxFirePattern.ts';
+import { BLUE_BLAST_DAMAGE, FOX_FIRE_DAMAGE, FoxFirePattern } from './foxFirePattern.ts';
 import { FoxFireView } from './foxFireView.ts';
 import { locomotionPose, movingMeleePose, strideAdvance } from './movingMelee.ts';
 import { jumpFrame, jumpMeleePose } from './jumpMelee.ts';
@@ -467,7 +467,8 @@ export class TrainingScene extends Phaser.Scene {
         start: this.boss.start, fill: this.boss.fill, health: this.bossTarget.health,
         trailHealth: this.boss.trailHealth(this.bossTarget.health),
       } : null,
-      foxFire: this.boss ? { charge: this.foxFire.charge, fires: this.foxFire.fires.map(fire => ({ ...fire })) } : null,
+      foxFire: this.boss ? { charge: this.foxFire.charge, fires: this.foxFire.fires.map(fire => ({ ...fire })),
+        blueTarget: this.foxFire.blueTarget, blueFlight: this.foxFire.blueFlight, blueBlast: this.foxFire.blueBlast } : null,
       foxMikoPreview: this.foxMiko ? {
         x: this.foxMiko.x, y: this.foxMiko.y, texture: this.foxMiko.texture.key,
         visibleHeight: FOX_MIKO_IDLE.visibleHeight, facing: this.foxMiko.flipX ? -1 : 1,
@@ -1187,9 +1188,18 @@ export class TrainingScene extends Phaser.Scene {
         } else this.stepDistance = 0;
         this.checkAttack();
         if (this.bossStarted && this.bossTarget && this.bossTarget.health > 0 && state.hp > 0) {
-          const cast = this.foxFire.step(FIXED_STEP, { x: this.bossTarget.x, y: this.bossTarget.sprite.y - 42 },
-            { x: state.x, y: state.y - 36 }, TEST_BOSS.y, this.map.width);
+          const { cast, blueHit } = this.foxFire.step(FIXED_STEP, { x: this.bossTarget.x, y: this.bossTarget.sprite.y - 42 },
+            { x: state.x, y: state.y - 36 }, TEST_BOSS.y, this.map.width, this.player.bodyBounds());
           if (cast) this.sfx.play('throw', 0.22, 0.72);
+          const blast = this.foxFire.blueBlast;
+          if (blast && blast.age < FIXED_STEP) {
+            this.sfx.play('finisher', 0.22, 0.8);
+            if (!this.reducedMotion) this.shake = Math.max(this.shake, 0.75);
+          }
+          if (blueHit && this.foxFire.blueTarget) {
+            this.receiveMonsterDamage(BLUE_BLAST_DAMAGE, state.x < this.foxFire.blueTarget.x ? -1 : 1);
+            if (state.hp === 0) this.foxFire.clear();
+          }
         }
         this.updateShurikens();
         if (this.bossStarted && state.hp > 0) {
