@@ -501,12 +501,15 @@ export class TrainingScene extends Phaser.Scene {
         x: this.advanced.x, y: this.advanced.y, motion: this.advanced.motion,
         health: this.advancedTarget.health, texture: this.advancedTarget.sprite.texture.key,
         destination: this.advanced.destination,
+        dash: this.advanced.dash ? { ...this.advanced.dash } : null,
         charge: this.advancedFire.charge, fires: this.advancedFire.fires.length,
         blueBlast: this.advancedFire.blueBlast ?? null,
         copiedSpirit: Boolean(this.copiedSpirit),
       } : null,
       foxMikoPreview: this.foxMiko ? {
         destination: this.kohaku?.destination ?? null,
+        dash: this.kohaku?.dash ? { ...this.kohaku.dash } : null,
+        dashCooldown: this.kohaku?.dashCooldown ?? 0,
         x: this.foxMiko.x, y: this.foxMiko.y, texture: this.foxMiko.texture.key,
         visibleHeight: FOX_MIKO_IDLE.visibleHeight, facing: this.foxMiko.flipX ? -1 : 1,
         frame: Number(this.foxMiko.frame.name),
@@ -840,8 +843,12 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   private updateShurikens(): void {
-    const targets = this.targets.flatMap((target, id) => target.health > 0 && (target !== this.bossTarget || this.bossStarted)
-      ? [{ id, ...target.bounds }] : []);
+    const targets = this.targets.flatMap((target, id) => {
+      if (target.health === 0) return [];
+      if (target === this.bossTarget && (!this.bossStarted || this.kohaku?.dash)) return [];
+      if (target === this.advancedTarget && this.advanced?.dash) return [];
+      return [{ id, ...target.bounds }];
+    });
     targets.push(...this.foxFire.targets(), ...this.advancedFire.targets());
     for (const impact of this.shurikens.step(FIXED_STEP, targets, this.map.surfaces)) {
       if (impact.surface) {
@@ -1168,10 +1175,15 @@ export class TrainingScene extends Phaser.Scene {
     const state = this.player.state;
     if (state.hp === 0 || target.health === 0) return;
     const partner = copied ? this.kohaku : this.advanced;
-    const event = fox.step(FIXED_STEP, state, pattern.holdingPosition, partner);
+    const threat = fox.canDash && !pattern.holdingPosition
+      ? this.shurikens.incoming(target.bounds, this.map.surfaces, 0.14) : undefined;
+    const event = fox.step(FIXED_STEP, state, pattern.holdingPosition, partner, threat?.x);
     if (fox.readyToCast && pattern.holdingPosition) fox.lookAt(state.x);
     this.positionKohaku(target, fox.x, fox.y, fox.facing);
-    if (event) {
+    if (event === 'dash') {
+      this.shurikenImpacts.emit('foxFire', fox.x, fox.y - 31);
+      this.sfx.play('dash', 0.17, 0.84);
+    } else if (event) {
       this.groundDust.emit(this.map.surfaces, event, fox.x, fox.y, fox.facing, fox.vx);
       if (event === 'land') this.sfx.footstep(surfaceAtFeet(this.map.surfaces, fox.x, fox.y), 'land');
     }
@@ -1194,10 +1206,12 @@ export class TrainingScene extends Phaser.Scene {
     if (this.bossTarget) {
       const { x, sprite } = this.bossTarget;
       this.foxFireView?.update(this.foxFire, { x, y: sprite.y - 42 }, sprite.y);
+      this.foxFireView?.drawDash(this.bossTarget.health > 0 && this.player.state.hp > 0 ? this.kohaku : undefined);
     }
     if (this.advancedTarget) {
       const { x, sprite } = this.advancedTarget;
       this.advancedFireView?.update(this.advancedFire, { x, y: sprite.y - 42 }, sprite.y);
+      this.advancedFireView?.drawDash(this.player.state.hp > 0 ? this.advanced : undefined);
     }
     this.renderFoxMiko(dt);
     this.movementEffects.update(dt);
@@ -1252,7 +1266,8 @@ export class TrainingScene extends Phaser.Scene {
       target.broken = Math.max(0, target.broken - dt);
       if (target.monster) {
         const alive = target.health > 0;
-        target.sprite.setVisible(alive);
+        const fox = target === this.bossTarget ? this.kohaku : target === this.advancedTarget ? this.advanced : undefined;
+        target.sprite.setVisible(alive && !(fox?.dash && this.player.state.hp > 0));
         target.shadow.setVisible(alive);
         if (!alive) continue;
         if ('attack' in target.monster) {

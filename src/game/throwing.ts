@@ -35,6 +35,24 @@ export class ShurikenSystem {
 
   clear(): void { this.projectiles = []; this.emitted = 0; }
 
+  incoming(target: Omit<ProjectileTarget, 'id'>, surfaces: readonly Surface[], seconds: number): Shuriken | undefined {
+    let nearest = Infinity;
+    let threat: Shuriken | undefined;
+    for (const projectile of this.projectiles) {
+      const travel = Math.min(THROW.speed * seconds, THROW.range - projectile.distance);
+      if (travel <= 0) continue;
+      const dx = projectile.directionX * travel;
+      const dy = projectile.directionY * travel;
+      const time = impactTime(projectile, dx, dy, target.x, target.y, target.width, target.height);
+      const distance = time * travel;
+      if (distance >= nearest || surfaces.some(surface =>
+        impactTime(projectile, dx, dy, surface.x, surface.y, surface.width, surface.depth) <= time)) continue;
+      nearest = distance;
+      threat = projectile;
+    }
+    return threat;
+  }
+
   spawn(x: number, y: number, facing: 1 | -1, aim?: AimPoint): void {
     const dx = aim ? aim.x - x : facing;
     const dy = aim ? aim.y - y : 0;

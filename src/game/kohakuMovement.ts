@@ -6,6 +6,9 @@ const GRAVITY = 1950;
 const EDGE_MARGIN = 28;
 const LAND_POSE = 0.05;
 const WAYPOINT_COLUMNS = [0.24, 0.5, 0.76];
+export const FOX_DASH_COOLDOWN = 2;
+export const FOX_DASH_DURATION = 0.22;
+const DASH_DISTANCE = 148;
 
 type Motion = 'idle' | 'run' | 'air';
 interface Route { x: number; surface: Surface }
@@ -26,6 +29,9 @@ export class KohakuMovement {
   poseAge = 0;
   landingPose = 0;
   private readonly floors: Surface[];
+  dashCooldown = 0;
+  dash?: { start: number; end: number; elapsed: number; lift: number; reason: 'travel' | 'shuriken' };
+  private travelDashIn = 3.5 + Math.random() * 2.5;
   private surface: Surface;
   private route?: Route;
   private readonly waypoints: Waypoint[];
@@ -45,15 +51,27 @@ export class KohakuMovement {
     })));
   }
 
-  get readyToCast(): boolean { return this.motion === 'idle'; }
+  get readyToCast(): boolean { return !this.dash && this.motion === 'idle'; }
+  get canDash(): boolean { return !this.dash && this.motion !== 'air' && this.dashCooldown === 0; }
   get destination(): { x: number; y: number } | null {
     return this.waypoint ? { x: this.waypoint.x, y: this.waypoint.surface.y } : null;
   }
 
-  step(dt: number, player: Opponent, hold: boolean, partner?: KohakuMovement): 'jump' | 'land' | undefined {
+  step(dt: number, player: Opponent, hold: boolean, partner?: KohakuMovement, threatX?: number): 'jump' | 'land' | 'dash' | undefined {
     this.poseAge += dt;
     this.landingPose = Math.max(0, this.landingPose - dt);
+    this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    this.travelDashIn = Math.max(0, this.travelDashIn - dt);
+    if (this.dash) {
+      this.advanceDash(dt);
+      return;
+    }
     if (this.motion === 'air') return this.fly(dt);
+    if (!hold && this.canDash && threatX !== undefined) {
+      // Cross over the projectile while airborne so it cannot catch the dash from behind.
+      const toward = this.x >= threatX ? -1 : 1;
+      if (this.startDash(toward, 'shuriken') || this.startDash(-toward, 'shuriken')) return 'dash';
+    }
     if (hold) {
       this.route = undefined;
       this.vx -= clamp(this.vx, -ACCELERATION * dt, ACCELERATION * dt);
@@ -63,6 +81,9 @@ export class KohakuMovement {
     }
     if (!this.route) this.route = this.chooseRoute(player, partner);
     const route = this.route;
+    if (!this.pursuit && this.canDash && this.travelDashIn === 0 && route.surface === this.surface
+      && Math.abs(route.x - this.x) >= DASH_DISTANCE + 24
+      && this.startDash(Math.sign(route.x - this.x), 'travel')) return 'dash';
     if (route.surface !== this.surface) {
       // Enter the overlap before jumping or dropping through a one-way platform.
       const entry = this.safeX(route.surface, this.x);
@@ -84,6 +105,38 @@ export class KohakuMovement {
 
   lookAt(x: number): void {
     if (Math.abs(x - this.x) > 6) this.facing = x > this.x ? 1 : -1;
+  }
+
+  private startDash(direction: number, reason: 'travel' | 'shuriken'): boolean {
+    const end = this.safeX(this.surface, this.x + direction * DASH_DISTANCE);
+    if (Math.abs(end - this.x) < 55) return false;
+    const left = Math.min(this.x, end), right = Math.max(this.x, end);
+    let lift = reason === 'shuriken' ? 72 : 10;
+    for (const floor of this.floors) {
+      if (floor.y < this.y && floor.x < right && floor.x + floor.width > left) {
+        lift = Math.min(lift, Math.max(0, this.y - floor.y - 4));
+      }
+    }
+    this.dash = { start: this.x, end, elapsed: 0, lift, reason };
+    this.dashCooldown = FOX_DASH_COOLDOWN;
+    this.travelDashIn = 3.5 + Math.random() * 2.5;
+    this.facing = end > this.x ? 1 : -1;
+    this.landingPose = 0;
+    this.vx = 0;
+    return true;
+  }
+
+  private advanceDash(dt: number): void {
+    const dash = this.dash!;
+    dash.elapsed += dt;
+    const progress = Math.min(1, dash.elapsed / FOX_DASH_DURATION);
+    this.x = dash.start + (dash.end - dash.start) * (1 - (1 - progress) ** 1.35);
+    // Lift the actual hitbox during evasion and stay on the source floor.
+    this.y = this.surface.y - dash.lift * 4 * progress * (1 - progress);
+    if (progress === 1) {
+      this.dash = undefined;
+      this.pose('run');
+    }
   }
 
   private chooseRoute(player: Opponent, partner?: KohakuMovement): Route {
