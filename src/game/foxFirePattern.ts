@@ -15,7 +15,7 @@ const RADIUS = 8;
 export const FOX_FIRE_LIFETIME = 4.8;
 const TOP_SPEED = 206;
 const CEILING_MARGIN = 270;
-const CAST_INTERVAL = 7.2;
+const CAST_INTERVAL = 6.2;
 const TELEGRAPH_TIME = 0.76;
 const BLUE_SHOT_COUNT = 3;
 const BLUE_SHOT_GAP = 0.34;
@@ -59,7 +59,7 @@ export class FoxFirePattern {
 
   get charge(): number { return Math.max(0, 1 - this.untilCast / TELEGRAPH_TIME); }
   get holdingPosition(): boolean {
-    return this.untilCast <= TELEGRAPH_TIME || (this.blueShots > 0 && this.blueShots < BLUE_SHOT_COUNT);
+    return this.untilCast <= TELEGRAPH_TIME;
   }
 
   get burst(): (AimPoint & { age: number }) | undefined {

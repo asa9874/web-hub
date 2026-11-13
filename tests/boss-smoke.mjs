@@ -127,9 +127,9 @@ try {
     const samples = [], end = performance.now() + 18500;
     while (performance.now() < end) {
       const state = window.__seolwol.snapshot();
-      const { charge, fires, blueTarget, blueBlast } = state.foxFire;
+      const { charge, fires, blueTarget, blueBlast, blueFlight } = state.foxFire;
       samples.push({ fox: state.foxMikoPreview, target: state.monsters.find(monster => monster.kind === 'foxMiko'),
-        charge, fireCount: fires.length, blueTarget, blueBlast });
+        charge, fireCount: fires.length, blueTarget, blueBlast, blueFlight });
       await new Promise(requestAnimationFrame);
     }
     return samples;
@@ -139,7 +139,8 @@ try {
   assert.ok(combat.some(({ fox }) => fox.motion === 'land' && fox.feetY === 304));
   assert.ok(combat.some(({ fireCount }) => fireCount === 10));
   let blasts = 0, blasting = false;
-  for (const { fox, target, charge, blueTarget, blueBlast } of combat) {
+  let repositionedDuringBlueShot = false;
+  for (const { fox, target, charge, blueTarget, blueBlast, blueFlight } of combat) {
     assert.ok(fox.x >= 28 && fox.x <= 1252);
     assert.ok(fox.shadowY >= fox.feetY - 1);
     assert.equal(fox.x, fox.shadowX); assert.equal(fox.x, target.x);
@@ -149,8 +150,10 @@ try {
     if (blueBlast && !blasting) blasts++;
     blasting = Boolean(blueBlast);
     if (blueTarget && charge > 0) assert.equal(fox.motion, 'idle');
+    if ((blueBlast || blueFlight) && (fox.motion === 'run' || fox.motion === 'air')) repositionedDuringBlueShot = true;
   }
   assert.equal(blasts, 3);
+  assert.ok(repositionedDuringBlueShot);
   await page.screenshot({ path: `${output}/04-combat.png` });
   const canvas = await page.locator('#game canvas').boundingBox();
   const portal = await page.locator('.test-zone-title', { hasText: '테스트 맵' }).boundingBox();
@@ -162,10 +165,10 @@ try {
     const aim = window.__seolwol.snapshot().aim;
     return aim && Math.abs(aim.x - x) < 2 && Math.abs(aim.y - y) < 2;
   }, target);
-  await page.waitForFunction(() => {
-    const s = window.__seolwol.snapshot();
-    return s.foxFire.charge > 0.1 && s.foxFire.charge < 0.5 && s.foxMikoPreview.y === 304;
-  });
+  await press('r');
+  await panel.waitFor();
+  await press('Escape');
+  await bar.waitFor();
   await throwAt((await state()).foxMikoPreview.x, 272);
   await page.waitForFunction(() => {
     const s = window.__seolwol.snapshot();
@@ -222,10 +225,12 @@ try {
   assert.equal(await healthValue.textContent(), '92/100');
   assert.equal((await state()).boss.trailHealth, 92, 'reduced motion skips the damage trail');
   await page.keyboard.down('d');
+  await page.keyboard.press('Shift');
   await page.waitForFunction(() => {
     const s = window.__seolwol.snapshot();
-    return s.foxMikoPreview.feetY === 304 && s.foxMikoPreview.x - s.x < 34;
-  });
+    return s.foxMikoPreview.feetY === 304 && s.foxMikoPreview.x - s.x < 34
+      && s.foxMikoPreview.x > s.x;
+  }, null, { timeout: 3000 });
   await page.keyboard.up('d');
   await page.mouse.click(650, 360);
   await page.waitForFunction(() => window.__seolwol.snapshot().boss.health === 80, null, { timeout: 3000 });

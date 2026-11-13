@@ -984,7 +984,7 @@ export class TrainingScene extends Phaser.Scene {
     if (this.bossStarted && this.kohaku) {
       const { motion, poseAge, vy } = this.kohaku;
       if (motion === 'run') {
-        this.foxMiko.setTexture(FOX_MIKO_RUN.key, timedFrame(FOX_MIKO_RUN.frames, poseAge * 1000, true));
+        this.foxMiko.setTexture(FOX_MIKO_RUN.key, timedFrame(FOX_MIKO_RUN.frames, poseAge * 1200, true));
       } else if (motion === 'idle') {
         this.foxMiko.setTexture(FOX_MIKO_IDLE.key, this.reducedMotion ? 0 : timedFrame(FOX_MIKO_IDLE.frames, poseAge * 1000, true));
       } else {

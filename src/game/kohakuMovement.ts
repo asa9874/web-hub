@@ -1,16 +1,20 @@
 import type { Surface } from './world.ts';
 
-const RUN_SPEED = 200;
-const ACCELERATION = 960;
-const GRAVITY = 1500;
+const RUN_SPEED = 280;
+const ACCELERATION = 1800;
+const GRAVITY = 1950;
 const EDGE_MARGIN = 28;
-const PREPARE = 0.13;
-const LAND = 0.12;
-const OPENING = 1.35;
-const RECOVERY = 0.85;
+const PREPARE = 0.09;
+const LAND = 0.10;
+const OPENING = 0.55;
+const RECOVERY = 0.50;
+const TURN_BEAT = 0.14;
+const CROSS_HEIGHT = 48;
+const CROSS_SPEED = 460;
+const CROSS_COOLDOWN = 2;
 
 type Motion = 'idle' | 'run' | 'prepare' | 'air' | 'land';
-interface Route { x: number; surface: Surface }
+interface Route { x: number; surface: Surface; cross?: true }
 interface Opponent { x: number; lastGroundY: number }
 
 function clamp(value: number, min: number, max: number): number {
@@ -30,6 +34,7 @@ export class KohakuMovement {
   private route?: Route;
   private wait = OPENING;
   private flank = false;
+  private crossCooldown = 0;
 
   constructor(surfaces: readonly Surface[], spawn: { x: number; y: number }) {
     this.x = spawn.x;
@@ -48,6 +53,7 @@ export class KohakuMovement {
   step(dt: number, player: Opponent, hold: boolean): 'jump' | 'land' | undefined {
     this.poseAge += dt;
     this.wait = Math.max(0, this.wait - dt);
+    this.crossCooldown = Math.max(0, this.crossCooldown - dt);
     if (this.motion === 'air') return this.fly(dt);
     if (this.motion === 'land' && this.poseAge < LAND) return;
     if (hold || this.wait > 0) {
@@ -59,23 +65,27 @@ export class KohakuMovement {
     }
     if (!this.route) this.route = this.chooseRoute(player);
     const route = this.route;
-    if (route.surface !== this.surface) {
+    if (route.surface !== this.surface || route.cross) {
       // Enter the overlap before jumping or dropping through a one-way platform.
       const entry = this.safeX(route.surface, this.x);
-      if (!this.steer(dt, entry, this.surface)) return;
+      if (!route.cross && !this.steer(dt, entry, this.surface)) return;
       if (this.motion !== 'prepare') this.pose('prepare');
       if (this.poseAge < PREPARE) return;
       const rise = this.y - route.surface.y;
-      this.vy = rise > 0 ? -Math.sqrt(2 * GRAVITY * (rise + 30)) : 75;
+      const lift = route.cross ? CROSS_HEIGHT : rise + 30;
+      this.vy = lift > 0 ? -Math.sqrt(2 * GRAVITY * lift) : 95;
       if (Math.abs(route.x - this.x) > 4) this.facing = route.x > this.x ? 1 : -1;
+      this.vx = route.cross ? (route.x - this.x) / (2 * -this.vy / GRAVITY)
+        : this.facing * Math.min(RUN_SPEED, Math.abs(route.x - this.x) * 2.5);
+      if (route.cross) this.crossCooldown = CROSS_COOLDOWN;
       this.pose('air');
-      if (rise > 0) return 'jump';
+      if (lift > 0) return 'jump';
       return;
     }
     if (this.steer(dt, route.x, this.surface)) {
       this.route = undefined;
-      this.wait = 0.95;
-      this.facing = player.x >= this.x ? 1 : -1;
+      this.wait = TURN_BEAT;
+      this.lookAt(player.x);
       this.pose('idle');
     }
   }
@@ -89,25 +99,25 @@ export class KohakuMovement {
     const playerLevel = this.floors.findIndex(surface => surface.y === player.lastGroundY);
     const dx = this.x - player.x;
     const side = Math.sign(dx) || -this.facing;
+    const otherSide = this.safeX(this.surface, player.x - side * 96);
+    if (playerLevel === level && this.crossCooldown === 0 && Math.abs(dx) < 106 && Math.abs(otherSide - player.x) >= 64) {
+      return { x: otherSide, surface: this.surface, cross: true };
+    }
     let destination = level;
     if (playerLevel >= 0 && playerLevel !== level) destination += Math.sign(playerLevel - level);
     else if (this.flank && level === 0) destination = Math.min(level + 1, this.floors.length - 1);
     this.flank = !this.flank;
     const surface = this.floors[destination];
-    // Keep a readable casting distance. Cross to the open side when boxed in at an edge.
-    const preferred = player.x + side * (Math.abs(dx) > 230 ? 155 : 200);
-    const target = this.safeX(surface, preferred);
-    const x = Math.abs(target - player.x) < 105
-      ? this.safeX(surface, player.x - side * 170)
-      : Math.abs(target - this.x) < 45
-        ? this.safeX(surface, player.x + side * (Math.abs(dx) < 205 ? 255 : 145))
-        : target;
+    const offset = destination !== level ? 120 : Math.abs(dx) > 135 ? 84 : 210;
+    const target = this.safeX(surface, player.x + side * offset);
+    const x = Math.abs(target - player.x) >= 64 ? target : this.safeX(surface, player.x - side * offset);
     return { x, surface };
   }
 
   private fly(dt: number): 'land' | undefined {
     const route = this.route!;
-    this.steer(dt, route.x, route.surface, false);
+    if (route.cross) this.x = this.safeX(route.surface, this.x + clamp(this.vx, -CROSS_SPEED, CROSS_SPEED) * dt);
+    else this.steer(dt, route.x, route.surface, false);
     const previousY = this.y;
     this.y += this.vy * dt + GRAVITY * dt * dt / 2;
     this.vy += GRAVITY * dt;
@@ -120,8 +130,9 @@ export class KohakuMovement {
     if (!floor) return;
     this.y = floor.y;
     this.surface = floor;
-    this.vy = this.vx = 0;
-    this.wait = 0.72;
+    this.vy = 0;
+    this.vx *= 0.45;
+    if (route.cross) this.lookAt(this.x - this.vx);
     this.route = undefined;
     this.pose('land');
     return 'land';

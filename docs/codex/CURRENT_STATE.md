@@ -16,7 +16,7 @@
 - 패턴 2 **파란 여우불 폭발**은 시전 예고가 시작될 때 설월 몸통의 월드 좌표를 붉은 점선 원으로 고정한다. [파란 여우불](../../assets/effects/kohaku-blue-bolt/generation-notes.md)이 표시점으로 직선 급가속·급감속한다. 도착 0.18초 뒤 PixelFX 영혼 불꽃이 원형으로 터지며 반경 44px 안에 14 피해를 한 번 준다. [꼬마 여우령 달리기](../../assets/effects/kohaku-fox-spirit/generation-notes.md)는 이전 시안이다.
 - 패턴 2는 세 발을 순서대로 발사한다. 폭발 이펙트가 끝난 뒤 0.34초 쉬고, 설월의 현재 위치에 다음 표식을 새로 고정한다. [한 발 시전 영상](../../recordings/kohaku-blue-bolt-pattern-v2.mp4)에서 개별 발사의 공중 표식과 원형 폭발을 확인할 수 있다.
 
-- 코하쿠는 전투 시작 약 2.8초 뒤 **유도 여우불 10개**를 발사한다. 이후 유도 여우불과 파란 여우불 세 발을 번갈아 쓰며, 유도 여우불 발사 또는 파란 여우불 마지막 발사 뒤 다음 패턴까지 최소 7.2초가 걸린다. 이동 중이면 착지와 감속을 마친 뒤 시전을 예고한다. 유도 불꽃은 시간차를 두고 설월을 추적한다. 닿으면 8 피해를 주고, 우클릭 표창 한 발로 [PixelFX 불티](../../assets/effects/kohaku-fox-fire/generation-notes.md)를 내며 꺼진다.
+- 코하쿠는 전투 시작 약 2.8초 뒤 **유도 여우불 10개**를 발사한다. 이후 유도 여우불과 파란 여우불 세 발을 번갈아 쓰며, 유도 여우불 발사 또는 파란 여우불 마지막 발사 뒤 다음 패턴까지 최소 6.2초가 걸린다. 이동 중이면 착지와 감속을 마친 뒤 시전을 예고한다. 유도 불꽃은 시간차를 두고 설월을 추적한다. 닿으면 8 피해를 주고, 우클릭 표창 한 발로 [PixelFX 불티](../../assets/effects/kohaku-fox-fire/generation-notes.md)를 내며 꺼진다.
 - 불꽃은 처음 퍼질 때 감속하고, 방향을 꺾은 뒤 약 1초 동안 최대 206px/s까지 부드럽게 가속한다. 빠를수록 회전 폭이 줄고, 직전 약 0.2초의 실제 위치에 도트 잔상을 남긴다.
 - 시전 0.76초 전부터 코하쿠 발밑의 결계가 차오르고, 발동 순간 몸에서 흰빛이 터지며 지면에 청보라 파동이 퍼진다. [시전 효과 게임 녹화](../../recordings/kohaku-fox-fire-pattern-v3.mp4)는 고정 확대 구도로 발동과 표창 소멸, 추적을 담았다. 1280×720, 약 5초다.
 
@@ -26,7 +26,7 @@
 - 도트 외형은 빗자루를 한 손으로 곧게 세운 [최초 v1](../../assets/characters/white-fox-miko/idle-v1/generation-notes.md)이 기준이다. 대각선 양손 자세 v2·v3의 이미지와 메타데이터는 사용자 요청으로 제거했다.
 - [Idle 애니메이션 v1](../../assets/characters/white-fox-miko/idle-animation-v1/generation-notes.md)은 6프레임·2.88초 루프로 작은 숨쉬기와 눈깜빡임을 재생한다. 최초 도트 기준의 밝기 보정과 공통 128색 팔레트로 프레임 간 색상 흔들림을 줄였다. 첫·끝은 동일한 기준 도트다.
 - [걷기 v1](../../assets/characters/white-fox-miko/walk-v1/generation-notes.md)은 8프레임·0.96초 루프다. 팔 움직임을 작게 유지하고 수직 빗자루를 든 채 발을 교대한다. Idle과 같은 배율·앵커·기준 팔레트를 쓴다.
-- 전투에서는 [점프 v1](../../assets/characters/white-fox-miko/jump-v1/generation-notes.md)과 [달리기 v2](../../assets/characters/white-fox-miko/run-v2/generation-notes.md)를 사용한다. 설월이 마지막으로 밟은 층을 기준으로 한 층씩 점프하거나 발판 아래로 내려오고, 같은 층에서는 거리를 조절한다. 바닥에서는 가끔 첫 발판을 경유한다. 예고와 파란 여우불 연속 시전 중에는 자리를 지키고, 발사 뒤 잠깐 멈춘다. 착지 프레임·먼지는 실제 접지에 맞추고 피격 판정과 그림자는 현재 위치를 따른다. [상층 추격과 지상 복귀 영상](../../recordings/kohaku-boss-ai-v1.mp4).
+- 전투에서는 [점프 v1](../../assets/characters/white-fox-miko/jump-v1/generation-notes.md)과 [달리기 v2](../../assets/characters/white-fox-miko/run-v2/generation-notes.md)를 사용한다. 설월이 마지막으로 밟은 층을 기준으로 한 층씩 점프하거나 발판 아래로 내려오고, 같은 층에서는 멀면 달려들고 가까우면 설월을 뛰어넘어 반대편을 잡는다. 바닥에서는 가끔 첫 발판을 경유한다. 착지 뒤 0.1초에 다음 동작을 이어간다. 시전 예고 중에는 멈추고, 발사 뒤 0.5초 동안 반격할 수 있다. 파란 여우불은 발사 사이에도 재배치한다. 착지 프레임·먼지는 실제 접지에 맞추고 피격 판정과 그림자는 현재 위치를 따른다. [상층 추격과 지상 복귀 영상](../../recordings/kohaku-boss-ai-v2.mp4).
 - 전투 전과 미리보기에서는 중심 x=758 주변에서 걷거나 쉰다. 대화 중에는 멈춰 설월을 바라보고, 일시정지에서는 위치·프레임을 유지한다. R은 전투·위치·동작을 초기화한다.
 - `/?map=boss&bossPreview=fox`는 전투 없는 자율 보행 확인이다. `&foxMotion=idle`은 고정 Idle, `&foxMotion=walk`는 기존 왕복 걷기 미리보기다. [이전 정적 배치 사진](../../recordings/fox-miko-placement-v1.png).
 - 테스트 맵 오른쪽 **보스존** 포탈 앞에서 `E`로 **테스트보스**에 입장한다. 확정 v4 초상화를 보스 대화와 하단 원형 프로필에도 사용한다.
