@@ -1,0 +1,14 @@
+# 코하쿠 달리기 v2
+
+2026-11-13. 이전 [v1](../run-v1/generation-notes.md)에서 착지 자세가 비슷하게 반복돼 달리기 리듬이 어색했다. [코하쿠 대기 도트](../idle-animation-v1/idle-01.png)를 외형 기준으로, [설월 달리기](../../seolwol-run/run-right-sheet.png)를 동작 기준으로 사용했다.
+
+- 밝은 앞쪽 발과 어두운 뒤쪽 발이 번갈아 착지한다. 각 반주기는 착지 → 발이 몸 아래를 지남 → 발끝으로 밀어냄 → 공중 자세 순이다. 빗자루는 수직으로 들고 간다.
+- [생성 원본](generated-source.png)의 4열·2행을 384×512 셀로 나눈다. 각 셀의 (64,96)부터 256×384를 크롭하고 모두 24px 내린다. 알파 128 이상을 불투명으로 처리하고 걷기와 같은 기준 RGB 히스토그램과 공통 128색 팔레트로 정리한다.
+- 발 앵커 (125,375), 표시 배율 68/335. 70·70·60·50ms를 두 번 반복한다. v2는 검토용 에셋이다.
+- [투명 시트](run-right-sheet.png) · [메타데이터](run-right.json) · [프레임 모음](run-right-contact.png) · [반복 GIF](run-right-preview.gif)
+
+## 생성 프롬프트
+
+```text
+Edit image 1 into a game-ready pixel art run cycle sheet for exactly that same right-facing little white fox shrine maiden Kohaku. Image 2 shows the game's approved run motion: follow its pose timing and how the thighs/feet exchange across the cycle, only use it for movement. Output exactly 1536 x 1024 transparent, 4 equal columns × 2 rows, read left to right then next row. All eight sprites same scale, same hip x in each cell and identical size head. Keep her unchanged design and crisp chunky pixel density, white fox ears, one fluffy white tail, white/red miko outfit, red pleated hakama and sandal tabi, exact straight VERTICAL broom carried close in her hand, clear of the feet and lifted off ground. Feet must be easily distinguishable in every pose, near leg bright red and bright tabi, far leg shaded burgundy/lavender. Show an athletic RUN, with a slight forward lean at hip, with visibly angular bent knees, clear opposite-side leg separation and subtle vertical body bob. The skirt parts naturally into TWO separate hakama trouser legs while running. This must be eight DIFFERENT poses with real alternating footfall. Frame 1 bright near foot in front just hitting ground; dark far foot stretched back raised. Frame 2 bright near foot flat on ground just beneath hip; dark far knee swings forward close to the other leg, heel folds up. Frame 3 bright near foot behind on toe pushing off; dark far thigh lifted forward with bent knee. Frame 4 airborne, dark far leg reaching front, bright near leg bent back. Frame 5 dark far foot in front just hitting ground, bright near foot stretched back raised. Frame 6 dark far foot flat directly under hip; bright near knee swings forward close to the other leg, heel folds up. Frame 7 dark far foot behind on toe pushing off; bright near thigh lifted forward with bent knee. Frame 8 airborne, bright near leg reaching front, dark far leg bent back. Compare 1 to 5 and ensure the bright and dark feet actually trade roles. The front foot travels toward the rear while planted. Preserve size and margins of image 1 cells. Neutral transparent background, no ground, no shadows, no labels, no effects.
+```
