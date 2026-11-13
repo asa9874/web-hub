@@ -5,12 +5,11 @@ const ACCELERATION = 1800;
 const GRAVITY = 1950;
 const EDGE_MARGIN = 28;
 const LAND_POSE = 0.05;
-const CROSS_HEIGHT = 48;
-const CROSS_SPEED = 460;
-const CROSS_COOLDOWN = 2;
+const WAYPOINT_COLUMNS = [0.24, 0.5, 0.76];
 
 type Motion = 'idle' | 'run' | 'air';
-interface Route { x: number; surface: Surface; cross?: true }
+interface Route { x: number; surface: Surface }
+interface Waypoint extends Route { column: number; level: number }
 interface Opponent { x: number; lastGroundY: number }
 
 function clamp(value: number, min: number, max: number): number {
@@ -29,8 +28,9 @@ export class KohakuMovement {
   private readonly floors: Surface[];
   private surface: Surface;
   private route?: Route;
-  private flank = false;
-  private crossCooldown = 0;
+  private readonly waypoints: Waypoint[];
+  private readonly recent: Waypoint[] = [];
+  private waypoint?: Waypoint;
 
   constructor(surfaces: readonly Surface[], spawn: { x: number; y: number }, private readonly pursuit = false) {
     this.x = spawn.x;
@@ -40,14 +40,19 @@ export class KohakuMovement {
     const start = this.floors.find(surface => surface.y === spawn.y && this.contains(surface, spawn.x));
     if (!start) throw new Error('Kohaku needs a floor at her spawn point');
     this.surface = start;
+    this.waypoints = this.floors.flatMap((surface, level) => WAYPOINT_COLUMNS.map((fraction, column) => ({
+      surface, level, column, x: this.safeX(surface, Math.round(surface.x + surface.width * fraction)),
+    })));
   }
 
   get readyToCast(): boolean { return this.motion === 'idle'; }
+  get destination(): { x: number; y: number } | null {
+    return this.waypoint ? { x: this.waypoint.x, y: this.waypoint.surface.y } : null;
+  }
 
-  step(dt: number, player: Opponent, hold: boolean, partnerX?: number): 'jump' | 'land' | undefined {
+  step(dt: number, player: Opponent, hold: boolean, partner?: KohakuMovement): 'jump' | 'land' | undefined {
     this.poseAge += dt;
     this.landingPose = Math.max(0, this.landingPose - dt);
-    this.crossCooldown = Math.max(0, this.crossCooldown - dt);
     if (this.motion === 'air') return this.fly(dt);
     if (hold) {
       this.route = undefined;
@@ -56,61 +61,74 @@ export class KohakuMovement {
       if (this.vx === 0) this.pose('idle');
       return;
     }
-    if (!this.route) this.route = this.chooseRoute(player, partnerX);
+    if (!this.route) this.route = this.chooseRoute(player, partner);
     const route = this.route;
-    if (route.surface !== this.surface || route.cross) {
+    if (route.surface !== this.surface) {
       // Enter the overlap before jumping or dropping through a one-way platform.
       const entry = this.safeX(route.surface, this.x);
-      if (!route.cross && !this.steer(dt, entry, this.surface)) return;
+      if (!this.steer(dt, entry, this.surface)) return;
       const rise = this.y - route.surface.y;
-      const lift = route.cross ? CROSS_HEIGHT : rise + 30;
+      const lift = rise + 30;
       this.vy = lift > 0 ? -Math.sqrt(2 * GRAVITY * lift) : 95;
       if (Math.abs(route.x - this.x) > 4) this.facing = route.x > this.x ? 1 : -1;
-      this.vx = route.cross ? (route.x - this.x) / (2 * -this.vy / GRAVITY)
-        : this.facing * Math.min(RUN_SPEED, Math.abs(route.x - this.x) * 2.5);
-      if (route.cross) this.crossCooldown = CROSS_COOLDOWN;
+      this.vx = this.facing * Math.min(RUN_SPEED, Math.abs(route.x - this.x) * 2.5);
       this.pose('air');
       if (lift > 0) return 'jump';
       return;
     }
-    if (this.steer(dt, route.x, this.surface)) this.route = undefined;
+    if (this.steer(dt, route.x, this.surface)) {
+      this.route = undefined;
+      this.waypoint = undefined;
+    }
   }
 
   lookAt(x: number): void {
     if (Math.abs(x - this.x) > 6) this.facing = x > this.x ? 1 : -1;
   }
 
-  private chooseRoute(player: Opponent, partnerX?: number): Route {
+  private chooseRoute(player: Opponent, partner?: KohakuMovement): Route {
     const level = this.floors.indexOf(this.surface);
-    const playerLevel = this.floors.findIndex(surface => surface.y === player.lastGroundY);
-    const dx = this.x - player.x;
-    const side = Math.sign(dx) || -this.facing;
     if (this.pursuit) {
+      const playerLevel = this.floors.findIndex(surface => surface.y === player.lastGroundY);
+      const side = Math.sign(this.x - player.x) || -this.facing;
       const nextLevel = playerLevel < 0 ? level : level + Math.sign(playerLevel - level);
       const surface = this.floors[nextLevel];
       return { x: this.safeX(surface, player.x + side * 26), surface };
     }
-    const otherSide = this.safeX(this.surface, player.x - side * 96);
-    if (playerLevel === level && this.crossCooldown === 0 && Math.abs(dx) < 106 && Math.abs(otherSide - player.x) >= 64) {
-      return { x: otherSide, surface: this.surface, cross: true };
-    }
-    let destination = level;
-    if (playerLevel >= 0 && playerLevel !== level) destination += Math.sign(playerLevel - level);
-    else if (this.flank && level === 0) destination = Math.min(level + 1, this.floors.length - 1);
-    this.flank = !this.flank;
-    const surface = this.floors[destination];
-    const offset = destination !== level ? 120 : Math.abs(dx) > 135 ? 84 : 210;
-    const preferredSide = partnerX !== undefined && Math.abs(this.x - partnerX) < 110
-      ? Math.sign(player.x - partnerX) || side : side;
-    const target = this.safeX(surface, player.x + preferredSide * offset);
-    const x = Math.abs(target - player.x) >= 64 ? target : this.safeX(surface, player.x - preferredSide * offset);
-    return { x, surface };
+    this.waypoint ??= this.chooseWaypoint(level, player.x, partner);
+    const nextLevel = level + Math.sign(this.waypoint.level - level);
+    const surface = this.floors[nextLevel];
+    return { x: this.safeX(surface, this.waypoint.x), surface };
+  }
+
+  private chooseWaypoint(level: number, playerX: number, partner?: KohakuMovement): Waypoint {
+    const partnerColumn = partner?.waypoint?.column;
+    const partnerX = partner?.waypoint?.x ?? partner?.x;
+    const returnLow = this.recent.length === 2 && this.recent.every(point => point.level >= 2);
+    const reachable = this.waypoints.filter(point =>
+      (point.level !== level || Math.abs(point.x - this.x) >= 90)
+      && (this.recent.length > 0 || Math.abs(point.level - level) <= 1));
+    const preferred = reachable.filter(point => point.column !== partnerColumn && (!returnLow || point.level < 2));
+    const candidates = preferred.length ? preferred : reachable.length ? reachable : this.waypoints;
+    const weighted = candidates.map(point => {
+      const distance = Math.abs(point.x - this.x);
+      let weight = 1 / (1 + distance / 380 + Math.abs(point.level - level) * 0.55);
+      if (this.recent.includes(point)) weight *= 0.16;
+      if (partnerX !== undefined && Math.abs(point.x - partnerX) < 130) weight *= 0.18;
+      if (Math.abs(point.x - playerX) > 450) weight *= 0.35;
+      if (point.level <= 1) weight *= 1.3;
+      return { point, weight };
+    });
+    let roll = Math.random() * weighted.reduce((sum, item) => sum + item.weight, 0);
+    const chosen = weighted.find(({ weight }) => (roll -= weight) < 0)?.point ?? candidates.at(-1)!;
+    this.recent.push(chosen);
+    if (this.recent.length > 2) this.recent.shift();
+    return chosen;
   }
 
   private fly(dt: number): 'land' | undefined {
     const route = this.route!;
-    if (route.cross) this.x = this.safeX(route.surface, this.x + clamp(this.vx, -CROSS_SPEED, CROSS_SPEED) * dt);
-    else this.steer(dt, route.x, route.surface, false);
+    this.steer(dt, route.x, route.surface, false);
     const previousY = this.y;
     this.y += this.vy * dt + GRAVITY * dt * dt / 2;
     this.vy += GRAVITY * dt;
@@ -125,7 +143,6 @@ export class KohakuMovement {
     this.surface = floor;
     this.vy = 0;
     this.vx *= 0.45;
-    if (route.cross) this.lookAt(this.x - this.vx);
     this.route = undefined;
     this.landingPose = LAND_POSE;
     this.pose('run');

@@ -500,11 +500,13 @@ export class TrainingScene extends Phaser.Scene {
       kohakuAdvanced: this.advanced && this.advancedTarget ? {
         x: this.advanced.x, y: this.advanced.y, motion: this.advanced.motion,
         health: this.advancedTarget.health, texture: this.advancedTarget.sprite.texture.key,
+        destination: this.advanced.destination,
         charge: this.advancedFire.charge, fires: this.advancedFire.fires.length,
         blueBlast: this.advancedFire.blueBlast ?? null,
         copiedSpirit: Boolean(this.copiedSpirit),
       } : null,
       foxMikoPreview: this.foxMiko ? {
+        destination: this.kohaku?.destination ?? null,
         x: this.foxMiko.x, y: this.foxMiko.y, texture: this.foxMiko.texture.key,
         visibleHeight: FOX_MIKO_IDLE.visibleHeight, facing: this.foxMiko.flipX ? -1 : 1,
         frame: Number(this.foxMiko.frame.name),
@@ -1165,7 +1167,8 @@ export class TrainingScene extends Phaser.Scene {
   private stepKohaku(fox: KohakuMovement, target: Target, pattern: FoxFirePattern, copied = false): void {
     const state = this.player.state;
     if (state.hp === 0 || target.health === 0) return;
-    const event = fox.step(FIXED_STEP, state, pattern.holdingPosition, copied ? this.kohaku?.x : undefined);
+    const partner = copied ? this.kohaku : this.advanced;
+    const event = fox.step(FIXED_STEP, state, pattern.holdingPosition, partner);
     if (fox.readyToCast && pattern.holdingPosition) fox.lookAt(state.x);
     this.positionKohaku(target, fox.x, fox.y, fox.facing);
     if (event) {

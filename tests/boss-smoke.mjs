@@ -137,6 +137,8 @@ try {
   assert.deepEqual(new Set(combat.map(sample => sample.fox.motion)), new Set(['idle', 'run', 'air']));
   assert.ok(combat.some(({ fox }) => fox.landing && fox.feetY === 242));
   assert.ok(combat.some(({ fox }) => fox.landing && fox.feetY === 304));
+  const destinations = new Set(combat.filter(({ fox }) => fox.destination).map(({ fox }) => JSON.stringify(fox.destination)));
+  assert.ok(destinations.size >= 3, 'Kohaku picks different destinations while Seolwol stands still');
   assert.ok(combat.some(({ fireCount }) => fireCount === 10));
   let blasts = 0, blasting = false;
   let repositionedDuringBlueShot = false;
@@ -145,7 +147,7 @@ try {
     assert.ok(fox.shadowY >= fox.feetY - 1);
     assert.equal(fox.x, fox.shadowX); assert.equal(fox.x, target.x);
     assert.equal(fox.bounds.x + fox.bounds.width / 2, fox.x);
-    assert.equal(fox.bounds.y + fox.bounds.height, fox.feetY);
+    assert.ok(Math.abs(fox.bounds.y + fox.bounds.height - fox.feetY) < 0.001);
     if (charge > 0) assert.equal(fox.motion, 'idle', 'telegraph waits for contact and braking');
     if (blueBlast && !blasting) blasts++;
     blasting = Boolean(blueBlast);
