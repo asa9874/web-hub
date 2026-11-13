@@ -37,7 +37,7 @@ export class FoxFireView {
       { frameWidth: soulBurstClip.frameSize[0], frameHeight: soulBurstClip.frameSize[1] });
   }
 
-  constructor(private readonly scene: Phaser.Scene, private readonly reducedMotion: boolean) {
+  constructor(private readonly scene: Phaser.Scene, private readonly reducedMotion: boolean, private readonly copied = false) {
     this.sparks = scene.add.graphics().setDepth(12);
     this.sigil = scene.add.graphics().setDepth(4);
     this.blueBolt = scene.add.image(0, 0, BOLT_KEY, 0).setDepth(13).setVisible(false)
@@ -67,7 +67,7 @@ export class FoxFireView {
       return;
     }
     if (!target) return;
-    this.sparks.fillStyle(0xff656f, 0.92);
+    this.sparks.fillStyle(this.copied ? 0xe49cff : 0xff656f, 0.92);
     for (let i = 0; i < 24; i++) {
       const start = i * Math.PI / 12;
       for (let pixel = 0; pixel < 6; pixel++) {
@@ -89,7 +89,8 @@ export class FoxFireView {
       for (let i = 0; i < 32; i++) {
         const angle = i * Math.PI / 16;
         const lit = i < segments;
-        this.sigil.fillStyle(lit ? 0xe2d9ff : 0x8076c3, lit ? 0.94 : 0.35);
+        const color = this.copied ? (lit ? 0xf0c3ff : 0x9863b5) : (lit ? 0xe2d9ff : 0x8076c3);
+        this.sigil.fillStyle(color, lit ? 0.94 : 0.35);
         this.sigil.fillRect(Math.round(origin.x + Math.cos(angle) * 37) - 2,
           Math.round(floorY - 2 + Math.sin(angle) * 8) - 1, 4, 2);
       }

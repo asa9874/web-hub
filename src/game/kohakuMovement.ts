@@ -44,7 +44,7 @@ export class KohakuMovement {
 
   get readyToCast(): boolean { return this.motion === 'idle'; }
 
-  step(dt: number, player: Opponent, hold: boolean): 'jump' | 'land' | undefined {
+  step(dt: number, player: Opponent, hold: boolean, partnerX?: number): 'jump' | 'land' | undefined {
     this.poseAge += dt;
     this.landingPose = Math.max(0, this.landingPose - dt);
     this.crossCooldown = Math.max(0, this.crossCooldown - dt);
@@ -56,7 +56,7 @@ export class KohakuMovement {
       if (this.vx === 0) this.pose('idle');
       return;
     }
-    if (!this.route) this.route = this.chooseRoute(player);
+    if (!this.route) this.route = this.chooseRoute(player, partnerX);
     const route = this.route;
     if (route.surface !== this.surface || route.cross) {
       // Enter the overlap before jumping or dropping through a one-way platform.
@@ -80,7 +80,7 @@ export class KohakuMovement {
     if (Math.abs(x - this.x) > 6) this.facing = x > this.x ? 1 : -1;
   }
 
-  private chooseRoute(player: Opponent): Route {
+  private chooseRoute(player: Opponent, partnerX?: number): Route {
     const level = this.floors.indexOf(this.surface);
     const playerLevel = this.floors.findIndex(surface => surface.y === player.lastGroundY);
     const dx = this.x - player.x;
@@ -100,8 +100,10 @@ export class KohakuMovement {
     this.flank = !this.flank;
     const surface = this.floors[destination];
     const offset = destination !== level ? 120 : Math.abs(dx) > 135 ? 84 : 210;
-    const target = this.safeX(surface, player.x + side * offset);
-    const x = Math.abs(target - player.x) >= 64 ? target : this.safeX(surface, player.x - side * offset);
+    const preferredSide = partnerX !== undefined && Math.abs(this.x - partnerX) < 110
+      ? Math.sign(player.x - partnerX) || side : side;
+    const target = this.safeX(surface, player.x + preferredSide * offset);
+    const x = Math.abs(target - player.x) >= 64 ? target : this.safeX(surface, player.x - preferredSide * offset);
     return { x, surface };
   }
 

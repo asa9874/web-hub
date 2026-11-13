@@ -173,6 +173,12 @@ export class TrainingScene extends Phaser.Scene {
   private kohaku?: KohakuMovement;
   private spiritTarget?: Target;
   private spirit?: { motion: KohakuMovement; age: number };
+  private copiedSpiritTarget?: Target;
+  private copiedSpirit?: { motion: KohakuMovement; age: number };
+  private advancedTarget?: Target;
+  private advanced?: KohakuMovement;
+  private readonly advancedFire = new FoxFirePattern(true);
+  private advancedFireView?: FoxFireView;
 
   constructor(controls: GameInput, hud: Hud, map: GameMap = selectedMap(), private readonly options: {
     arrival?: MapConnection['arrival']; onExit?: (exit: MapConnection) => void; quest?: LocationQuest;
@@ -261,15 +267,12 @@ export class TrainingScene extends Phaser.Scene {
       this.kohaku = new KohakuMovement(this.map.surfaces, TEST_BOSS);
       this.targets.push(this.bossTarget);
       createSpiritTextures(this.textures);
-      this.spiritTarget = this.addTarget(TEST_BOSS.x, TEST_BOSS.y, 'kohakuClone');
-      const { key, anchor, frameWidth, frameHeight, visibleHeight, silhouetteHeight } = FOX_MIKO_IDLE;
-      this.spiritTarget.sprite.setTexture(spiritTexture(key), 0)
-        .setOrigin(anchor[0] / frameWidth, anchor[1] / frameHeight)
-        .setScale(visibleHeight / silhouetteHeight).setDepth(VILLAGE_LAYERS.play.depth - 1).setVisible(false);
-      this.spiritTarget.shadow.setDisplaySize(22, 5).setVisible(false);
-      this.spiritTarget.health = 0;
-      this.targets.push(this.spiritTarget);
+      createSpiritTextures(this.textures, true);
+      this.spiritTarget = this.addSpiritTarget(false);
+      this.copiedSpiritTarget = this.addSpiritTarget(false);
+      this.advancedTarget = this.addSpiritTarget(true);
       this.foxFireView = new FoxFireView(this, this.reducedMotion);
+      this.advancedFireView = new FoxFireView(this, this.reducedMotion, true);
     }
     if (this.map.id === 'boss') {
       const { key, frameWidth, frameHeight, anchor, silhouetteHeight, visibleHeight } = FOX_MIKO_IDLE;
@@ -463,6 +466,7 @@ export class TrainingScene extends Phaser.Scene {
     this.impactSlashCount = 0;
     for (const target of this.targets) this.resetTarget(target);
     this.clearSpirit();
+    this.clearAdvanced();
     if (this.kohaku) this.kohaku = new KohakuMovement(this.map.surfaces, TEST_BOSS);
     this.bossStarted = false;
     this.renderFoxMiko(0);
@@ -492,6 +496,13 @@ export class TrainingScene extends Phaser.Scene {
         health: this.spiritTarget.health, motion: this.spirit.motion.motion,
         phase: monsterAttackPhase(this.spiritTarget.attack, SPIRIT_STRIKE),
         texture: this.spiritTarget.sprite.texture.key,
+      } : null,
+      kohakuAdvanced: this.advanced && this.advancedTarget ? {
+        x: this.advanced.x, y: this.advanced.y, motion: this.advanced.motion,
+        health: this.advancedTarget.health, texture: this.advancedTarget.sprite.texture.key,
+        charge: this.advancedFire.charge, fires: this.advancedFire.fires.length,
+        blueBlast: this.advancedFire.blueBlast ?? null,
+        copiedSpirit: Boolean(this.copiedSpirit),
       } : null,
       foxMikoPreview: this.foxMiko ? {
         x: this.foxMiko.x, y: this.foxMiko.y, texture: this.foxMiko.texture.key,
@@ -709,6 +720,7 @@ export class TrainingScene extends Phaser.Scene {
         this.shurikenImpacts.clear();
         this.foxFire.clear();
         this.clearSpirit();
+        this.clearAdvanced();
         this.damageNumbers.clear();
         this.burst(state.x, state.y - 28, 12);
       }
@@ -759,6 +771,18 @@ export class TrainingScene extends Phaser.Scene {
     target.sprite.setFlipX(false);
   }
 
+  private addSpiritTarget(advanced: boolean): Target {
+    const target = this.addTarget(TEST_BOSS.x, TEST_BOSS.y, advanced ? 'kohakuAdvancedClone' : 'kohakuClone');
+    const { key, anchor, frameWidth, frameHeight, visibleHeight, silhouetteHeight } = FOX_MIKO_IDLE;
+    target.sprite.setTexture(spiritTexture(key, advanced), 0)
+      .setOrigin(anchor[0] / frameWidth, anchor[1] / frameHeight)
+      .setScale(visibleHeight / silhouetteHeight).setDepth(VILLAGE_LAYERS.play.depth - 1).setVisible(false);
+    target.shadow.setDisplaySize(22, 5).setVisible(false);
+    target.health = 0;
+    this.targets.push(target);
+    return target;
+  }
+
   private damageTarget(target: Target, facing: number, damage: number): number {
     const applied = Math.min(target.health, target.monster ? damage : 1);
     target.health -= applied;
@@ -767,9 +791,12 @@ export class TrainingScene extends Phaser.Scene {
       if (target.health === 0) {
         this.foxFire.clear();
         this.clearSpirit(true);
+        this.clearAdvanced(true);
       }
     }
     if (target === this.spiritTarget && target.health === 0) this.clearSpirit(true);
+    if (target === this.copiedSpiritTarget && target.health === 0) this.clearSpirit(true, true);
+    if (target === this.advancedTarget && target.health === 0) this.clearAdvanced(true);
     target.reaction = 0.24;
     target.direction = facing;
     if (target.health === 0) {
@@ -813,7 +840,7 @@ export class TrainingScene extends Phaser.Scene {
   private updateShurikens(): void {
     const targets = this.targets.flatMap((target, id) => target.health > 0 && (target !== this.bossTarget || this.bossStarted)
       ? [{ id, ...target.bounds }] : []);
-    targets.push(...this.foxFire.targets());
+    targets.push(...this.foxFire.targets(), ...this.advancedFire.targets());
     for (const impact of this.shurikens.step(FIXED_STEP, targets, this.map.surfaces)) {
       if (impact.surface) {
         const surface = impact.surface;
@@ -826,7 +853,8 @@ export class TrainingScene extends Phaser.Scene {
       }
       if (impact.targetId === null) continue;
       if (impact.targetId < 0) {
-        const fire = this.foxFire.remove(impact.targetId);
+        const pattern = impact.targetId % 2 === 0 ? this.foxFire : this.advancedFire;
+        const fire = pattern.remove(impact.targetId);
         if (fire) {
           this.shurikenImpacts.emit('foxFire', fire.x, fire.y);
           this.sfx.play('shurikenHit', 0.15, 1.45);
@@ -843,8 +871,9 @@ export class TrainingScene extends Phaser.Scene {
       this.hitStop = state.grounded && this.controls.movementAxis === 0 && Math.abs(state.vx) <= 8 ? 0.025 : 0;
       this.shake = this.reducedMotion ? 0 : 0.5;
       const { x, y, width, height } = target.bounds;
-      if (target !== this.spiritTarget || target.health > 0) {
-        this.shurikenImpacts.emit(target === this.spiritTarget ? 'foxFire' : 'blood', Phaser.Math.Clamp(impact.x, x, x + width),
+      const isSpirit = target.kind === 'kohakuClone' || target.kind === 'kohakuAdvancedClone';
+      if (!isSpirit || target.health > 0) {
+        this.shurikenImpacts.emit(isSpirit ? 'foxFire' : 'blood', Phaser.Math.Clamp(impact.x, x, x + width),
           Phaser.Math.Clamp(impact.y, y, y + height), fromLeft);
       }
     }
@@ -881,7 +910,7 @@ export class TrainingScene extends Phaser.Scene {
       });
       this.impactSlashCount++;
       const impactY = Math.max(target.sprite.y - 52, state.y - 43);
-      if (target === this.spiritTarget) {
+      if (target.kind === 'kohakuClone' || target.kind === 'kohakuAdvancedClone') {
         if (target.health > 0) this.shurikenImpacts.emit('foxFire', target.x, impactY);
       }
       else this.burst(target.x - 8 * state.attack.facing, impactY, state.attack.stage === 3 ? 20 : 13, true);
@@ -1009,7 +1038,7 @@ export class TrainingScene extends Phaser.Scene {
     target.shadow.setPosition(x, floor).setAlpha(Math.max(0.09, 0.4 - height * 0.003));
   }
 
-  private renderKohakuPose(sprite: Phaser.GameObjects.Image, actor: KohakuMovement, spirit = false): void {
+  private renderKohakuPose(sprite: Phaser.GameObjects.Image, actor: KohakuMovement, spirit?: 'normal' | 'advanced'): void {
     const { motion, poseAge, vy, landingPose } = actor;
     const { phases } = FOX_MIKO_JUMP;
     let key = FOX_MIKO_IDLE.key;
@@ -1025,7 +1054,7 @@ export class TrainingScene extends Phaser.Scene {
       key = FOX_MIKO_RUN.key;
       frame = timedFrame(FOX_MIKO_RUN.frames, poseAge * 1200, true);
     } else frame = this.reducedMotion ? 0 : timedFrame(FOX_MIKO_IDLE.frames, poseAge * 1000, true);
-    sprite.setTexture(spirit ? spiritTexture(key) : key, frame);
+    sprite.setTexture(spirit ? spiritTexture(key, spirit === 'advanced') : key, frame);
   }
 
   private renderFoxMiko(dt: number): void {
@@ -1059,37 +1088,40 @@ export class TrainingScene extends Phaser.Scene {
     this.foxMikoShadow?.setX(this.foxMiko.x);
   }
 
-  private summonSpirit(fox: KohakuMovement): void {
-    const target = this.spiritTarget;
-    if (!target || this.spirit) return;
+  private summonSpirit(fox: KohakuMovement, copied: boolean): void {
+    const target = copied ? this.copiedSpiritTarget : this.spiritTarget;
+    if (!target || target.health > 0) return;
     const motion = new KohakuMovement(this.map.surfaces, fox, true);
     motion.facing = fox.facing;
-    this.spirit = { motion, age: 0 };
+    if (copied) this.copiedSpirit = { motion, age: 0 };
+    else this.spirit = { motion, age: 0 };
     this.resetTarget(target, this.player.state.attack?.id);
     this.positionKohaku(target, motion.x, motion.y, motion.facing);
     this.shurikenImpacts.emit('foxFire', motion.x, motion.y - 35);
   }
 
-  private clearSpirit(dissolve = false): void {
-    const target = this.spiritTarget;
+  private clearSpirit(dissolve = false, copied = false): void {
+    const target = copied ? this.copiedSpiritTarget : this.spiritTarget;
     if (!target) return;
-    if (dissolve && this.spirit) {
+    if (dissolve) {
       this.shurikenImpacts.emit('foxFire', target.x, target.sprite.y - 34);
       this.sfx.play('shurikenHit', 0.12, 1.45);
     }
-    this.spirit = undefined;
+    if (copied) this.copiedSpirit = undefined;
+    else this.spirit = undefined;
     target.health = 0;
     target.attack = null;
     target.sprite.setVisible(false);
     target.shadow.setVisible(false);
   }
 
-  private stepSpirit(): void {
-    const spirit = this.spirit, target = this.spiritTarget;
+  private stepSpirit(copied = false): void {
+    const spirit = copied ? this.copiedSpirit : this.spirit;
+    const target = copied ? this.copiedSpiritTarget : this.spiritTarget;
     if (!spirit || !target) return;
     spirit.age += FIXED_STEP;
     if (spirit.age >= SPIRIT_LIFETIME) {
-      this.clearSpirit(true);
+      this.clearSpirit(true, copied);
       return;
     }
     const player = this.player.state;
@@ -1108,30 +1140,50 @@ export class TrainingScene extends Phaser.Scene {
     if (result?.hit && result.state) this.receiveMonsterDamage(SPIRIT_STRIKE.damage, result.state.facing);
   }
 
-  private stepKohaku(): void {
-    if (!this.bossStarted || !this.kohaku || !this.bossTarget?.health) return;
+  private summonAdvanced(fox: KohakuMovement): void {
+    const target = this.advancedTarget;
+    if (!target || this.advanced) return;
+    this.advanced = new KohakuMovement(this.map.surfaces, fox);
+    this.advanced.facing = fox.facing === 1 ? -1 : 1;
+    this.resetTarget(target, this.player.state.attack?.id);
+    this.positionKohaku(target, fox.x, fox.y, this.advanced.facing);
+    this.shurikenImpacts.emit('foxFire', fox.x, fox.y - 35);
+  }
+
+  private clearAdvanced(dissolve = false): void {
+    const target = this.advancedTarget;
+    if (!target) return;
+    if (dissolve && this.advanced) this.shurikenImpacts.emit('foxFire', target.x, target.sprite.y - 34);
+    this.advanced = undefined;
+    this.advancedFire.clear();
+    this.clearSpirit(dissolve && Boolean(this.copiedSpirit), true);
+    target.health = 0;
+    target.sprite.setVisible(false);
+    target.shadow.setVisible(false);
+  }
+
+  private stepKohaku(fox: KohakuMovement, target: Target, pattern: FoxFirePattern, copied = false): void {
     const state = this.player.state;
-    if (state.hp === 0) return;
-    const fox = this.kohaku;
-    const event = fox.step(FIXED_STEP, state, this.foxFire.holdingPosition);
-    if (fox.readyToCast && this.foxFire.holdingPosition) fox.lookAt(state.x);
-    this.positionKohaku(this.bossTarget, fox.x, fox.y, fox.facing);
+    if (state.hp === 0 || target.health === 0) return;
+    const event = fox.step(FIXED_STEP, state, pattern.holdingPosition, copied ? this.kohaku?.x : undefined);
+    if (fox.readyToCast && pattern.holdingPosition) fox.lookAt(state.x);
+    this.positionKohaku(target, fox.x, fox.y, fox.facing);
     if (event) {
       this.groundDust.emit(this.map.surfaces, event, fox.x, fox.y, fox.facing, fox.vx);
       if (event === 'land') this.sfx.footstep(surfaceAtFeet(this.map.surfaces, fox.x, fox.y), 'land');
     }
-    const { cast, blueHit, summon } = this.foxFire.step(FIXED_STEP, { x: fox.x, y: fox.y - 42 },
+    const { cast, blueHit, summon, summonAdvanced } = pattern.step(FIXED_STEP, { x: fox.x, y: fox.y - 42 },
       { x: state.x, y: state.y - 36 }, TEST_BOSS.y, this.map.width, this.player.bodyBounds(), fox.readyToCast);
     if (cast) this.sfx.play('throw', 0.22, 0.72);
-    if (summon) this.summonSpirit(fox);
-    const blast = this.foxFire.blueBlast;
+    if (summon) this.summonSpirit(fox, copied);
+    if (summonAdvanced) this.summonAdvanced(fox);
+    const blast = pattern.blueBlast;
     if (blast && blast.age < FIXED_STEP) {
       this.sfx.play('finisher', 0.22, 0.8);
       if (!this.reducedMotion) this.shake = Math.max(this.shake, 0.75);
     }
-    if (blueHit && this.foxFire.blueTarget) {
-      this.receiveMonsterDamage(BLUE_BLAST_DAMAGE, state.x < this.foxFire.blueTarget.x ? -1 : 1);
-      if (state.hp === 0) this.foxFire.clear();
+    if (blueHit && pattern.blueTarget) {
+      this.receiveMonsterDamage(BLUE_BLAST_DAMAGE, state.x < pattern.blueTarget.x ? -1 : 1);
     }
   }
 
@@ -1139,6 +1191,10 @@ export class TrainingScene extends Phaser.Scene {
     if (this.bossTarget) {
       const { x, sprite } = this.bossTarget;
       this.foxFireView?.update(this.foxFire, { x, y: sprite.y - 42 }, sprite.y);
+    }
+    if (this.advancedTarget) {
+      const { x, sprite } = this.advancedTarget;
+      this.advancedFireView?.update(this.advancedFire, { x, y: sprite.y - 42 }, sprite.y);
     }
     this.renderFoxMiko(dt);
     this.movementEffects.update(dt);
@@ -1199,15 +1255,17 @@ export class TrainingScene extends Phaser.Scene {
         if ('attack' in target.monster) {
           renderMonsterAttack(target.sprite, this.monsterEffects, target.attack, target.monster.attack, this.reducedMotion);
         }
-        if (target === this.spiritTarget && this.spirit) {
-          this.renderKohakuPose(target.sprite, this.spirit.motion, true);
+        const spirit = target === this.spiritTarget ? this.spirit : target === this.copiedSpiritTarget ? this.copiedSpirit : undefined;
+        if (spirit) {
+          this.renderKohakuPose(target.sprite, spirit.motion, 'normal');
           renderMonsterAttack(target.sprite, this.monsterEffects, target.attack, SPIRIT_STRIKE, this.reducedMotion, true);
         }
+        if (target === this.advancedTarget && this.advanced) this.renderKohakuPose(target.sprite, this.advanced, 'advanced');
         if (target !== this.bossTarget) {
           const left = target.x - 19;
           const top = target.sprite.y + 6;
           this.vitals.fillStyle(0x211b2b); this.vitals.fillRect(left, top, 38, 5);
-          this.vitals.fillStyle(target === this.spiritTarget ? 0x81ddff : 0xd9849f);
+          this.vitals.fillStyle(spirit ? 0x81ddff : target === this.advancedTarget ? 0xd1a1ff : 0xd9849f);
           this.vitals.fillRect(left + 1, top + 1, Math.ceil(36 * target.health / target.monster.maxHealth), 3);
         }
       } else if (!target.health && !target.broken) {
@@ -1215,8 +1273,9 @@ export class TrainingScene extends Phaser.Scene {
       }
       target.sprite.setRotation(Math.sin(target.reaction * 38) * target.reaction * 0.5 * target.direction);
       target.sprite.setAlpha(target.broken ? 0.35 : 1);
-      if (target === this.spiritTarget && this.spirit && !this.reducedMotion) {
-        target.sprite.setAlpha(0.48 + 0.44 * Math.min(1, this.spirit.age / SPIRIT_FORM_TIME));
+      const spirit = target === this.spiritTarget ? this.spirit : target === this.copiedSpiritTarget ? this.copiedSpirit : undefined;
+      if (spirit && !this.reducedMotion) {
+        target.sprite.setAlpha(0.48 + 0.44 * Math.min(1, spirit.age / SPIRIT_FORM_TIME));
       }
       if (target.reaction > 0.18) target.sprite.setTintFill(0xffefd5);
       else if (target.monster) target.sprite.clearTint().setTint(target.monster.tint);
@@ -1340,25 +1399,26 @@ export class TrainingScene extends Phaser.Scene {
           }
         } else this.stepDistance = 0;
         this.checkAttack();
-        this.stepKohaku();
+        if (this.bossStarted && this.kohaku && this.bossTarget) {
+          this.stepKohaku(this.kohaku, this.bossTarget, this.foxFire);
+          if (this.advanced && this.advancedTarget) this.stepKohaku(this.advanced, this.advancedTarget, this.advancedFire, true);
+        }
         this.updateShurikens();
         if (this.bossStarted && state.hp > 0) {
-          const fire = this.foxFire.touch(this.player.bodyBounds());
+          const body = this.player.bodyBounds();
+          const fire = this.foxFire.touch(body) ?? this.advancedFire.touch(body);
           if (fire) {
             this.shurikenImpacts.emit('foxFire', fire.x, fire.y);
             this.receiveMonsterDamage(FOX_FIRE_DAMAGE, fire.x <= state.x ? 1 : -1);
-            if (state.hp === 0) this.foxFire.clear();
           }
         }
         this.updateMonsterCombat();
-        if (state.hp === 0) {
+        if (state.hp > 0) this.stepSpirit();
+        if (state.hp > 0) this.stepSpirit(true);
+        if (this.bossStarted && state.hp === 0) {
           if (this.spirit) this.clearSpirit(true);
-        } else {
-          this.stepSpirit();
-          if (state.hp === 0) {
-            this.clearSpirit(true);
-            this.foxFire.clear();
-          }
+          if (this.advanced) this.clearAdvanced(true);
+          this.foxFire.clear();
         }
         this.accumulator = Math.max(0, this.accumulator - FIXED_STEP);
         if (this.hitStop > 0) break;

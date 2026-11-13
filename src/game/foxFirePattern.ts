@@ -16,6 +16,8 @@ export const FOX_FIRE_LIFETIME = 4.8;
 const TOP_SPEED = 206;
 const CEILING_MARGIN = 270;
 const CAST_INTERVAL = 6.2;
+const FIRST_CAST = 2.8;
+const COPY_FIRST_CAST = 3.4;
 const TELEGRAPH_TIME = 0.76;
 const BLUE_SHOT_COUNT = 3;
 const BLUE_SHOT_GAP = 0.34;
@@ -34,12 +36,19 @@ export class FoxFirePattern {
   fires: FoxFire[] = [];
   blueTarget?: AimPoint;
   bolt?: { start: AimPoint; target: AimPoint; age: number; travel: number };
-  private untilCast = 2.8;
-  private serial = 0;
+  private untilCast: number;
+  private serial: number;
   private castOrigin?: AimPoint;
   private blueShots = 0;
-  private nextPattern: 'homing' | 'blue' | 'clone' = 'homing';
+  private nextPattern: 'homing' | 'blue' | 'clone' | 'advancedClone' = 'homing';
   private castAge = Infinity;
+  private readonly copy: boolean;
+
+  constructor(copy = false) {
+    this.copy = copy;
+    this.untilCast = copy ? COPY_FIRST_CAST : FIRST_CAST;
+    this.serial = copy ? -1 : 0;
+  }
 
   get blueBlast() {
     if (!this.bolt) return undefined;
@@ -69,7 +78,7 @@ export class FoxFirePattern {
 
   clear(): void {
     this.fires = [];
-    this.untilCast = 2.8;
+    this.untilCast = this.copy ? COPY_FIRST_CAST : FIRST_CAST;
     this.castOrigin = undefined;
     this.castAge = Infinity;
     this.blueShots = 0;
@@ -136,15 +145,23 @@ export class FoxFirePattern {
       return { cast: true, blueHit };
     }
     if (this.nextPattern === 'clone') {
-      this.nextPattern = 'homing';
+      this.nextPattern = this.copy ? 'homing' : 'advancedClone';
       return { cast: true, blueHit, summon: true };
+    }
+    if (this.nextPattern === 'advancedClone') {
+      this.nextPattern = 'homing';
+      return { cast: true, blueHit, summonAdvanced: true };
     }
     this.nextPattern = 'blue';
     this.blueShots = BLUE_SHOT_COUNT;
-    this.fires = Array.from({ length: COUNT }, (_, i) => ({
-      ...origin, id: --this.serial, heading: -Math.PI + 0.13 + (Math.PI - 0.26) * i / (COUNT - 1),
-      age: 0, delay: 0.48 + (i % 5) * 0.075, boost: 0,
-    }));
+    this.fires = Array.from({ length: COUNT }, (_, i) => {
+      // Even IDs belong to Kohaku, odd IDs to her copy. Both share projectile collision.
+      this.serial -= 2;
+      return {
+        ...origin, id: this.serial, heading: -Math.PI + 0.13 + (Math.PI - 0.26) * i / (COUNT - 1),
+        age: 0, delay: 0.48 + (i % 5) * 0.075, boost: 0,
+      };
+    });
     return { cast: true, blueHit };
   }
 

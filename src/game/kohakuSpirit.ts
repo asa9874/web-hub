@@ -9,13 +9,13 @@ export const SPIRIT_STRIKE = {
   damage: 8, triggerRange: 51, near: 3, reach: 58, height: 52,
 } satisfies MonsterStrike;
 
-export function spiritTexture(key: string): string {
-  return key + '-spirit';
+export function spiritTexture(key: string, advanced = false): string {
+  return key + (advanced ? '-advanced-spirit' : '-spirit');
 }
 
-export function createSpiritTextures(textures: Phaser.Textures.TextureManager): void {
+export function createSpiritTextures(textures: Phaser.Textures.TextureManager, advanced = false): void {
   for (const asset of [FOX_MIKO_IDLE, FOX_MIKO_RUN, FOX_MIKO_JUMP]) {
-    const key = spiritTexture(asset.key);
+    const key = spiritTexture(asset.key, advanced);
     if (textures.exists(key)) continue;
     const source = textures.get(asset.key).getSourceImage();
     if (!(source instanceof HTMLImageElement)) throw new Error('Kohaku sprites must be loaded as images');
@@ -29,9 +29,10 @@ export function createSpiritTextures(textures: Phaser.Textures.TextureManager): 
       if (!data[i + 3]) continue;
       const r = data[i], g = data[i + 1], b = data[i + 2];
       const light = 0.28 * r + 0.60 * g + 0.12 * b;
-      data[i] = 12 + light * 0.72;
-      data[i + 1] = 27 + light * 0.87 + Math.max(0, r - g) * 0.13;
-      data[i + 2] = 62 + light * 0.79 + Math.max(0, r - g) * 0.31;
+      const warm = Math.max(0, r - g);
+      data[i] = advanced ? 34 + light * 0.89 + warm * 0.30 : 12 + light * 0.72;
+      data[i + 1] = advanced ? 23 + light * 0.94 : 27 + light * 0.87 + warm * 0.13;
+      data[i + 2] = advanced ? 65 + light * 0.83 + warm * 0.49 : 62 + light * 0.79 + warm * 0.31;
     }
     context.putImageData(pixels, 0, 0);
     for (let frame = 0; frame < asset.frames.length; frame++) {
