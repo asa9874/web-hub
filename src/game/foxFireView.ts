@@ -2,7 +2,6 @@ import type Phaser from 'phaser';
 import type { FoxFirePattern } from './foxFirePattern.ts';
 import { BLUE_BLAST_RADIUS, FOX_FIRE_BURST_TIME, FOX_FIRE_LIFETIME } from './foxFirePattern.ts';
 import type { AimPoint } from './throwing.ts';
-import type { KohakuMovement } from './kohakuMovement.ts';
 import fireUrl from '../../assets/effects/kohaku-fox-fire/kohaku-fox-fire.png?url';
 import art from '../../assets/effects/kohaku-fox-fire/kohaku-fox-fire.json';
 import boltUrl from '../../assets/effects/kohaku-blue-bolt/kohaku-blue-bolt.png?url';
@@ -29,7 +28,6 @@ export class FoxFireView {
   private readonly sigil: Phaser.GameObjects.Graphics;
   private readonly blueBolt: Phaser.GameObjects.Image;
   private readonly soulBurst: Phaser.GameObjects.Image;
-  private readonly dashFlame: Phaser.GameObjects.Image;
 
   static preload(scene: Phaser.Scene): void {
     if (!scene.textures.exists(KEY)) scene.load.spritesheet(KEY, fireUrl, { frameWidth: width, frameHeight: height });
@@ -46,25 +44,6 @@ export class FoxFireView {
       .setOrigin(boltClip.pivot[0] / boltClip.frameSize[0], boltClip.pivot[1] / boltClip.frameSize[1]);
     this.soulBurst = scene.add.image(0, 0, SOUL_BURST_KEY, 0).setDepth(14).setVisible(false)
       .setOrigin(soulBurstClip.pivot[0] / soulBurstClip.frameSize[0], soulBurstClip.pivot[1] / soulBurstClip.frameSize[1]);
-    this.dashFlame = scene.add.image(0, 0, BOLT_KEY, 0).setDepth(12).setVisible(false)
-      .setOrigin(0.5, 0.5).setScale(2.1, 2.65).setTint(this.copied ? 0xe5bdff : 0xffffff);
-  }
-
-  drawDash(actor?: KohakuMovement): void {
-    const dash = actor?.dash;
-    this.dashFlame.setVisible(Boolean(dash));
-    if (!dash || !actor) return;
-    this.dashFlame.setPosition(Math.round(actor.x - actor.facing * 23), Math.round(actor.y - 33))
-      .setFlipX(actor.facing < 0)
-      .setFrame(this.reducedMotion ? 0 : Math.floor(dash.elapsed * 42) % boltClip.frames);
-    if (this.reducedMotion) return;
-    const distance = Math.abs(actor.x - dash.start);
-    for (let i = 1; i <= 8; i++) {
-      const x = actor.x - actor.facing * (31 + Math.min(distance, 74) * i / 8);
-      const y = actor.y - 32 + Math.sin(i * 2 + dash.elapsed * 38) * (4 + i);
-      this.sparks.fillStyle(i < 4 ? 0xb4eaff : 0x6862d9, 0.84 - i * 0.085);
-      this.sparks.fillRect(Math.round(x), Math.round(y), 11 - i, i < 4 ? 3 : 2);
-    }
   }
 
   private drawBlueBolt(pattern: FoxFirePattern): void {

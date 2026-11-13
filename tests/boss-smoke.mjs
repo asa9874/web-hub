@@ -173,16 +173,21 @@ try {
     const aim = window.__seolwol.snapshot().aim;
     return aim && Math.abs(aim.x - x) < 2 && Math.abs(aim.y - y) < 2;
   }, target);
+  // Keep the first cast on the ground for a clear shot at the boss's health bar test.
+  await page.evaluate(async () => {
+    const { KohakuMovement } = await import('/src/game/kohakuMovement.ts');
+    const choose = KohakuMovement.prototype.chooseWaypoint;
+    KohakuMovement.prototype.chooseWaypoint = function (...args) {
+      const random = Math.random;
+      Math.random = () => 0;
+      try { return choose.apply(this, args); }
+      finally { Math.random = random; }
+    };
+  });
   await press('r');
   await panel.waitFor();
   await press('Escape');
   await bar.waitFor();
-  await page.keyboard.down('Space');
-  await page.waitForFunction(() => {
-    const s = window.__seolwol.snapshot();
-    return s.grounded && s.y === 242;
-  });
-  await page.keyboard.up('Space');
   await page.waitForFunction(() => {
     const s = window.__seolwol.snapshot();
     return s.foxFire.charge > 0 && s.foxFire.charge < 0.4 && s.foxMikoPreview.feetY === s.y;
@@ -197,8 +202,6 @@ try {
   assert.equal(await healthValue.textContent(), '92/100');
   await page.waitForFunction(() => window.__seolwol.snapshot().boss.trailHealth === 92);
   await page.screenshot({ path: `${output}/05-damaged-health.png` });
-  await press('s');
-  await page.waitForFunction(() => window.__seolwol.snapshot().grounded && window.__seolwol.snapshot().y === 304);
   await walkTo(69, 'a', true);
   await press('e');
   await arrived('plain');

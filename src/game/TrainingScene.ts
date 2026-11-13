@@ -126,6 +126,8 @@ export class TrainingScene extends Phaser.Scene {
   private groundEffects!: Phaser.GameObjects.Graphics;
   private readonly groundDust = new GroundDust();
   private movementEffects!: MovementEffects;
+  private kohakuDashEffects?: MovementEffects;
+  private advancedDashEffects?: MovementEffects;
   private wallDustTimer = 0;
   private readonly sfx = new GameSfx(this);
   private vitals!: Phaser.GameObjects.Graphics;
@@ -271,6 +273,8 @@ export class TrainingScene extends Phaser.Scene {
       this.spiritTarget = this.addSpiritTarget(false);
       this.copiedSpiritTarget = this.addSpiritTarget(false);
       this.advancedTarget = this.addSpiritTarget(true);
+      this.kohakuDashEffects = new MovementEffects(this, this.reducedMotion);
+      this.advancedDashEffects = new MovementEffects(this, this.reducedMotion);
       this.foxFireView = new FoxFireView(this, this.reducedMotion);
       this.advancedFireView = new FoxFireView(this, this.reducedMotion, true);
     }
@@ -419,6 +423,8 @@ export class TrainingScene extends Phaser.Scene {
     this.traveling = true;
     this.player.haltGroundMotion();
     this.movementEffects.clear();
+    this.kohakuDashEffects?.clear();
+    this.advancedDashEffects?.clear();
     this.playUiSound();
     this.options.onExit(portal);
   }
@@ -455,6 +461,8 @@ export class TrainingScene extends Phaser.Scene {
     this.stepDistance = 0;
     this.groundDust.clear();
     this.movementEffects.clear();
+    this.kohakuDashEffects?.clear();
+    this.advancedDashEffects?.clear();
     this.wallDustTimer = 0;
     this.particles = [];
     this.shurikens.clear();
@@ -510,6 +518,7 @@ export class TrainingScene extends Phaser.Scene {
         destination: this.kohaku?.destination ?? null,
         dash: this.kohaku?.dash ? { ...this.kohaku.dash } : null,
         dashCooldown: this.kohaku?.dashCooldown ?? 0,
+        dashEffects: this.kohakuDashEffects?.snapshot().dashEffects ?? null,
         x: this.foxMiko.x, y: this.foxMiko.y, texture: this.foxMiko.texture.key,
         visibleHeight: FOX_MIKO_IDLE.visibleHeight, facing: this.foxMiko.flipX ? -1 : 1,
         frame: Number(this.foxMiko.frame.name),
@@ -637,6 +646,8 @@ export class TrainingScene extends Phaser.Scene {
     this.player.state.attack = null; this.player.state.throwAction = null;
     this.player.state.dash = null;
     this.movementEffects.clear();
+    this.kohakuDashEffects?.clear();
+    this.advancedDashEffects?.clear();
     this.player.state.comboStep = 0; this.player.state.comboTimer = 0;
     this.player.state.jumpBuffer = 0; this.player.state.landTimer = 0;
     this.shurikens.clear();
@@ -720,6 +731,8 @@ export class TrainingScene extends Phaser.Scene {
         this.cameraX = 0; this.cameraY = 0; this.accumulator = 0;
         this.groundDust.clear(); this.stepDistance = 0;
         this.movementEffects.clear();
+        this.kohakuDashEffects?.clear();
+        this.advancedDashEffects?.clear();
         this.impactSlashes = [];
         this.shurikens.clear();
         this.shurikenImpacts.clear();
@@ -1052,7 +1065,10 @@ export class TrainingScene extends Phaser.Scene {
     const { phases } = FOX_MIKO_JUMP;
     let key = FOX_MIKO_IDLE.key;
     let frame: number;
-    if (motion === 'air') {
+    if (actor.dash) {
+      key = actor.dash.directionY === 0 && motion !== 'air' ? FOX_MIKO_RUN.key : FOX_MIKO_JUMP.key;
+      frame = 2;
+    } else if (motion === 'air') {
       key = FOX_MIKO_JUMP.key;
       frame = poseAge < 0.07 && vy < 0 ? phases.takeoff[0]
         : vy < -80 ? phases.rise[0] : vy < 70 ? phases.apex[0] : phases.fall[Number(vy > 240)];
@@ -1177,16 +1193,23 @@ export class TrainingScene extends Phaser.Scene {
     const partner = copied ? this.kohaku : this.advanced;
     const threat = fox.canDash && !pattern.holdingPosition
       ? this.shurikens.incoming(target.bounds, this.map.surfaces, 0.14) : undefined;
-    const event = fox.step(FIXED_STEP, state, pattern.holdingPosition, partner, threat?.x);
+    const previousDash = fox.dash;
+    const event = fox.step(FIXED_STEP, state, pattern.holdingPosition, partner, threat);
+    const effects = copied ? this.advancedDashEffects : this.kohakuDashEffects;
     if (fox.readyToCast && pattern.holdingPosition) fox.lookAt(state.x);
     this.positionKohaku(target, fox.x, fox.y, fox.facing);
-    if (event === 'dash') {
-      this.shurikenImpacts.emit('foxFire', fox.x, fox.y - 31);
+    if (event === 'dash' && fox.dash) {
+      this.renderKohakuPose(target.sprite, fox, copied ? 'advanced' : undefined);
+      effects?.start({ type: 'dashStart', x: fox.x, y: fox.y, ...fox.dash, grounded: fox.motion !== 'air' }, target.sprite);
       this.sfx.play('dash', 0.17, 0.84);
-    } else if (event) {
+    } else if (event === 'jump' || event === 'land') {
       this.groundDust.emit(this.map.surfaces, event, fox.x, fox.y, fox.facing, fox.vx);
       if (event === 'land') this.sfx.footstep(surfaceAtFeet(this.map.surfaces, fox.x, fox.y), 'land');
     }
+    if (previousDash && !fox.dash) {
+      effects?.end({ type: 'dashEnd', x: fox.x, y: fox.y, ...previousDash,
+        grounded: fox.motion !== 'air', contact: event === 'land' ? 'floor' : null }, target.sprite);
+    } else if (fox.dash) effects?.advance(fox.x, fox.y, target.sprite);
     const { cast, blueHit, summon, summonAdvanced } = pattern.step(FIXED_STEP, { x: fox.x, y: fox.y - 42 },
       { x: state.x, y: state.y - 36 }, TEST_BOSS.y, this.map.width, this.player.bodyBounds(), fox.readyToCast);
     if (cast) this.sfx.play('throw', 0.22, 0.72);
@@ -1206,15 +1229,15 @@ export class TrainingScene extends Phaser.Scene {
     if (this.bossTarget) {
       const { x, sprite } = this.bossTarget;
       this.foxFireView?.update(this.foxFire, { x, y: sprite.y - 42 }, sprite.y);
-      this.foxFireView?.drawDash(this.bossTarget.health > 0 && this.player.state.hp > 0 ? this.kohaku : undefined);
     }
     if (this.advancedTarget) {
       const { x, sprite } = this.advancedTarget;
       this.advancedFireView?.update(this.advancedFire, { x, y: sprite.y - 42 }, sprite.y);
-      this.advancedFireView?.drawDash(this.player.state.hp > 0 ? this.advanced : undefined);
     }
     this.renderFoxMiko(dt);
     this.movementEffects.update(dt);
+    this.kohakuDashEffects?.update(dt);
+    this.advancedDashEffects?.update(dt);
     this.damageNumbers.update(dt);
     this.shurikenImpacts.update(dt);
     this.projectileEffects.clear();
@@ -1266,8 +1289,7 @@ export class TrainingScene extends Phaser.Scene {
       target.broken = Math.max(0, target.broken - dt);
       if (target.monster) {
         const alive = target.health > 0;
-        const fox = target === this.bossTarget ? this.kohaku : target === this.advancedTarget ? this.advanced : undefined;
-        target.sprite.setVisible(alive && !(fox?.dash && this.player.state.hp > 0));
+        target.sprite.setVisible(alive);
         target.shadow.setVisible(alive);
         if (!alive) continue;
         if ('attack' in target.monster) {

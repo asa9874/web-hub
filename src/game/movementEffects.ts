@@ -15,6 +15,7 @@ const STAMP_INTERVAL = 32;
 const ECHO_LIFE = 0.16;
 const BODY_CENTER = 40;
 type DashStart = Extract<PlayerEvent, { type: 'dashStart' }>;
+type EchoActor = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
 type DashEnd = Extract<PlayerEvent, { type: 'dashEnd' }>;
 
 interface Echo {
@@ -44,7 +45,7 @@ export class MovementEffects {
     this.lines = scene.add.graphics().setDepth(9.2);
   }
 
-  start(event: DashStart, actor: Phaser.GameObjects.Sprite): void {
+  start(event: DashStart, actor: EchoActor): void {
     if (this.reducedMotion) return;
     const { x, y, directionX: dx, directionY: dy } = event;
     this.path = { x, y, dx, dy, distance: 0, nextStamp: STAMP_INTERVAL };
@@ -54,7 +55,7 @@ export class MovementEffects {
     this.kick.y = dy * 1.8;
   }
 
-  advance(x: number, y: number, actor: Phaser.GameObjects.Sprite): void {
+  advance(x: number, y: number, actor: EchoActor): void {
     const path = this.path;
     if (!path) return;
     const distance = Math.hypot(x - path.x, y - path.y);
@@ -68,7 +69,7 @@ export class MovementEffects {
     path.x = x; path.y = y; path.distance = total;
   }
 
-  end(event: DashEnd, actor: Phaser.GameObjects.Sprite): void {
+  end(event: DashEnd, actor: EchoActor): void {
     if (this.reducedMotion) return;
     this.advance(event.x, event.y, actor);
     this.path = undefined;
@@ -87,10 +88,10 @@ export class MovementEffects {
     if (!this.reducedMotion) this.burst('airJump', x, y);
   }
 
-  private stamp(actor: Phaser.GameObjects.Sprite, x: number, y: number, dx: number, dy: number, length: number): void {
+  private stamp(actor: EchoActor, x: number, y: number, dx: number, dy: number, length: number): void {
     const image = this.scene.add.image(Math.round(x), Math.round(y), actor.texture.key, actor.frame.name)
       .setOrigin(actor.originX, actor.originY).setFlipX(dx === 0 ? actor.flipX : dx < 0)
-      .setDepth(9.4).setTintFill(length === 0 ? 0x9b73b4 : 0xc2a2df).setAlpha(0.42);
+      .setScale(actor.scaleX, actor.scaleY).setDepth(9.4).setTintFill(length === 0 ? 0x9b73b4 : 0xc2a2df).setAlpha(0.42);
     this.echoes.push({ image, age: 0, dx, dy, length });
   }
 

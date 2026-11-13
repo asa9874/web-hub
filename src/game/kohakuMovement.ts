@@ -1,4 +1,6 @@
 import type { Surface } from './world.ts';
+import { DASH } from './controller.ts';
+import type { Shuriken } from './throwing.ts';
 
 const RUN_SPEED = 280;
 const ACCELERATION = 1800;
@@ -7,8 +9,10 @@ const EDGE_MARGIN = 28;
 const LAND_POSE = 0.05;
 const WAYPOINT_COLUMNS = [0.24, 0.5, 0.76];
 export const FOX_DASH_COOLDOWN = 2;
-export const FOX_DASH_DURATION = 0.22;
-const DASH_DISTANCE = 148;
+const DASH_DIRECTIONS = Array.from({ length: 8 }, (_, index) => ({
+  x: Math.round(Math.cos(index * Math.PI / 4)),
+  y: Math.round(Math.sin(index * Math.PI / 4)),
+}));
 
 type Motion = 'idle' | 'run' | 'air';
 interface Route { x: number; surface: Surface }
@@ -30,7 +34,7 @@ export class KohakuMovement {
   landingPose = 0;
   private readonly floors: Surface[];
   dashCooldown = 0;
-  dash?: { start: number; end: number; elapsed: number; lift: number; reason: 'travel' | 'shuriken' };
+  dash?: { directionX: number; directionY: number; remaining: number; reason: 'travel' | 'shuriken' };
   private travelDashIn = 3.5 + Math.random() * 2.5;
   private surface: Surface;
   private route?: Route;
@@ -52,26 +56,27 @@ export class KohakuMovement {
   }
 
   get readyToCast(): boolean { return !this.dash && this.motion === 'idle'; }
-  get canDash(): boolean { return !this.dash && this.motion !== 'air' && this.dashCooldown === 0; }
+  get canDash(): boolean { return !this.dash && this.dashCooldown === 0; }
   get destination(): { x: number; y: number } | null {
     return this.waypoint ? { x: this.waypoint.x, y: this.waypoint.surface.y } : null;
   }
 
-  step(dt: number, player: Opponent, hold: boolean, partner?: KohakuMovement, threatX?: number): 'jump' | 'land' | 'dash' | undefined {
+  step(dt: number, player: Opponent, hold: boolean, partner?: KohakuMovement, threat?: Shuriken): 'jump' | 'land' | 'dash' | undefined {
     this.poseAge += dt;
     this.landingPose = Math.max(0, this.landingPose - dt);
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     this.travelDashIn = Math.max(0, this.travelDashIn - dt);
-    if (this.dash) {
-      this.advanceDash(dt);
-      return;
+    if (this.dash) return this.advanceDash(dt);
+    if (!hold && this.canDash && threat) {
+      const candidates = DASH_DIRECTIONS.filter(direction => direction.y <= 0 || this.motion === 'air');
+      const alignment = (direction: { x: number; y: number }) =>
+        Math.abs(direction.x * threat.directionX + direction.y * threat.directionY) / Math.hypot(direction.x, direction.y);
+      candidates.sort((a, b) => alignment(a) - alignment(b)
+        || Math.sign(threat.x - this.x) * (b.x - a.x));
+      this.route ??= this.chooseRoute(player, partner);
+      if (candidates.some(direction => this.startDash(direction.x, direction.y, 'shuriken'))) return 'dash';
     }
     if (this.motion === 'air') return this.fly(dt);
-    if (!hold && this.canDash && threatX !== undefined) {
-      // Cross over the projectile while airborne so it cannot catch the dash from behind.
-      const toward = this.x >= threatX ? -1 : 1;
-      if (this.startDash(toward, 'shuriken') || this.startDash(-toward, 'shuriken')) return 'dash';
-    }
     if (hold) {
       this.route = undefined;
       this.vx -= clamp(this.vx, -ACCELERATION * dt, ACCELERATION * dt);
@@ -81,9 +86,11 @@ export class KohakuMovement {
     }
     if (!this.route) this.route = this.chooseRoute(player, partner);
     const route = this.route;
-    if (!this.pursuit && this.canDash && this.travelDashIn === 0 && route.surface === this.surface
-      && Math.abs(route.x - this.x) >= DASH_DISTANCE + 24
-      && this.startDash(Math.sign(route.x - this.x), 'travel')) return 'dash';
+    const routeX = route.x - this.x;
+    const routeY = route.surface.y - this.y;
+    if (!this.pursuit && this.canDash && this.travelDashIn === 0
+      && (Math.abs(routeX) >= DASH.distance + 24 || routeY !== 0)
+      && this.startDash(Math.abs(routeX) >= 90 ? Math.sign(routeX) : 0, Math.sign(routeY), 'travel')) return 'dash';
     if (route.surface !== this.surface) {
       // Enter the overlap before jumping or dropping through a one-way platform.
       const entry = this.safeX(route.surface, this.x);
@@ -107,36 +114,46 @@ export class KohakuMovement {
     if (Math.abs(x - this.x) > 6) this.facing = x > this.x ? 1 : -1;
   }
 
-  private startDash(direction: number, reason: 'travel' | 'shuriken'): boolean {
-    const end = this.safeX(this.surface, this.x + direction * DASH_DISTANCE);
-    if (Math.abs(end - this.x) < 55) return false;
-    const left = Math.min(this.x, end), right = Math.max(this.x, end);
-    let lift = reason === 'shuriken' ? 72 : 10;
-    for (const floor of this.floors) {
-      if (floor.y < this.y && floor.x < right && floor.x + floor.width > left) {
-        lift = Math.min(lift, Math.max(0, this.y - floor.y - 4));
-      }
-    }
-    this.dash = { start: this.x, end, elapsed: 0, lift, reason };
+  private startDash(x: number, y: number, reason: 'travel' | 'shuriken'): boolean {
+    const length = Math.hypot(x, y);
+    if (length === 0 || (y < 0 && this.y <= this.floors.at(-1)!.y - 130)) return false;
+    const floor = this.floors[0];
+    if (x !== 0 && Math.abs(this.safeX(floor, this.x + x * 40) - this.x) < 12) return false;
+    this.dash = { directionX: x / length, directionY: y / length, remaining: DASH.distance, reason };
     this.dashCooldown = FOX_DASH_COOLDOWN;
     this.travelDashIn = 3.5 + Math.random() * 2.5;
-    this.facing = end > this.x ? 1 : -1;
+    if (x !== 0) this.facing = x > 0 ? 1 : -1;
     this.landingPose = 0;
     this.vx = 0;
     return true;
   }
 
-  private advanceDash(dt: number): void {
+  private advanceDash(dt: number): 'land' | undefined {
     const dash = this.dash!;
-    dash.elapsed += dt;
-    const progress = Math.min(1, dash.elapsed / FOX_DASH_DURATION);
-    this.x = dash.start + (dash.end - dash.start) * (1 - (1 - progress) ** 1.35);
-    // Lift the actual hitbox during evasion and stay on the source floor.
-    this.y = this.surface.y - dash.lift * 4 * progress * (1 - progress);
-    if (progress === 1) {
+    const travel = Math.min(dash.remaining, DASH.speed * dt);
+    const previousX = this.x, previousY = this.y;
+    const nextX = previousX + dash.directionX * travel;
+    this.x = this.safeX(this.floors[0], nextX);
+    this.y = Math.max(this.floors.at(-1)!.y - 130, previousY + dash.directionY * travel);
+    dash.remaining -= travel;
+    const landing = this.floors.reduce<Surface | undefined>((nearest, floor) => {
+      if (dash.directionY <= 0 || floor.y < previousY || floor.y > this.y
+        || (floor === this.surface && previousY === floor.y && floor.kind === 'platform')) return nearest;
+      const fraction = (floor.y - previousY) / (this.y - previousY);
+      const crossingX = previousX + (this.x - previousX) * fraction;
+      return this.contains(floor, crossingX) && (!nearest || floor.y < nearest.y) ? floor : nearest;
+    }, undefined);
+    if (landing) {
+      const fraction = (landing.y - previousY) / (this.y - previousY);
+      this.x = previousX + (this.x - previousX) * fraction;
       this.dash = undefined;
-      this.pose('run');
+      this.land(landing);
+      return 'land';
     }
+    if (dash.remaining > 0 && this.x === nextX && this.y === previousY + dash.directionY * travel) return;
+    this.dash = undefined;
+    this.vy = 0;
+    this.pose(this.y === this.surface.y && this.contains(this.surface, this.x) ? 'run' : 'air');
   }
 
   private chooseRoute(player: Opponent, partner?: KohakuMovement): Route {
@@ -181,7 +198,7 @@ export class KohakuMovement {
 
   private fly(dt: number): 'land' | undefined {
     const route = this.route!;
-    this.steer(dt, route.x, route.surface, false);
+    this.steer(dt, route.x, this.floors[0], false);
     const previousY = this.y;
     this.y += this.vy * dt + GRAVITY * dt * dt / 2;
     this.vy += GRAVITY * dt;
@@ -192,6 +209,11 @@ export class KohakuMovement {
       if (surface.y > previousY && surface.y <= this.y && this.contains(surface, this.x)) floor = surface;
     }
     if (!floor) return;
+    this.land(floor);
+    return 'land';
+  }
+
+  private land(floor: Surface): void {
     this.y = floor.y;
     this.surface = floor;
     this.vy = 0;
@@ -199,7 +221,6 @@ export class KohakuMovement {
     this.route = undefined;
     this.landingPose = LAND_POSE;
     this.pose('run');
-    return 'land';
   }
 
   private steer(dt: number, x: number, surface: Surface, grounded = true): boolean {
