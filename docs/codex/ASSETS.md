@@ -40,6 +40,8 @@
 
 ## 보스 디자인 — 흰여우 수인 무녀 코하쿠
 
+- [코하쿠 달리기 v1](../../assets/characters/white-fox-miko/run-v1/generation-notes.md)은 256×384, 8장, 0.5초 반복이다. 기존 걷기와 발 앵커·배율·팔레트를 공유한다.
+
 - [코하쿠 점프 v1](../../assets/characters/white-fox-miko/jump-v1/generation-notes.md)은 256×384, 8장, 발 앵커 (125,375)다. 투명 시트와 점프 궤적을 얹은 확인용 GIF를 저장했다.
 
 - [여우신 신사 장식 6종](../../assets/environment/fox-shrine/generation-notes.md)은 보스존 후경에서 사용하는 투명 PNG다. 본전·도리이·여우 석상·돌등롱·정화대·에마 걸이가 있다.

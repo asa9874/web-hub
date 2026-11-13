@@ -1,0 +1,53 @@
+{
+  "image": "run-right-sheet.png",
+  "frameWidth": 256,
+  "frameHeight": 384,
+  "frameCount": 8,
+  "columns": 8,
+  "anchor": [
+    125,
+    375
+  ],
+  "silhouetteHeight": 335,
+  "visibleHeight": 68,
+  "facing": "right",
+  "loop": true,
+  "duration": 500,
+  "paletteColors": 128,
+  "colorReference": "../idle-v1/generated-source.png",
+  "colorNormalization": "opaque RGB histogram matching, shared reference palette, no dithering",
+  "frames": [
+    {
+      "index": 0,
+      "duration": 70
+    },
+    {
+      "index": 1,
+      "duration": 65
+    },
+    {
+      "index": 2,
+      "duration": 60
+    },
+    {
+      "index": 3,
+      "duration": 55
+    },
+    {
+      "index": 4,
+      "duration": 70
+    },
+    {
+      "index": 5,
+      "duration": 65
+    },
+    {
+      "index": 6,
+      "duration": 60
+    },
+    {
+      "index": 7,
+      "duration": 55
+    }
+  ]
+}

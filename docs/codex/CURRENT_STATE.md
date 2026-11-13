@@ -1,6 +1,6 @@
 # 현재 작업 상태
 
-갱신일: 2026-11-12 (Asia/Seoul). 다음 작업자는 작업 종료 때 이 문서도 갱신한다.
+갱신일: 2026-11-13 (Asia/Seoul). 다음 작업자는 작업 종료 때 이 문서도 갱신한다.
 
 ## PC 이동과 전투 조작
 
@@ -27,6 +27,7 @@
 - [Idle 애니메이션 v1](../../assets/characters/white-fox-miko/idle-animation-v1/generation-notes.md)은 6프레임·2.88초 루프로 작은 숨쉬기와 눈깜빡임을 재생한다. 최초 도트 기준의 밝기 보정과 공통 128색 팔레트로 프레임 간 색상 흔들림을 줄였다. 첫·끝은 동일한 기준 도트다.
 - [걷기 v1](../../assets/characters/white-fox-miko/walk-v1/generation-notes.md)은 8프레임·0.96초 루프다. 팔 움직임을 작게 유지하고 수직 빗자루를 든 채 발을 교대한다. Idle과 같은 배율·앵커·기준 팔레트를 쓴다.
 - [점프 v1](../../assets/characters/white-fox-miko/jump-v1/generation-notes.md)은 수직 빗자루를 든 채 도약·상승·정점·낙하·착지하는 8프레임 에셋이다. 보스의 점프 동작 연결은 다음 단계다.
+- [달리기 v1](../../assets/characters/white-fox-miko/run-v1/generation-notes.md)은 한 손으로 빗자루를 세워 든 8프레임·0.5초 루프 에셋이다. 접지와 공중 자세의 발 높이를 구분한다.
 - 여우 무녀는 기본 `/?map=boss`에 높이 68px로 배치된다. 모모와 같은 `NpcRoam`으로 중심 x=758에서 ±72px 안을 최대 25px/s로 걷거나 1.6~3.4초 쉰다. 대화 중에는 멈춰 설월을 바라본다. 일시정지는 위치·프레임을 유지하고 R은 시작 위치와 대기를 초기화한다. 이동하는 그림자·몸체 피격 판정도 같은 x를 따른다.
 - `/?map=boss&bossPreview=fox`는 전투 없는 자율 보행 확인이다. `&foxMotion=idle`은 고정 Idle, `&foxMotion=walk`는 기존 왕복 걷기 미리보기다. [이전 정적 배치 사진](../../recordings/fox-miko-placement-v1.png).
 - 테스트 맵 오른쪽 **보스존** 포탈 앞에서 `E`로 **테스트보스**에 입장한다. 확정 v4 초상화를 보스 대화와 하단 원형 프로필에도 사용한다.
