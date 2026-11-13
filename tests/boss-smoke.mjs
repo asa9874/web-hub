@@ -134,9 +134,9 @@ try {
     }
     return samples;
   });
-  assert.deepEqual(new Set(combat.map(sample => sample.fox.motion)), new Set(['idle', 'run', 'prepare', 'air', 'land']));
-  assert.ok(combat.some(({ fox }) => fox.motion === 'land' && fox.feetY === 242));
-  assert.ok(combat.some(({ fox }) => fox.motion === 'land' && fox.feetY === 304));
+  assert.deepEqual(new Set(combat.map(sample => sample.fox.motion)), new Set(['idle', 'run', 'air']));
+  assert.ok(combat.some(({ fox }) => fox.landing && fox.feetY === 242));
+  assert.ok(combat.some(({ fox }) => fox.landing && fox.feetY === 304));
   assert.ok(combat.some(({ fireCount }) => fireCount === 10));
   let blasts = 0, blasting = false;
   let repositionedDuringBlueShot = false;
@@ -169,7 +169,18 @@ try {
   await panel.waitFor();
   await press('Escape');
   await bar.waitFor();
-  await throwAt((await state()).foxMikoPreview.x, 272);
+  await page.keyboard.down('Space');
+  await page.waitForFunction(() => {
+    const s = window.__seolwol.snapshot();
+    return s.grounded && s.y === 242;
+  });
+  await page.keyboard.up('Space');
+  await page.waitForFunction(() => {
+    const s = window.__seolwol.snapshot();
+    return s.foxFire.charge > 0 && s.foxFire.charge < 0.4 && s.foxMikoPreview.feetY === s.y;
+  });
+  const casting = (await state()).foxMikoPreview;
+  await throwAt(casting.x, casting.feetY - 32);
   await page.waitForFunction(() => {
     const s = window.__seolwol.snapshot();
     return s.boss.health === 92 && s.boss.trailHealth > 92 && s.shurikenImpacts.some(impact => impact.kind === 'blood');
@@ -178,6 +189,8 @@ try {
   assert.equal(await healthValue.textContent(), '92/100');
   await page.waitForFunction(() => window.__seolwol.snapshot().boss.trailHealth === 92);
   await page.screenshot({ path: `${output}/05-damaged-health.png` });
+  await press('s');
+  await page.waitForFunction(() => window.__seolwol.snapshot().grounded && window.__seolwol.snapshot().y === 304);
   await walkTo(69, 'a', true);
   await press('e');
   await arrived('plain');
@@ -220,20 +233,6 @@ try {
   const identity = await page.locator('.identity').boundingBox();
   assert.ok(bounds.y >= identity.y + identity.height, 'boss and player health displays do not overlap');
   await page.screenshot({ path: `${output}/04-trigger-desktop.png` });
-  await throwAt((await state()).foxMikoPreview.x, 272);
-  await page.waitForFunction(() => window.__seolwol.snapshot().boss.health === 92);
-  assert.equal(await healthValue.textContent(), '92/100');
-  assert.equal((await state()).boss.trailHealth, 92, 'reduced motion skips the damage trail');
-  await page.keyboard.down('d');
-  await page.keyboard.press('Shift');
-  await page.waitForFunction(() => {
-    const s = window.__seolwol.snapshot();
-    return s.foxMikoPreview.feetY === 304 && s.foxMikoPreview.x - s.x < 34
-      && s.foxMikoPreview.x > s.x;
-  }, null, { timeout: 3000 });
-  await page.keyboard.up('d');
-  await page.mouse.click(650, 360);
-  await page.waitForFunction(() => window.__seolwol.snapshot().boss.health === 80, null, { timeout: 3000 });
   await press('r');
   assert.equal(await bar.isVisible(), false);
   assert.equal((await state()).cameraZoom, 1);

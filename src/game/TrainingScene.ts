@@ -479,6 +479,7 @@ export class TrainingScene extends Phaser.Scene {
         visibleHeight: FOX_MIKO_IDLE.visibleHeight, facing: this.foxMiko.flipX ? -1 : 1,
         frame: Number(this.foxMiko.frame.name),
         motion: this.bossStarted && this.kohaku ? this.kohaku.motion : this.foxMiko.texture.key === FOX_MIKO_WALK.key ? 'walk' : 'idle',
+        landing: Boolean(this.bossStarted && this.kohaku?.motion !== 'air' && this.kohaku?.landingPose),
         shadowX: this.foxMikoShadow?.x,
         shadowY: this.foxMikoShadow?.y,
         roam: this.foxRoam ? { ...this.foxRoam.state, ...this.foxRoam.config } : null,
@@ -982,17 +983,18 @@ export class TrainingScene extends Phaser.Scene {
   private renderFoxMiko(dt: number): void {
     if (!this.foxMiko) return;
     if (this.bossStarted && this.kohaku) {
-      const { motion, poseAge, vy } = this.kohaku;
-      if (motion === 'run') {
-        this.foxMiko.setTexture(FOX_MIKO_RUN.key, timedFrame(FOX_MIKO_RUN.frames, poseAge * 1200, true));
-      } else if (motion === 'idle') {
-        this.foxMiko.setTexture(FOX_MIKO_IDLE.key, this.reducedMotion ? 0 : timedFrame(FOX_MIKO_IDLE.frames, poseAge * 1000, true));
-      } else {
+      const { motion, poseAge, vy, landingPose } = this.kohaku;
+      if (motion === 'air') {
         const { phases } = FOX_MIKO_JUMP;
-        const frame = motion === 'prepare' ? phases.prepare[0] : motion === 'land' ? phases.land[0]
-          : poseAge < 0.07 && vy < 0 ? phases.takeoff[0]
+        const frame = poseAge < 0.07 && vy < 0 ? phases.takeoff[0]
           : vy < -80 ? phases.rise[0] : vy < 70 ? phases.apex[0] : phases.fall[Number(vy > 240)];
         this.foxMiko.setTexture(FOX_MIKO_JUMP.key, frame);
+      } else if (landingPose > 0) {
+        this.foxMiko.setTexture(FOX_MIKO_JUMP.key, FOX_MIKO_JUMP.phases.land[0]);
+      } else if (motion === 'run') {
+        this.foxMiko.setTexture(FOX_MIKO_RUN.key, timedFrame(FOX_MIKO_RUN.frames, poseAge * 1200, true));
+      } else {
+        this.foxMiko.setTexture(FOX_MIKO_IDLE.key, this.reducedMotion ? 0 : timedFrame(FOX_MIKO_IDLE.frames, poseAge * 1000, true));
       }
       return;
     }
@@ -1035,10 +1037,7 @@ export class TrainingScene extends Phaser.Scene {
     }
     const { cast, blueHit } = this.foxFire.step(FIXED_STEP, { x: fox.x, y: fox.y - 42 },
       { x: state.x, y: state.y - 36 }, TEST_BOSS.y, this.map.width, this.player.bodyBounds(), fox.readyToCast);
-    if (cast) {
-      fox.recover();
-      this.sfx.play('throw', 0.22, 0.72);
-    }
+    if (cast) this.sfx.play('throw', 0.22, 0.72);
     const blast = this.foxFire.blueBlast;
     if (blast && blast.age < FIXED_STEP) {
       this.sfx.play('finisher', 0.22, 0.8);
