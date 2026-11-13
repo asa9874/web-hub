@@ -32,7 +32,7 @@ export class KohakuMovement {
   private flank = false;
   private crossCooldown = 0;
 
-  constructor(surfaces: readonly Surface[], spawn: { x: number; y: number }) {
+  constructor(surfaces: readonly Surface[], spawn: { x: number; y: number }, private readonly pursuit = false) {
     this.x = spawn.x;
     this.y = spawn.y;
     this.floors = surfaces.filter(surface => surface.kind === 'ground' || surface.kind === 'platform')
@@ -85,6 +85,11 @@ export class KohakuMovement {
     const playerLevel = this.floors.findIndex(surface => surface.y === player.lastGroundY);
     const dx = this.x - player.x;
     const side = Math.sign(dx) || -this.facing;
+    if (this.pursuit) {
+      const nextLevel = playerLevel < 0 ? level : level + Math.sign(playerLevel - level);
+      const surface = this.floors[nextLevel];
+      return { x: this.safeX(surface, player.x + side * 26), surface };
+    }
     const otherSide = this.safeX(this.surface, player.x - side * 96);
     if (playerLevel === level && this.crossCooldown === 0 && Math.abs(dx) < 106 && Math.abs(otherSide - player.x) >= 64) {
       return { x: otherSide, surface: this.surface, cross: true };

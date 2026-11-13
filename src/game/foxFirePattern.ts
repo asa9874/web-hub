@@ -38,6 +38,7 @@ export class FoxFirePattern {
   private serial = 0;
   private castOrigin?: AimPoint;
   private blueShots = 0;
+  private nextPattern: 'homing' | 'blue' | 'clone' = 'homing';
   private castAge = Infinity;
 
   get blueBlast() {
@@ -72,6 +73,7 @@ export class FoxFirePattern {
     this.castOrigin = undefined;
     this.castAge = Infinity;
     this.blueShots = 0;
+    this.nextPattern = 'homing';
     this.blueTarget = undefined;
     this.bolt = undefined;
   }
@@ -97,7 +99,7 @@ export class FoxFirePattern {
         this.blueTarget = undefined;
       }
     }
-    if (this.blueShots > 0 && this.charge > 0 && !this.blueTarget) {
+    if (this.nextPattern === 'blue' && this.charge > 0 && !this.blueTarget) {
       this.blueTarget = { ...player };
     }
     for (const fire of this.fires) {
@@ -130,8 +132,14 @@ export class FoxFirePattern {
       this.bolt = { start: { ...origin }, target: this.blueTarget, age: 0, travel };
       this.blueShots--;
       if (this.blueShots > 0) this.untilCast = travel + BLUE_FUSE + BLUE_BLAST_TIME + BLUE_SHOT_GAP + TELEGRAPH_TIME;
+      else this.nextPattern = 'clone';
       return { cast: true, blueHit };
     }
+    if (this.nextPattern === 'clone') {
+      this.nextPattern = 'homing';
+      return { cast: true, blueHit, summon: true };
+    }
+    this.nextPattern = 'blue';
     this.blueShots = BLUE_SHOT_COUNT;
     this.fires = Array.from({ length: COUNT }, (_, i) => ({
       ...origin, id: --this.serial, heading: -Math.PI + 0.13 + (Math.PI - 0.26) * i / (COUNT - 1),

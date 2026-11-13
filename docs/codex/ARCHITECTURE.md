@@ -27,7 +27,7 @@
 | `src/game/world.ts`, `maps.ts` | 충돌면·재질·시작점·맵 선택 |
 | `src/game/mapTravel.ts` | 연결된 경계의 근접·바깥 방향 이동 판정 |
 | `src/game/bossEncounter.ts`, `bossScenery.ts` | 여우 무녀 설정·대사·자율 보행 범위, 대화/접지 시작 조건, 체력바 충전·피해 잔상, 보스존 배경·포탈 |
-| `src/game/kohakuMovement.ts`, `foxFirePattern.ts` | 보스 전투 중 층 선택·달리기·점프·접지, 착지 후 여우불 시전 및 연속 발사. 장면은 고정 스텝에서 피격 범위·스프라이트·그림자를 연결 |
+| `src/game/kohakuMovement.ts`, `foxFirePattern.ts`, `kohakuSpirit.ts` | 코하쿠와 분신의 발판 이동, 여우불 및 분신 시전 순서, 분신의 스프라이트 팔레트·수명·공격 설정. 장면은 고정 스텝에서 피격 범위·그림자와 분신의 생성을 연결 |
 | `src/game/cameraFraming.ts` | 화면 배율과 월드 초점 전환, 가시 범위 계산, 화면 고정 레이어 |
 | `src/game/plainScenery.ts` | 단차 없는 테스트 맵 배경 |
 | `src/game/monsters.ts` | 몬스터 종류별 체력·접촉 피해·몸체·그림 설정 |

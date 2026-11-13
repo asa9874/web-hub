@@ -6,6 +6,9 @@ export const MONSTERS = {
     maxHealth: TEST_BOSS.health, width: 26, height: 60,
     texture: TEST_BOSS.texture, tint: 0xffffff,
   },
+  kohakuClone: {
+    maxHealth: 16, width: 26, height: 60, texture: TEST_BOSS.texture, tint: 0xffffff,
+  },
   woodenDummy: {
     maxHealth: 60, contactDamage: 10, width: 26, height: 60,
     texture: 'training-dummy', tint: 0xe4b1c8,

@@ -7,9 +7,10 @@ const FRAMES = { idle: 0, windup: 1, strike: 2, recovery: 3 };
 export function renderMonsterAttack(
   sprite: Phaser.GameObjects.Image, effects: Phaser.GameObjects.Graphics,
   attack: MonsterAttack | null, strike: MonsterStrike, reducedMotion: boolean,
+  spirit = false,
 ): void {
   const phase = monsterAttackPhase(attack, strike);
-  sprite.setFrame(FRAMES[phase]);
+  if (!spirit) sprite.setFrame(FRAMES[phase]);
   if (!attack) return;
   const { facing, elapsed } = attack;
   sprite.setFlipX(facing < 0);
@@ -17,11 +18,11 @@ export function renderMonsterAttack(
     const bounds = monsterStrikeBounds(sprite.x, sprite.y, facing, strike);
     const strength = reducedMotion ? 0.55 : 0.28 + (elapsed / strike.windup) ** 2 * 0.58;
     const edge = facing === 1 ? bounds.x + bounds.width : bounds.x;
-    effects.fillStyle(0xd66f77, strength);
+    effects.fillStyle(spirit ? 0x60b8ff : 0xd66f77, strength);
     effects.fillRect(bounds.x, sprite.y + 1, bounds.width, 2);
-    effects.fillStyle(0xffb38e, strength);
+    effects.fillStyle(spirit ? 0xd0f9ff : 0xffb38e, strength);
     effects.fillRect(edge - 1, sprite.y - 2, 2, 5);
-  } else if (phase === 'strike' && !reducedMotion) {
+  } else if (phase === 'strike' && (spirit || !reducedMotion)) {
     const progress = (elapsed - strike.windup) / strike.active;
     const tip = -0.95 + progress * 1.95;
     const start = tip - 0.75;
@@ -36,7 +37,7 @@ export function renderMonsterAttack(
       inner.push({ x: sprite.x + facing * (strike.reach - thickness) * cosine,
         y: sprite.y - 45 + (34 - thickness) * sine });
     }
-    effects.fillStyle(0xf7ad94, 0.85 - progress * 0.54);
+    effects.fillStyle(spirit ? 0xa2ecff : 0xf7ad94, 0.85 - progress * 0.54);
     effects.fillPoints(outer.concat(inner.reverse()), true);
   }
 }

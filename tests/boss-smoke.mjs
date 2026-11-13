@@ -124,12 +124,12 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem('seolwol-dialogue-mode')), 'floating');
   await page.screenshot({ path: `${output}/03-health.png` });
   const combat = await page.evaluate(async () => {
-    const samples = [], end = performance.now() + 18500;
+    const samples = [], end = performance.now() + 23500;
     while (performance.now() < end) {
       const state = window.__seolwol.snapshot();
       const { charge, fires, blueTarget, blueBlast, blueFlight } = state.foxFire;
       samples.push({ fox: state.foxMikoPreview, target: state.monsters.find(monster => monster.kind === 'foxMiko'),
-        charge, fireCount: fires.length, blueTarget, blueBlast, blueFlight });
+        charge, fireCount: fires.length, blueTarget, blueBlast, blueFlight, spirit: state.kohakuSpirit });
       await new Promise(requestAnimationFrame);
     }
     return samples;
@@ -154,6 +154,12 @@ try {
   }
   assert.equal(blasts, 3);
   assert.ok(repositionedDuringBlueShot);
+  const summoned = combat.find(({ spirit }) => spirit);
+  assert.ok(summoned);
+  assert.equal(summoned.spirit.health, 16);
+  assert.ok(Math.abs(summoned.spirit.y - summoned.fox.feetY) < 8);
+  assert.ok(Math.abs(summoned.spirit.x - summoned.fox.x) < 20);
+  assert.ok(combat.some(({ spirit, fox }) => spirit && Math.abs(spirit.x - fox.x) > 32 && spirit.texture.endsWith('-spirit')));
   await page.screenshot({ path: `${output}/04-combat.png` });
   const canvas = await page.locator('#game canvas').boundingBox();
   const portal = await page.locator('.test-zone-title', { hasText: '테스트 맵' }).boundingBox();
@@ -246,7 +252,7 @@ try {
   assert.equal(preview.feetY, 304);
   assert.equal(await bar.isVisible(), false);
   assert.deepEqual(errors, []);
-  console.log('Desktop boss portal, fox run, jump/drop, landing, two cast patterns, moving hitbox, dialogue, pause/reset, HUD, zoom and ground trigger passed.');
+  console.log('Desktop boss portal, movement, three patterns, moving hitbox, dialogue, pause/reset, HUD, zoom and ground trigger passed.');
 } finally {
   await browser?.close();
   await server.close();

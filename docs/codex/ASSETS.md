@@ -43,6 +43,7 @@
 - 보스전의 [코하쿠 달리기 v2](../../assets/characters/white-fox-miko/run-v2/generation-notes.md)는 256×384, 8장, 0.5초 반복이다. 기존 걷기와 발 앵커·배율·팔레트를 공유한다. [v1](../../assets/characters/white-fox-miko/run-v1/generation-notes.md)은 제작 기록으로 보존한다.
 
 - 보스전의 [코하쿠 점프 v1](../../assets/characters/white-fox-miko/jump-v1/generation-notes.md)은 256×384, 8장, 발 앵커 (125,375)다. 공중 프레임은 속도, 착지 프레임은 접지 여부로 선택한다.
+- 식신분신은 코하쿠의 대기·달리기·점프 시트에 게임에서 푸른 팔레트를 적용한다. 소환·피격·소멸은 기존 [여우불 불티](../../assets/effects/kohaku-fox-fire/generation-notes.md)를 재생한다.
 
 - [여우신 신사 장식 6종](../../assets/environment/fox-shrine/generation-notes.md)은 보스존 후경에서 사용하는 투명 PNG다. 본전·도리이·여우 석상·돌등롱·정화대·에마 걸이가 있다.
 
