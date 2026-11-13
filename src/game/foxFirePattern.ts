@@ -14,6 +14,7 @@ const COUNT = 10;
 const RADIUS = 8;
 export const FOX_FIRE_LIFETIME = 4.8;
 const TOP_SPEED = 206;
+const CEILING_MARGIN = 270;
 const CAST_INTERVAL = 7.2;
 const TELEGRAPH_TIME = 0.76;
 const BLUE_SHOT_COUNT = 3;
@@ -57,6 +58,9 @@ export class FoxFirePattern {
   }
 
   get charge(): number { return Math.max(0, 1 - this.untilCast / TELEGRAPH_TIME); }
+  get holdingPosition(): boolean {
+    return this.untilCast <= TELEGRAPH_TIME || (this.blueShots > 0 && this.blueShots < BLUE_SHOT_COUNT);
+  }
 
   get burst(): (AimPoint & { age: number }) | undefined {
     if (this.castOrigin && this.castAge < FOX_FIRE_BURST_TIME) return { ...this.castOrigin, age: this.castAge };
@@ -72,8 +76,10 @@ export class FoxFirePattern {
     this.bolt = undefined;
   }
 
-  step(dt: number, origin: AimPoint, player: AimPoint, floorY: number, worldWidth: number, body?: HitBounds) {
-    this.untilCast -= dt;
+  step(dt: number, origin: AimPoint, player: AimPoint, floorY: number, worldWidth: number,
+    body: HitBounds, readyToCast: boolean) {
+    // Let Kohaku finish landing before starting the full, stationary warning.
+    this.untilCast = readyToCast ? this.untilCast - dt : Math.max(TELEGRAPH_TIME, this.untilCast - dt);
     this.castAge += dt;
     let blueHit = false;
     if (this.bolt) {
@@ -112,7 +118,8 @@ export class FoxFirePattern {
       fire.x += Math.cos(fire.heading) * speed * dt;
       fire.y = Math.min(floorY - 11, fire.y + Math.sin(fire.heading) * speed * dt);
     }
-    this.fires = this.fires.filter(fire => fire.age < FOX_FIRE_LIFETIME && fire.x > -20 && fire.x < worldWidth + 20 && fire.y > -115);
+    const ceiling = Math.min(floorY - CEILING_MARGIN, player.y - CEILING_MARGIN, origin.y - CEILING_MARGIN);
+    this.fires = this.fires.filter(fire => fire.age < FOX_FIRE_LIFETIME && fire.x > -20 && fire.x < worldWidth + 20 && fire.y > ceiling);
     if (this.untilCast > 0) return { cast: false, blueHit };
     this.untilCast = CAST_INTERVAL;
     this.castOrigin = { ...origin };

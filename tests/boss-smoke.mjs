@@ -123,24 +123,35 @@ try {
   await checkBossHud();
   assert.equal(await page.evaluate(() => localStorage.getItem('seolwol-dialogue-mode')), 'floating');
   await page.screenshot({ path: `${output}/03-health.png` });
-  const roaming = await page.evaluate(async () => {
-    const samples = [], end = performance.now() + 16000;
+  const combat = await page.evaluate(async () => {
+    const samples = [], end = performance.now() + 18500;
     while (performance.now() < end) {
       const state = window.__seolwol.snapshot();
-      samples.push({ fox: state.foxMikoPreview, target: state.monsters.find(monster => monster.kind === 'foxMiko') });
+      const { charge, fires, blueTarget, blueBlast } = state.foxFire;
+      samples.push({ fox: state.foxMikoPreview, target: state.monsters.find(monster => monster.kind === 'foxMiko'),
+        charge, fireCount: fires.length, blueTarget, blueBlast });
       await new Promise(requestAnimationFrame);
     }
     return samples;
   });
-  assert.deepEqual(new Set(roaming.map(sample => sample.fox.motion)), new Set(['idle', 'walk']));
-  assert.equal(new Set(roaming.filter(sample => sample.fox.motion === 'walk').map(sample => sample.fox.facing)).size, 2);
-  assert.equal(new Set(roaming.filter(sample => sample.fox.motion === 'walk').map(sample => sample.fox.frame)).size, 8);
-  for (const { fox, target } of roaming) {
-    assert.ok(fox.x >= 686 && fox.x <= 830);
-    assert.equal(fox.feetY, 304); assert.equal(fox.shadowY, 304);
+  assert.deepEqual(new Set(combat.map(sample => sample.fox.motion)), new Set(['idle', 'run', 'prepare', 'air', 'land']));
+  assert.ok(combat.some(({ fox }) => fox.motion === 'land' && fox.feetY === 242));
+  assert.ok(combat.some(({ fox }) => fox.motion === 'land' && fox.feetY === 304));
+  assert.ok(combat.some(({ fireCount }) => fireCount === 10));
+  let blasts = 0, blasting = false;
+  for (const { fox, target, charge, blueTarget, blueBlast } of combat) {
+    assert.ok(fox.x >= 28 && fox.x <= 1252);
+    assert.ok(fox.shadowY >= fox.feetY - 1);
     assert.equal(fox.x, fox.shadowX); assert.equal(fox.x, target.x);
     assert.equal(fox.bounds.x + fox.bounds.width / 2, fox.x);
+    assert.equal(fox.bounds.y + fox.bounds.height, fox.feetY);
+    if (charge > 0) assert.equal(fox.motion, 'idle', 'telegraph waits for contact and braking');
+    if (blueBlast && !blasting) blasts++;
+    blasting = Boolean(blueBlast);
+    if (blueTarget && charge > 0) assert.equal(fox.motion, 'idle');
   }
+  assert.equal(blasts, 3);
+  await page.screenshot({ path: `${output}/04-combat.png` });
   const canvas = await page.locator('#game canvas').boundingBox();
   const portal = await page.locator('.test-zone-title', { hasText: '테스트 맵' }).boundingBox();
   assert.ok(Math.abs(portal.x + portal.width / 2 - canvas.x - (56 - wide.cameraView.x) / wide.cameraView.width * canvas.width) < 2);
@@ -151,6 +162,10 @@ try {
     const aim = window.__seolwol.snapshot().aim;
     return aim && Math.abs(aim.x - x) < 2 && Math.abs(aim.y - y) < 2;
   }, target);
+  await page.waitForFunction(() => {
+    const s = window.__seolwol.snapshot();
+    return s.foxFire.charge > 0.1 && s.foxFire.charge < 0.5 && s.foxMikoPreview.y === 304;
+  });
   await throwAt((await state()).foxMikoPreview.x, 272);
   await page.waitForFunction(() => {
     const s = window.__seolwol.snapshot();
@@ -206,14 +221,28 @@ try {
   await page.waitForFunction(() => window.__seolwol.snapshot().boss.health === 92);
   assert.equal(await healthValue.textContent(), '92/100');
   assert.equal((await state()).boss.trailHealth, 92, 'reduced motion skips the damage trail');
+  await page.keyboard.down('d');
+  await page.waitForFunction(() => {
+    const s = window.__seolwol.snapshot();
+    return s.foxMikoPreview.feetY === 304 && s.foxMikoPreview.x - s.x < 34;
+  });
+  await page.keyboard.up('d');
+  await page.mouse.click(650, 360);
+  await page.waitForFunction(() => window.__seolwol.snapshot().boss.health === 80, null, { timeout: 3000 });
   await press('r');
   assert.equal(await bar.isVisible(), false);
   assert.equal((await state()).cameraZoom, 1);
   assert.equal((await state()).boss.health, 100);
   assert.equal((await state()).foxMikoPreview.motion, 'idle');
   assert.ok(Math.abs((await state()).foxMikoPreview.x - 758) < 1);
+  await load('map=boss&bossPreview=fox');
+  await page.waitForFunction(() => window.__seolwol.snapshot().foxMikoPreview.motion === 'walk');
+  const preview = (await state()).foxMikoPreview;
+  assert.ok(preview.x >= 686 && preview.x <= 830);
+  assert.equal(preview.feetY, 304);
+  assert.equal(await bar.isVisible(), false);
   assert.deepEqual(errors, []);
-  console.log('Desktop boss portal, fox idle/walk roaming and bounds, dialogue stop, pause/reset, moving hit target, HUD, zoom, ground trigger and reduced motion passed.');
+  console.log('Desktop boss portal, fox run, jump/drop, landing, two cast patterns, moving hitbox, dialogue, pause/reset, HUD, zoom and ground trigger passed.');
 } finally {
   await browser?.close();
   await server.close();

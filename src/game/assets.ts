@@ -30,6 +30,10 @@ import foxMikoUrl from '../../assets/characters/white-fox-miko/idle-animation-v1
 import foxMiko from '../../assets/characters/white-fox-miko/idle-animation-v1/idle-right.json';
 import foxMikoWalkUrl from '../../assets/characters/white-fox-miko/walk-v1/walk-right-sheet.png?url';
 import foxMikoWalk from '../../assets/characters/white-fox-miko/walk-v1/walk-right.json';
+import foxMikoRunUrl from '../../assets/characters/white-fox-miko/run-v2/run-right-sheet.png?url';
+import foxMikoRun from '../../assets/characters/white-fox-miko/run-v2/run-right.json';
+import foxMikoJumpUrl from '../../assets/characters/white-fox-miko/jump-v1/jump-right-sheet.png?url';
+import foxMikoJump from '../../assets/characters/white-fox-miko/jump-v1/jump-right.json';
 import foxMikoPortraitUrl from '../../assets/characters/white-fox-miko/portrait-v4-default/portrait.png?url';
 
 export const FOX_MIKO_PORTRAIT = foxMikoPortraitUrl;
@@ -39,6 +43,12 @@ export const FOX_MIKO_IDLE = {
 };
 export const FOX_MIKO_WALK = {
   key: 'fox-miko-walk-v1', url: foxMikoWalkUrl, ...foxMikoWalk,
+};
+export const FOX_MIKO_RUN = {
+  key: 'fox-miko-run-v2', url: foxMikoRunUrl, ...foxMikoRun,
+};
+export const FOX_MIKO_JUMP = {
+  key: 'fox-miko-jump-v1', url: foxMikoJumpUrl, ...foxMikoJump,
 };
 
 export const CHARACTER = {

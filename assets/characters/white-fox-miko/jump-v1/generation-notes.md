@@ -4,7 +4,7 @@
 
 - 준비, 도약, 상승, 정점, 하강 2장, 접지, 대기 복귀의 8프레임이다.
 - 256×384, 공통 앵커 (125,375), Idle과 동일한 게임 배율 68/335. 대기 첫 프레임의 팔레트로 통일하고 원본을 공통 크롭했다. 발 기준선 보정은 수직 이동만 사용했다. 마지막 프레임은 Idle과 픽셀이 같다.
-- [시트](jump-right-sheet.png), [JSON](jump-right.json), [접촉 시트](jump-right-contact.png), [GIF](jump-right-preview.gif). GIF의 상승·하강 이동은 재생 확인용이다. 실제 게임 연결 시 상승·정점·낙하는 이동 상태에 맞춰 선택하고 접지 후 착지 프레임을 재생한다.
+- [시트](jump-right-sheet.png), [JSON](jump-right.json), [접촉 시트](jump-right-contact.png), [GIF](jump-right-preview.gif). GIF의 상승·하강 이동은 재생 확인용이다. 보스전에서는 상승·정점·낙하를 이동 상태에 맞춰 선택하고 접지 후 착지 프레임을 재생한다.
 - 내보내기는 `python tools/sprite_pipeline.py normalize --input assets/characters/white-fox-miko/jump-v1/generated-source.png --seed assets/characters/white-fox-miko/idle-animation-v1/idle-01.png --out-dir .tmp/kohaku-jump-export --clip jump --frames 8 --columns 4 --cell 384 512 --crop 64 96 256 384 --size 256 384 --anchor 125 375 --durations 130,70,110,130,130,110,120,490 --alpha-threshold 128 --lock-last --no-loop`로 재현한다.
 
 ## 생성 프롬프트
