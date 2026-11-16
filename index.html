@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#eeeae3" />
+    <meta name="description" content="달빛 아래 신사를 지키는 흑백 2D 액션 플랫포머." />
+    <title>달그늘 · MOON INK</title>
+  </head>
+  <body>
+    <main class="stage" id="stage" aria-label="달그늘 게임 화면" tabindex="-1">
+      <div id="game"></div>
+      <div id="hud" class="hud" hidden>
+        <div class="health">
+          <img src="/art/portrait.webp" alt="" draggable="false" />
+          <div>
+            <span class="hud-label">체력</span>
+            <div class="hearts" id="hearts" role="img" aria-label="체력 4 / 4"></div>
+          </div>
+        </div>
+        <div class="objective">
+          <i aria-hidden="true"></i>
+          <span>슬라임</span>
+          <strong id="score">0 / 1</strong>
+        </div>
+      </div>
+      <div id="loading" class="overlay loading" role="status">신사로 가는 중…</div>
+      <div id="result" class="overlay" hidden>
+        <div class="result-panel">
+          <h1 id="result-title" aria-live="polite"></h1>
+          <button type="button" id="replay">다시 시작</button>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

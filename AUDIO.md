@@ -1,0 +1,48 @@
+# 달그늘 사운드 인수인계
+
+게임 사운드는 Phaser Sound Manager가 `public/audio/`의 로컬 파일에서 재생합니다. 효과음 WAV 42개, 환경음 루프 1개, 음악 루프 1개를 포함합니다. 두 루프는 Ogg와 MP3로 제공하며 브라우저가 지원하는 형식을 선택합니다. [라이선스 및 출처](public/audio/CREDITS.md)
+
+ElevenLabs 사운드 생성에는 계정과 API 키가 필요합니다. 이번 오디오에는 공개 다운로드가 가능한 CC0 원본을 사용했습니다. [ElevenLabs 스킬 요건](https://github.com/elevenlabs/skills/tree/main/sound-effects)
+
+## 재생과 비교
+
+`npm run dev`로 실행한 후 같은 주소의 `/soundboard.html`을 엽니다. 배포 빌드에도 독립 페이지로 포함됩니다. 사운드보드에서 효과음의 테이크 번호를 고르면 피치와 볼륨 랜덤화 없이 동일한 설정으로 비교할 수 있습니다. `무작위`는 게임과 같은 샘플 선택과 변화를 적용합니다.
+
+믹서의 UI, SFX, Ambience, Music은 현재 재생 중인 소리에도 적용됩니다. 변경한 볼륨은 같은 브라우저의 저장소에 기록되며 게임을 다시 열 때 불러옵니다. 게임은 첫 키 입력에서 배경음을 시작하고 `M`으로 전체 음소거를 전환합니다.
+
+## 구현
+
+- `src/audio/catalog.ts`에서 테이크 수, 기본 볼륨, 버스, 레이어 재생 지연, 큐별 중첩 제한과 우선순위를 편집합니다.
+- `src/audio/SFXManager.ts`가 Phaser 사운드를 생성, 시작, 종료합니다. Web Audio에서는 네 개의 GainNode를 사용하며 슬라이더 값은 제곱해 진폭으로 변환합니다. 최대 12개 원샷 레이어와 배경 루프 2개가 재생됩니다. 용량이 부족하면 높은 우선순위의 큐가 낮은 우선순위의 큐를 레이어 단위가 아닌 재생 단위로 교체합니다.
+- 다음 테이크는 직전 파일을 제외하고 고릅니다. 무작위 재생의 피치는 큐별 최대 ±48센트, 진폭은 최대 ±0.85dB를 변동합니다. 풋스텝과 착지는 움직임의 세기에 따라 볼륨이 달라집니다.
+- 부적 투척음은 기존 대나무 휘두름과 점프의 발·소매 소리를 짧은 간격으로 겹쳐 재생합니다.
+- 명중과 피격의 첫 충격은 즉시, 저역은 14ms 뒤, 잔향은 39~40ms 뒤에 시작합니다. 결정타는 저역을 올리고 피치를 약간 낮춥니다. 음악의 일시적인 감쇠는 음악 슬라이더와 별도 노드에서 처리합니다. 히트스톱 동안에도 사운드 레이어는 오디오 시간으로 진행됩니다.
+- `src/game/Arena.ts`에서 발 디딤 프레임, 점프 시작, 바닥 충돌, 휘두름, 적 체력 변화에 맞춰 큐를 호출합니다. 씬을 다시 시작할 때 남은 효과음은 정리하고 배경 루프는 이어갑니다. 브라우저의 Phaser HTML5 Audio 대체 경로는 재생별 볼륨을 사용합니다.
+
+## 오프라인 재가공
+
+Python 3, NumPy, FFmpeg가 필요합니다. 원본 아카이브를 임의의 작업 폴더에 풀고 루프·옷감 원본을 아래의 이름으로 놓습니다. 압축 내부 경로는 유지합니다.
+
+| 가공 입력 경로 | 원본 다운로드 |
+|---|---|
+| `steps/` | [Fantozzi-footsteps.7z](https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z) |
+| `bamboo/` | [swoshes.7z](https://opengameart.org/sites/default/files/swoshes.7z) |
+| `towel/` | [wet_towel_on_floor.7z](https://opengameart.org/sites/default/files/wet_towel_on_floor.7z) |
+| `hits/` | [independent_nu_ljudbank-hits_and_punches.7z](https://opengameart.org/sites/default/files/independent_nu_ljudbank-hits_and_punches.7z) |
+| `wet/` | [independent_nu_ljudbank-wet_squish_slurp_impacts.7z](https://opengameart.org/sites/default/files/independent_nu_ljudbank-wet_squish_slurp_impacts.7z) |
+| `buttons/` | [independent_nu_ljudbank-buttons_and_clicks.7z](https://opengameart.org/sites/default/files/independent_nu_ljudbank-buttons_and_clicks.7z) |
+| `cloth.ogg` | [rustling.ogg](https://opengameart.org/sites/default/files/rustling.ogg) |
+| `forest.mp3` | [Forest_Ambience.mp3](https://opengameart.org/sites/default/files/Forest_Ambience.mp3) |
+| `piano.wav` | [yoiyami_core_theme_0.wav](https://opengameart.org/sites/default/files/yoiyami_core_theme_0.wav) |
+
+```sh
+python tools/prepare_audio.py --input ./audio-input --ffmpeg ffmpeg
+```
+
+스크립트가 FFmpeg로 원본을 디코딩하고 EQ를 적용합니다. Python이 시작 위치 탐지, 자르기, 페이드, 레이어 합성, 피크와 RMS 제한을 처리합니다. 루프는 끝과 처음을 크로스페이드한 뒤 EBU R128을 기준으로 레벨을 맞춥니다. 배포 Ogg 파일의 측정값은 환경음 −24.6 LUFS / −5.8 dBTP, 음악 −20.0 LUFS / −5.0 dBTP입니다. 이 수치는 믹서 적용 전 개별 루프에 해당합니다.
+
+## 검증
+
+Chrome에서 키보드로 이동, 점프, 전투, 승리, 사망 및 재시작을 진행했습니다. 사운드보드에서 WAV의 실제 출력, 연속 테이크 선택, SFX를 0으로 내렸을 때의 UI 독립 재생, 타격 레이어 3개, 쿨다운과 최대 동시 재생 14개를 확인했습니다.
+
+2분 게임 출력 캡처에 최종 마스터 이득 변경(0.82 → 0.60)을 적용해 FFmpeg EBU R128로 재측정한 값은 **−23.9 LUFS / −7.8 dBTP**입니다. 실물 헤드폰이나 스피커의 청감 평가는 포함하지 않았습니다.
