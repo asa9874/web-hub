@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   build: {
     rollupOptions: {
-      input: { game: 'index.html', soundboard: 'soundboard.html' },
+      input: { game: 'index.html', climb: 'climb.html', soundboard: 'soundboard.html' },
     },
   },
 });

@@ -59,7 +59,7 @@ function setupBoard(audio: SFXManager) {
 
   for (const id of Object.keys(CUES) as CueId[]) {
     const cue = CUES[id];
-    const category = [BUS_NAMES[cue.bus], cue.layers.length > 1 ? '3개 레이어' : null].filter(Boolean).join(' · ');
+    const category = [BUS_NAMES[cue.bus], cue.layers.length > 1 ? `${cue.layers.length}개 레이어` : null].filter(Boolean).join(' · ');
     const { card, actions } = createCard(cue.label, category);
     const play = button('재생');
     play.setAttribute('aria-label', cue.label + ' 재생');

@@ -1,0 +1,8 @@
+Use case: identity-preserve.
+Asset type: transparent 2D game spritesheet, TWO full-body poses in exactly 2 columns x 1 row.
+Input image 1 is the approved origami saint marionette design. Keep the exact same big featureless folded ivory veil/head, charcoal hood shadows, three-point folded paper crown, large circular pleated paper halo behind the head, tiny body, angular paper dress and pointed gray boots. Preserve the little ivory prayer book with its dark cross. Same ivory/warm-gray/charcoal palette and confident hand-inked outlines, big SD head/tiny body proportions, no human face or skin.
+Both poses face SCREEN RIGHT in the same subtle three-quarter direction as the reference, entire body at the exact same scale and feet on the same baseline. Keep the head/halo the same size and costume identical.
+LEFT CEL: unmistakably PRAYING, bow the big veiled head slightly, press BOTH paper hands together at chest height over the closed prayer book, elbows tucked in. Feet hanging gently together. Quiet concentrated prayer.
+RIGHT CEL: divine spell RELEASE, head lifts slightly, BOTH arms open gracefully outward from the chest, palms up in invocation. The small book is securely held in one hand rather than floating separately. Keep the movement elegant and spare, hanging legs together. No attack weapon.
+Two equally spaced complete cels with generous transparent gutters around the halo, arms and boots, no pose crosses the center divider. Opaque paper surfaces and gray folds, actual transparent RGBA background.
+No beam or light effects, no strings, no magic circle baked into image. No floor, shadow, scenery, text, captions, borders, grid, blur, glow, extra characters or detached pieces. Production sprite animation sheet rather than a concept poster.
