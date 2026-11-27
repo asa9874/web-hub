@@ -106,12 +106,42 @@ export class InkEffects {
     }
   }
 
+  playerTakeoff(x:number,y:number,direction:number){
+    this.dust(x,y,direction,this.reducedMotion?3:6);
+    if(this.reducedMotion)return;
+    const g=this.scene.add.graphics().setPosition(x,y).setDepth(6);
+    for(let i=0;i<5;i++){
+      const side=i-2,px=side*9,reach=13+Math.abs(side)*6;
+      g.fillStyle(i%2?PAPER:INK,.8).fillTriangle(px-2,-2,px+3,1,px+side*reach,-10-Math.abs(side)*5);
+    }
+    this.animate(g,{scaleX:1.4,scaleY:.65,y:y+9,alpha:0,duration:135});
+  }
+
+  playerBrake(x:number,y:number,direction:number){
+    this.dust(x,y,direction,this.reducedMotion?2:5);
+    if(this.reducedMotion)return;
+    const g=this.scene.add.graphics().setPosition(x,y).setDepth(6);
+    for(let i=0;i<3;i++)g.lineStyle(2-i*.4,i%2?PAPER:INK,.7).lineBetween(-direction*(6+i*4),-2-i*4,-direction*(37+i*12),-i*5);
+    this.animate(g,{scaleX:1.5,x:x-direction*18,alpha:0,duration:135});
+  }
+
+  playerDashImpulse(x:number,y:number,dx:number,dy:number){
+    if(this.reducedMotion)return;
+    const g=this.scene.add.graphics().setPosition(x,y).setRotation(Math.atan2(dy,dx)).setDepth(6);
+    for(let i=0;i<7;i++){
+      const angle=(i-3)*.22,spread=18+Math.abs(i-3)*3;
+      const px=-Math.cos(angle)*spread,py=Math.sin(angle)*spread;
+      g.fillStyle(i%2?PAPER:INK,.8).fillTriangle(px,py-2,px+7,py,px-Math.cos(angle)*(16+i%3*8),py+Math.sin(angle)*18);
+    }
+    this.animate(g,{x:x-dx*24,y:y-dy*24,scale:1.55,alpha:0,duration:115});
+  }
+
   playerLanding(x: number, y: number, strength: number) {
     this.dust(x, y, 0, this.reducedMotion ? 4 : 7 + Math.round(strength * 4));
     const ring = this.scene.add.graphics().setPosition(x, y - 2).setDepth(5).setScale(.63);
     ring.lineStyle(3, INK, .64).strokeEllipse(0, 0, 51 + strength * 22, 12);
     ring.lineStyle(1.3, PAPER, .85).strokeEllipse(0, -1, 49 + strength * 22, 11);
-    this.animate(ring, { scaleX: this.reducedMotion ? 1.05 : 1.65, scaleY: 1.05, alpha: 0, duration: 218 });
+    this.animate(ring, { scaleX: this.reducedMotion ? 1.05 : 1.8, scaleY: .85, alpha: 0, duration: 160 });
   }
 
   airJump(x: number, y: number, pose: Phaser.GameObjects.Sprite, direction: number) {
@@ -220,7 +250,7 @@ export class InkEffects {
     for (let i = 0; i < 4; i++) {
       const offset = (i - 1.5) * 12;
       const lead = 15 + i * 6;
-      const length = (128 - i * 18) * (.64 + .36 * Math.sin(Math.PI * progress));
+      const length = (166 - i * 22) * (.72 + .28 * Math.sin(Math.PI * progress));
       const ax = x - dx * lead - dy * offset;
       const ay = y - dy * lead + dx * offset;
       const bx = ax - dx * length;

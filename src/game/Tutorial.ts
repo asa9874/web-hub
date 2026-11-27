@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import {
-  ACTOR_MAX_FALL_SPEED, ACTOR_MAX_SPEED, AIR_JUMP_SPEED, DODGE, FOX,
-  JUMP_SPEED, PLAYER_GRAVITY, RUN_ACCELERATION, RUN_SPEED,
+  PLAYER_MAX_FALL_SPEED, ACTOR_MAX_SPEED, AIR_JUMP_SPEED, DODGE, FOX,
+  JUMP_SPEED, PLAYER_GRAVITY, RUN_ACCELERATION, RUN_SPEED, playerGravity, dodgeSpeed,
 } from './PlayerMotion';
 
 type Stone = { x: number; width: number; height: number; bottom?: number; thorns?: boolean };
@@ -13,7 +13,7 @@ type Lesson = {
 type Course = { spawn: number; stones: readonly Stone[]; lessons: readonly Lesson[] };
 
 // Heights are relative to the room's grid-derived floor. The 198-high wall exceeds
-// a full first jump (~136). The dash slot is 88 high for a 70-high player: its
+// a full first jump (~144). The dash slot is 88 high for a 70-high player: its
 // 190-unit length exceeds the time available to run/double-jump through it.
 export const TUTORIAL_COURSES: Readonly<Record<string, Course>> = {
   'start-west': {
@@ -22,7 +22,7 @@ export const TUTORIAL_COURSES: Readonly<Record<string, Course>> = {
     lessons: [
       { id: 'jump', near: 90, end: 495, start: 145, jumpAt: 205,
         label: { x: 285, above: 270, keys: 'A · D     SPACE', action: '이동          점프' } },
-      { id: 'double-jump', near: 500, end: 1055, start: 520, jumpAt: 575,
+      { id: 'double-jump', near: 500, end: 1055, start: 520, jumpAt: 535,
         label: { x: 770, above: 365, keys: 'SPACE  →  SPACE', action: '공중에서 한 번 더 · 이단 점프' } },
     ],
   },
@@ -91,7 +91,7 @@ export class Tutorial {
     this.ghostZone = scene.add.zone(0, 0, 37, 70);
     scene.physics.add.existing(this.ghostZone);
     this.ghostBody = this.ghostZone.body as Phaser.Physics.Arcade.Body;
-    this.ghostBody.setGravityY(PLAYER_GRAVITY).setMaxVelocity(ACTOR_MAX_SPEED, ACTOR_MAX_FALL_SPEED);
+    this.ghostBody.setGravityY(PLAYER_GRAVITY).setMaxVelocity(ACTOR_MAX_SPEED, PLAYER_MAX_FALL_SPEED);
     this.ghostBody.enable = false;
     scene.physics.add.collider(this.ghostZone, [floorZone, ...this.solids]);
     this.ghost = scene.add.sprite(0, 0, 'fox', FOX.idle).setOrigin(.5, 151 / 156).setScale(.88)
@@ -193,7 +193,7 @@ export class Tutorial {
     const b = this.ghostBody, l = this.lesson!;
     b.enable = true;
     b.reset(l.start, this.floor - b.halfHeight);
-    b.setAllowGravity(true).setMaxVelocity(ACTOR_MAX_SPEED, ACTOR_MAX_FALL_SPEED).stop();
+    b.setAllowGravity(true).setMaxVelocity(ACTOR_MAX_SPEED, PLAYER_MAX_FALL_SPEED).stop();
     this.ghostPhase = 'waiting';
     this.dashAt = -Infinity;
   }
@@ -219,7 +219,7 @@ export class Tutorial {
       this.ghostPhase = 'double';
       this.leaveEcho(FOX.rise);
     }
-    if (lesson.id === 'dash' && this.ghostPhase === 'jump' && b.center.x >= 645) {
+    if (lesson.id === 'dash' && this.ghostPhase === 'jump' && b.center.x >= 605) {
       this.dashAt = this.clock;
       b.setAllowGravity(false).setMaxVelocity(DODGE.speed, DODGE.speed).setVelocity(DODGE.speed, 0);
       this.ghostPhase = 'dash';
@@ -227,10 +227,10 @@ export class Tutorial {
     if (this.ghostPhase === 'dash') {
       const t = (this.clock - this.dashAt) / DODGE.duration;
       if (t >= 1) {
-        b.setAllowGravity(true).setMaxVelocity(ACTOR_MAX_SPEED, ACTOR_MAX_FALL_SPEED).setVelocity(RUN_SPEED, 0);
+        b.setAllowGravity(true).setMaxVelocity(ACTOR_MAX_SPEED, PLAYER_MAX_FALL_SPEED).setVelocity(RUN_SPEED, 0);
         this.ghostPhase = 'land';
       } else {
-        b.setVelocityX(Phaser.Math.Linear(DODGE.speed, RUN_SPEED, t * t));
+        b.setVelocityX(dodgeSpeed(t));
         if (this.clock >= this.nextEcho) {
           this.leaveEcho(FOX.runA);
           this.nextEcho = this.clock + 28;
@@ -243,6 +243,7 @@ export class Tutorial {
     } else if (this.ghostPhase !== 'waiting') {
       b.setVelocityX(Math.min(RUN_SPEED, b.velocity.x + RUN_ACCELERATION * delta / 1000));
     }
+    b.setGravityY(playerGravity(b.velocity.y));
     const finished = b.center.x > lesson.end && b.blocked.down;
     const failed = (lesson.id === 'dash' && this.course.stones.some(s => s.thorns && this.onThorns(b, s)))
       || (b.blocked.right && this.ghostPhase !== 'waiting' && b.velocity.y >= 0 && b.bottom >= this.floor - 1);

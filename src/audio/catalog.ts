@@ -105,6 +105,14 @@ export const CUES = {
     { file: 'swing', gain: .68 },
     { file: 'jump', gain: .38, delay: .019 },
   ] },
+  moonSealCast: { label: '무녀 · 월광부 발사', bus: 'sfx', count: 2, cooldown: 130, limit: 2, priority: 2, pitch: 24, layers: [
+    { file: 'swing', gain: .48 }, { file: 'wind', gain: .25, delay: .008 },
+    { file: 'hit-edge', gain: .15, delay: .015 },
+  ] },
+  moonSealHit: { label: '무녀 · 월광 봉인 파열', bus: 'sfx', count: 2, cooldown: 90, limit: 2, priority: 4, pitch: 20, layers: [
+    { file: 'hit-edge', gain: .67 }, { file: 'hit-body', gain: .48, delay: .012, body: true },
+    { file: 'hit-tail', gain: .34, delay: .037 },
+  ] },
   hit: { label: '슬라임 명중', bus: 'sfx', count: 3, cooldown: 95, limit: 1, priority: 4, pitch: 30, layers: [
     { file: 'hit-edge', gain: .92 },
     { file: 'hit-body', gain: .85, delay: .014, body: true },
@@ -116,6 +124,63 @@ export const CUES = {
     { file: 'hurt-tail', gain: .60, delay: .039 },
   ] },
   wind: { label: '슬라임 움츠림', bus: 'sfx', count: 2, cooldown: 220, limit: 1, priority: 1, pitch: 35, layers: single('wind', .72) },
+  swordRushWind: {label:'검성 · 돌진 전조',bus:'sfx',count:2,cooldown:500,limit:1,priority:3,pitch:24,layers:[
+    {file:'wind',gain:.45},{file:'hit-edge',gain:.18,delay:.08},
+  ]},
+  swordBladeWind: {label:'검성 · 검술 예고',bus:'sfx',count:2,cooldown:180,limit:2,priority:3,pitch:18,layers:[
+    {file:'wind',gain:.35},{file:'hit-edge',gain:.21,delay:.055},
+  ]},
+  swordBladeCut: {label:'검성 · 연풍 검격',bus:'sfx',count:3,cooldown:100,limit:2,priority:4,pitch:40,layers:[
+    {file:'swing',gain:.95},{file:'hit-edge',gain:.58,delay:.009},{file:'hit-tail',gain:.34,delay:.036},
+  ]},
+  swordBladeRise: {label:'검성 · 승월',bus:'sfx',count:2,cooldown:250,limit:1,priority:4,pitch:28,layers:[
+    {file:'swing',gain:1},{file:'wind',gain:.42,delay:.025},{file:'hit-edge',gain:.7,delay:.012},
+  ]},
+  swordBladeLeap: {label:'검성 · 도약',bus:'sfx',count:2,cooldown:250,limit:1,priority:2,pitch:22,layers:[
+    {file:'footstep',gain:.5},{file:'wind',gain:.42,delay:.02},
+  ]},
+  swordBladeLand: {label:'검성 · 낙엽 착검',bus:'sfx',count:2,cooldown:250,limit:1,priority:4,pitch:12,layers:[
+    {file:'hit-edge',gain:.86},{file:'hit-body',gain:.63,delay:.012,body:true},{file:'slime-land',gain:.38,delay:.024},{file:'hit-tail',gain:.5,delay:.045},
+  ]},
+  swordRushCut: {label:'검성 · 질풍 베기',bus:'sfx',count:2,cooldown:400,limit:1,priority:4,pitch:28,layers:[
+    {file:'swing',gain:1},{file:'hit-edge',gain:.68,delay:.012},{file:'hit-tail',gain:.5,delay:.045},
+  ]},
+  swordRushBrake: {label:'검성 · 돌진 제동',bus:'sfx',count:2,cooldown:400,limit:1,priority:2,pitch:12,layers:[
+    {file:'footstep',gain:.55},{file:'wind',gain:.22,delay:.02},
+  ]},
+  iaiFocus: {label:'검성 · 초집중',bus:'sfx',count:2,cooldown:1800,limit:1,priority:3,pitch:12,layers:[
+    {file:'wind',gain:.48},{file:'hit-tail',gain:.2,delay:.45},
+    {file:'wind',gain:.38,delay:1.15},{file:'hit-body',gain:.18,delay:1.85,body:true},
+  ]},
+  iaiLock: {label:'검성 · 발도 직전',bus:'sfx',count:2,cooldown:600,limit:1,priority:3,pitch:26,layers:[
+    {file:'hit-edge',gain:.4},{file:'wind',gain:.35,delay:.04},
+  ]},
+  iaiCut: {label:'검성 · 단천 발도',bus:'sfx',count:2,cooldown:1000,limit:1,priority:4,pitch:18,layers:[
+    {file:'swing',gain:1},{file:'hit-edge',gain:.95},{file:'hit-body',gain:.9,delay:.02,body:true},{file:'hit-tail',gain:.8,delay:.07},
+  ]},
+  iaiClose: {label:'검성 · 공간 복원',bus:'sfx',count:2,cooldown:800,limit:1,priority:2,pitch:12,layers:[
+    {file:'wind',gain:.3},{file:'swing',gain:.25,delay:.03},
+  ]},
+  blackThunderLock: { label:'검성 · 흑뢰 예고',bus:'sfx',count:2,cooldown:300,limit:1,priority:3,pitch:16,layers:[
+    {file:'wind',gain:.52},{file:'hit-edge',gain:.18,delay:.1},
+  ] },
+  blackThunderCharge: { label:'검성 · 흑뢰 각성',bus:'sfx',count:2,cooldown:600,limit:1,priority:4,pitch:12,layers:[
+    {file:'wind',gain:.8},{file:'hit-tail',gain:.7,delay:.28},{file:'hit-body',gain:.8,delay:.36,body:true},
+  ] },
+  blackThunderStrike: { label:'검성 · 흑뢰 낙하',bus:'sfx',count:2,cooldown:200,limit:2,priority:4,pitch:18,layers:[
+    {file:'hit-edge',gain:1},{file:'hit-body',gain:.92,delay:.012,body:true},
+    {file:'slime-land',gain:.5,delay:.035},{file:'hit-tail',gain:.8,delay:.065},
+  ] },
+  blackKnifeWind: { label: '용소녀 · 흑염칼 응축', bus: 'sfx', count: 2, cooldown: 500, limit: 1, priority: 3, pitch: 16, layers: [
+    { file: 'wind', gain: .75 }, { file: 'hit-tail', gain: .5, delay: .1 },
+  ] },
+  blackKnifeThrow: { label: '용소녀 · 흑염칼 투척', bus: 'sfx', count: 2, cooldown: 300, limit: 1, priority: 3, pitch: 28, layers: [
+    { file: 'swing', gain: .95 }, { file: 'hit-edge', gain: .45, delay: .015 },
+  ] },
+  blackKnifeBlast: { label: '용소녀 · 흑염 폭발', bus: 'sfx', count: 2, cooldown: 350, limit: 1, priority: 4, pitch: 12, layers: [
+    { file: 'hit-body', gain: .95, body: true }, { file: 'hit-edge', gain: .7, delay: .012 },
+    { file: 'wind', gain: .8, delay: .025 }, { file: 'hit-tail', gain: .8, delay: .07 },
+  ] },
   dragonInhale: { label: '용소녀 브레스 전조', bus: 'sfx', count: 2, cooldown: 500, limit: 1, priority: 3, pitch: 12, layers: [
     { file: 'wind', gain: .9 },
     { file: 'hit-body', gain: .22, delay: .2, body: true },

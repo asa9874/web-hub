@@ -16,6 +16,7 @@ import {
 import type { BossPhase } from './Nekotama';
 import { SpearThrows } from './SpearThrows';
 import { Talismans } from './Talismans';
+import { MOON_CAST_TEXTURE, MOON_SEAL } from './MoonSeal';
 import { drawWorldScratch } from './WorldScratch';
 import { NEKOTAMA_DIALOGUE, OPENING_DIALOGUE } from './dialogue';
 import type { DialogueLine } from '../ui/Dialogue';
@@ -26,8 +27,14 @@ import { TargetHall } from './TargetHall';
 import { RoomLocks } from './RoomLocks';
 import { RoomSeals } from './RoomSeals';
 import { DragonRoom } from './DragonRoom';
+import { SwordSaintRoom, SWORD_SAINT_HP } from './SwordSaintRoom';
+import { SWORD_SAINT_DAMAGE } from './SwordSaintBalance';
+import { preloadSwordSaint, SWORD_SAINT_TEXTURE, SWORD_SAINT_IAI_TEXTURE, SWORD_SAINT_RUSH_TEXTURE, SWORD_SAINT_KENJUTSU_TEXTURE } from './SwordSaintSprites';
+import { SwordSaintThunderWorld } from './SwordSaintThunderWorld';
+import { SWORD_SAINT_REGION_ID } from './maps/world';
 import { DRAGON_TEXTURE } from './DragonSprites';
 import { DRAGON_BREATH_TEXTURE, DRAGON_HP } from './DragonBreath';
+import { BLACK_KNIFE_TEXTURE, DRAGON_KNIFE_THROW_TEXTURE } from './BlackFlameKnife';
 import { DRAGON_TAIL_TEXTURE } from './DragonTail';
 import { DRAGON_INK_TEXTURE, DRAGON_INK_BREATH_TEXTURE, DRAGON_INK_TAIL_TEXTURE, INK_DRAGON } from './DragonAwakening';
 import { MUKHWA_CAST_TEXTURE, MUKHWA_DRAGON_TEXTURE } from './Mukhwa';
@@ -41,7 +48,8 @@ import { HUMAN_TEXTURE, HUMAN_KNIGHT_TEXTURE, PRISON_TEXTURE, PAST_WORLD_TEXTURE
 import type { Direction } from './maps/world';
 import {
   ACTOR_MAX_FALL_SPEED, ACTOR_MAX_SPEED, AIR_JUMP_CUT_SPEED, AIR_JUMP_SPEED, DODGE, FOX,
-  JUMP_CUT_SPEED, JUMP_SPEED, PLAYER_GRAVITY, RUN_ACCELERATION, RUN_BRAKING, RUN_SPEED,
+  JUMP_CUT_SPEED, JUMP_SPEED, PLAYER_GRAVITY, PLAYER_MAX_FALL_SPEED, RUN_ACCELERATION, RUN_BRAKING, RUN_SPEED,
+  playerGravity, dodgeSpeed,
 } from './PlayerMotion';
 
 const BLOOD_VIEW = { side: 132, sky: 145 };
@@ -51,12 +59,12 @@ const NEKOTAMA_SHEETS = [
   'nekotama', NEKOTAMA_DASH_TEXTURE, NEKOTAMA_AWAKENED_TEXTURE, NEKOTAMA_AWAKENED_DASH_TEXTURE, NEKOTAMA_SCRATCH_TEXTURE,
   NEKOTAMA_SPEAR_FORM_TEXTURE, BLOOD_VOLLEY_TEXTURE,
 ];
-const STRIDE_MS = 120;
+const STRIDE_MS = 90;
 const COYOTE = 95;
 const JUMP_BUFFER = 120;
 const ATTACK_BUFFER = 172;
 const COMBO_WINDOW = 430;
-const TOSS = { end: 125, cooldown: 285, push: 142, lift: 116, style: 'talisman' } as const;
+const TOSS = { ...MOON_SEAL, push: 85, lift: 76, style: 'talisman' } as const;
 type AttackMotion = {
   style: SlashMotion; sheet: string; frames: readonly [number, number, number];
   wind: number; active: number; end: number; reach: number; high: number; low: number;
@@ -83,7 +91,7 @@ const SLIME = { idle: 0, squat: 1, rise: 2, land: 3, hurt: 4, wind: 5, dead: 6, 
 const approach = (value: number, target: number, amount: number) =>
   value + Phaser.Math.Clamp(target - value, -amount, amount);
 
-export type Action = 'left' | 'right' | 'jump' | 'attack' | 'throw' | 'aimThrow' | 'dodge';
+export type Action = 'left' | 'right' | 'down' | 'jump' | 'attack' | 'throw' | 'aimThrow' | 'dodge';
 type Controls = {
   held(action: Action): boolean;
   take(action: Action): boolean;
@@ -94,7 +102,7 @@ export type ArenaUI = {
   travel(request: MapTravel): void;
   health(hp: number, max: number): void;
   cleared(): void;
-  bossAppeared(name: string, max: number, introMs: number, phase?: BossPhase, theme?: 'ink-dragon' | 'paper' | 'memory'): void;
+  bossAppeared(name: string, max: number, introMs: number, phase?: BossPhase, theme?: 'ink-dragon' | 'paper' | 'memory' | 'black-thunder'): void;
   bossHealth(hp: number, max: number): void;
   bossBloodAwakened(): void;
   bossCleared(): void;
@@ -139,6 +147,7 @@ export class Arena extends Phaser.Scene {
   private pinnedEnemyPose?: Actor;
   private bossAt = Infinity;
   private nextDashEchoAt = 0;
+  private nextRunEchoAt = 0;
   private resultAt = Infinity;
   private reducedMotion = false;
   private audioRequested = false;
@@ -159,6 +168,7 @@ export class Arena extends Phaser.Scene {
   private floors: Phaser.GameObjects.Zone[] = [];
   private dragonRoom?: DragonRoom;
   private eliseRoom?: EliseRoom;
+  private swordSaintRoom?: SwordSaintRoom;
   private petals!: Petal[];
   private player!: Player;
   private tutorial?: Tutorial;
@@ -176,7 +186,8 @@ export class Arena extends Phaser.Scene {
   private lastVelocity = { x: 0, y: 0 };
   private travelHold = false;
 
-  constructor(private readonly controls: Controls, private readonly ui: ArenaUI, readonly regionId = 'shrine') {
+  constructor(private readonly controls: Controls, private readonly ui: ArenaUI, readonly regionId = 'shrine',
+    readonly challengeMode = false) {
     super('arena-' + regionId);
     this.level = levelForRegion(regionId);
   }
@@ -205,6 +216,7 @@ export class Arena extends Phaser.Scene {
   }
 
   canExitRoom(exit: Direction) {
+    if (this.challengeMode) return false;
     return !this.roomLocks.isLocked(exit) && !(exit === 'east' && this.targetHall && !this.targetHall.exitOpen);
   }
 
@@ -221,6 +233,8 @@ export class Arena extends Phaser.Scene {
 
   preload() {
     preloadAudio(this);
+    preloadSwordSaint(this);
+    SwordSaintThunderWorld.preload(this);
     if (this.textures.exists('fox')) return;
     const art = import.meta.env.BASE_URL + 'art/';
     EliseMarionettes.preload(this, art);
@@ -239,8 +253,11 @@ export class Arena extends Phaser.Scene {
     this.load.image('moonrise-background', art + 'moonrise-background.webp');
     this.load.image('blood-shrine', art + 'blood-shrine.webp');
     this.load.image('ground', art + 'ground.webp');
+    this.load.spritesheet(MOON_CAST_TEXTURE, art + MOON_CAST_TEXTURE + '.png', { frameWidth: 192, frameHeight: 156 });
     this.load.spritesheet(DRAGON_TEXTURE, art + DRAGON_TEXTURE + '.png', { frameWidth: 192, frameHeight: 156 });
     this.load.spritesheet(DRAGON_BREATH_TEXTURE, art + DRAGON_BREATH_TEXTURE + '.png', { frameWidth: 192, frameHeight: 156 });
+    this.load.spritesheet(DRAGON_KNIFE_THROW_TEXTURE, art + DRAGON_KNIFE_THROW_TEXTURE + '.png', { frameWidth: 192, frameHeight: 156 });
+    this.load.image(BLACK_KNIFE_TEXTURE, art + BLACK_KNIFE_TEXTURE + '.png');
     this.load.spritesheet(DRAGON_TAIL_TEXTURE, art + DRAGON_TAIL_TEXTURE + '.png', { frameWidth: 288, frameHeight: 156 });
     this.load.spritesheet(DRAGON_INK_TEXTURE, art + DRAGON_INK_TEXTURE + '.png', { frameWidth: 192, frameHeight: 156 });
     this.load.spritesheet(DRAGON_INK_BREATH_TEXTURE, art + DRAGON_INK_BREATH_TEXTURE + '.png', { frameWidth: 192, frameHeight: 156 });
@@ -261,10 +278,10 @@ export class Arena extends Phaser.Scene {
   }
 
   create(arrival?: MapTravel) {
-    if (['fox', 'fox-combo', 'slime', 'shrine', 'moonrise-background', 'blood-shrine', 'ground',
-      SPEAR_TEXTURE, BLOOD_WINGS_TEXTURE, FLESH_HEART_TEXTURE, TENDRIL_TEXTURE, DRAGON_TEXTURE, DRAGON_BREATH_TEXTURE,
+    if (['fox', 'fox-combo', MOON_CAST_TEXTURE, 'slime', 'shrine', 'moonrise-background', 'blood-shrine', 'ground',
+      SPEAR_TEXTURE, BLOOD_WINGS_TEXTURE, FLESH_HEART_TEXTURE, TENDRIL_TEXTURE, DRAGON_TEXTURE, DRAGON_BREATH_TEXTURE, DRAGON_KNIFE_THROW_TEXTURE, BLACK_KNIFE_TEXTURE,
       DRAGON_TAIL_TEXTURE, DRAGON_INK_TEXTURE, DRAGON_INK_BREATH_TEXTURE, DRAGON_INK_TAIL_TEXTURE,
-      MUKHWA_CAST_TEXTURE, MUKHWA_DRAGON_TEXTURE, ...Object.values(ELISE_MARIONETTE_ART), ELISE_WALK_TEXTURE, ELISE_KNIGHT_TEXTURE, ELISE_SAINT_TEXTURE,
+      MUKHWA_CAST_TEXTURE, MUKHWA_DRAGON_TEXTURE, SWORD_SAINT_IAI_TEXTURE, SWORD_SAINT_RUSH_TEXTURE, SWORD_SAINT_KENJUTSU_TEXTURE, ...Object.values(ELISE_MARIONETTE_ART), ELISE_WALK_TEXTURE, ELISE_KNIGHT_TEXTURE, ELISE_SAINT_TEXTURE,
       PAPER_WORLD_TEXTURE, HUMAN_TEXTURE, HUMAN_KNIGHT_TEXTURE, PRISON_TEXTURE, PAST_WORLD_TEXTURE, ...Object.values(PAPER_ART), ...NEKOTAMA_SHEETS]
         .some(key => !this.textures.exists(key))) {
       this.status = 'error';
@@ -273,6 +290,7 @@ export class Arena extends Phaser.Scene {
     }
 
     this.sim = 0;
+    this.nextRunEchoAt = 0;
     this.slime = undefined;
     this.tutorial = undefined;
     this.targetHall = undefined;
@@ -280,6 +298,7 @@ export class Arena extends Phaser.Scene {
     this.floors = [];
     this.dragonRoom = undefined;
     this.eliseRoom = undefined;
+    this.swordSaintRoom = undefined;
     this.leaving = false;
     this.snapCamera = true;
     this.travelLockedUntil = 0;
@@ -355,7 +374,8 @@ export class Arena extends Phaser.Scene {
     }));
 
     this.player = {
-      ...this.makeActor('fox', Tutorial.spawnFor(this.regionId) ?? 485, 37, 70, .88, 151 / 156, 7),
+      ...this.makeActor('fox', this.challengeMode ? this.level.width * .35 : Tutorial.spawnFor(this.regionId) ?? 485,
+        37, 70, .88, 151 / 156, 7),
       hp: FOX_HP, direction: 1, grounded: false, landedAt: -Infinity,
       groundAt: -Infinity, jumpUntil: -Infinity, attackUntil: -Infinity,
       airJumpReady: false, airJumpAt: -Infinity, jumpedAt: -Infinity,
@@ -364,7 +384,7 @@ export class Arena extends Phaser.Scene {
       toss: null, tossUntil: -Infinity, tossAimed: false, tossReady: 0,
       dodge: null, dodgeUntil: -Infinity, dodgeAvailable: false,
     };
-    this.player.body.setGravityY(PLAYER_GRAVITY);
+    this.player.body.setGravityY(PLAYER_GRAVITY).setMaxVelocity(ACTOR_MAX_SPEED,PLAYER_MAX_FALL_SPEED);
     if (this.regionId === 'shrine') {
       this.slime = {
         ...this.makeActor('slime', 1145, 52, 37, 1.10, 86 / 91, 6),
@@ -372,7 +392,7 @@ export class Arena extends Phaser.Scene {
       };
     }
     this.telegraph = this.add.graphics().setDepth(9);
-    this.roomSeals = new RoomSeals(this, this.regionId, this.reducedMotion);
+    if (!this.challengeMode) this.roomSeals = new RoomSeals(this, this.regionId, this.reducedMotion);
     for (const actor of [this.player, this.slime]) {
       if (actor && this.floors.length) this.physics.add.collider(actor.zone, this.floors);
     }
@@ -389,7 +409,7 @@ export class Arena extends Phaser.Scene {
     if (this.regionId === DRAGON_REGION_ID) {
       const dragon = { ...this.makeActor(DRAGON_TEXTURE, this.level.width * .66, 52, 88, 1.17, 151 / 156, 6),
         hp: DRAGON_HP, direction: -1 };
-      this.dragonRoom = new DragonRoom(this, this.regionId, this.floorY, this.player.zone, dragon, this.reducedMotion);
+      this.dragonRoom = new DragonRoom(this, this.regionId, this.floorY, this.player.zone, dragon, this.reducedMotion, !this.challengeMode);
       this.physics.add.collider(dragon.zone, this.floors);
     }
     if (this.regionId === ELISE_REGION_ID) {
@@ -400,6 +420,11 @@ export class Arena extends Phaser.Scene {
       }, this.reducedMotion, elise);
     }
 
+    if(this.regionId===SWORD_SAINT_REGION_ID) {
+      const saint={...this.makeActor(SWORD_SAINT_TEXTURE,this.level.width*.73,52,88,1.17,151/156,6),
+        hp:SWORD_SAINT_HP[1] as number,direction:-1};
+      this.swordSaintRoom=new SwordSaintRoom(this,saint,this.level.width,this.level.height,this.floorY,this.reducedMotion,this.player.zone);
+    }
     this.drawAmbience();
     this.drawActors();
     this.events.on('wake', this.onWake, this);
@@ -407,10 +432,16 @@ export class Arena extends Phaser.Scene {
     if (arrival?.to === this.regionId) this.arrive(arrival);
     else {
       this.refreshUI();
-      if (this.regionId === START_REGION_ID) this.ui.dialogue(OPENING_DIALOGUE);
+      if (!this.challengeMode && this.regionId === START_REGION_ID) this.ui.dialogue(OPENING_DIALOGUE);
     }
     // Start after the entrance slide has resumed this scene's simulation clock.
     if (this.level.boss === 'nekotama') this.bossAt = this.sim + 600;
+    if (this.challengeMode) {
+      this.lockRoom('boss-challenge');
+      if (this.dragonRoom?.activate(this.sim)) this.beginDragonFight();
+      if (this.eliseRoom?.activate(this.sim)) this.beginEliseFight();
+      if(this.swordSaintRoom?.activate(this.sim))this.beginSwordSaintFight();
+    }
   }
 
   private onWake(_systems: Phaser.Scenes.Systems, arrival: MapTravel) {
@@ -419,6 +450,11 @@ export class Arena extends Phaser.Scene {
 
   private refreshUI() {
     this.ui.reset(FOX_HP, this.player.hp);
+    if(this.swordSaintRoom?.active&&!this.bossCleared) {
+      const sword=this.swordSaintRoom;
+      this.ui.bossAppeared(sword.title,sword.maxHP,0,sword.phase,'black-thunder');
+      this.ui.bossHealth(sword.actor.hp,sword.maxHP);
+    }
     if (this.slime?.hp === 0) this.ui.cleared();
     if (this.boss && !this.bossCleared) {
       const phase = this.boss.wieldsSpear ? 3 : this.boss.awakened ? 2 : 1;
@@ -462,6 +498,7 @@ export class Arena extends Phaser.Scene {
   }
 
   private tryMapTravel() {
+    if (this.challengeMode) return false;
     if (this.leaving) return true;
     if (this.sim < this.travelLockedUntil || this.player.hp <= 0) return false;
     const p = this.player, b = p.body;
@@ -511,7 +548,8 @@ export class Arena extends Phaser.Scene {
   }
 
   private get target() {
-    const enemy = this.boss?.actor ?? this.dragonRoom?.actor ?? this.eliseRoom?.actor ?? this.slime;
+    const enemy = this.boss?.actor ?? this.dragonRoom?.actor ?? this.eliseRoom?.actor ?? this.swordSaintRoom?.actor ?? this.slime;
+    if(this.swordSaintRoom&&enemy===this.swordSaintRoom.actor&&!this.swordSaintRoom.vulnerable)return;
     if (this.dragonRoom && enemy === this.dragonRoom.actor && !this.dragonRoom.vulnerable) return;
     if (this.eliseRoom && enemy === this.eliseRoom.actor && !this.eliseRoom.vulnerable) return;
     return this.status === 'playing' && enemy && enemy.hp > 0 && !this.boss?.entering ? enemy : undefined;
@@ -549,7 +587,7 @@ export class Arena extends Phaser.Scene {
 
     if (this.isStopped) {
       if (time < this.stopUntil) {
-        this.talismans.draw(delta);
+        this.talismans.draw(this.sim);
         return;
       }
       this.physics.world.resume();
@@ -577,10 +615,8 @@ export class Arena extends Phaser.Scene {
           target.image.setPosition(target.x, target.y);
           this.pinnedEnemyPose = target;
           this.hitEnemy(target, direction, time, TOSS, { x, y });
-        } else {
-          this.effects.impact(x, y, kind === 'wall' ? -direction : direction, false, 'talisman', 'surface');
-        }
-      }, this.targetHall?.targets);
+        } else this.audio?.play('moonSealHit', { pan: this.panAt(x), strength: .35 });
+      }, this.targetHall?.targets, this.sim);
     }
     if (this.status === 'playing') this.updateSlime(time);
     if (this.status === 'playing' && !this.isStopped) {
@@ -593,6 +629,7 @@ export class Arena extends Phaser.Scene {
     if (this.status === 'playing' && !this.isStopped) this.updateBoss(time);
     if (this.status === 'playing' && !this.isStopped) this.updateDragon(time);
     if (this.status === 'playing' && !this.isStopped) this.updateElise(time, delta);
+    if(this.status==='playing'&&!this.isStopped)this.updateSwordSaint(time,delta);
     if (this.status === 'playing' && !this.isStopped) {
       const target = this.playerVulnerable ? this.player : undefined;
       if (this.groundSpears.update(this.sim, target)) {
@@ -621,7 +658,7 @@ export class Arena extends Phaser.Scene {
     this.updateRound();
     this.drawActors();
     this.roomSeals?.draw(this.roomLocks.blockedExits, this.sim);
-    this.talismans.draw(delta);
+    this.talismans.draw(this.sim);
     this.spearThrows.draw();
     const boss = this.status === 'playing' ? this.boss : undefined;
     this.chainSpear.draw(boss?.chainVisual(this.sim, this.player));
@@ -630,7 +667,7 @@ export class Arena extends Phaser.Scene {
   }
 
   updatePositions() {
-    for (const actor of [this.player, this.slime, this.boss?.actor, this.dragonRoom?.actor, this.eliseRoom?.actor]) {
+    for (const actor of [this.player, this.slime, this.boss?.actor, this.dragonRoom?.actor, this.eliseRoom?.actor,this.swordSaintRoom?.actor]) {
       if (!actor) continue;
       actor.x = actor.body.center.x;
       actor.y = actor.body.bottom;
@@ -642,7 +679,11 @@ export class Arena extends Phaser.Scene {
     const body = p.body;
     const now = this.sim;
     const { controls } = this;
-    const onFloor = body.blocked.down && body.velocity.y >= 0;
+    this.swordSaintRoom?.platforms.update(body);
+    if(!p.dodge)body.setGravityY(playerGravity(body.velocity.y));
+    const dropped=controls.take('down')&&this.swordSaintRoom?.platforms.drop(body);
+    if(dropped){p.groundAt=-Infinity;p.jumpUntil=-Infinity;p.grounded=false;}
+    const onFloor = !dropped && body.blocked.down && body.velocity.y >= 0;
     if (onFloor) {
       p.groundAt = now;
       p.airJumpReady = true;
@@ -698,6 +739,7 @@ export class Arena extends Phaser.Scene {
       // masquerade as a new landing when Arcade resets its collision flags.
       body.setAllowGravity(onFloor && Math.abs(y) < .001).setMaxVelocity(DODGE.speed, DODGE.speed);
       if (onFloor) this.effects.dust(p.x, p.y, p.direction, this.reducedMotion ? 3 : 8);
+      this.effects.playerDashImpulse(p.x,p.y-42,x,y);
       this.audio?.play('playerDodge', { pan: this.panAt(p.x) });
     }
 
@@ -727,7 +769,7 @@ export class Arena extends Phaser.Scene {
       const pan = this.panAt(p.x);
       if (groundJump) {
         body.setVelocityY(-JUMP_SPEED);
-        this.effects.dust(p.x, p.y, input, 8);
+        this.effects.playerTakeoff(p.x,p.y,input);
         this.audio?.play('jump', { pan });
       } else {
         p.airJumpReady = false;
@@ -745,15 +787,17 @@ export class Arena extends Phaser.Scene {
 
     if (p.dodge) {
       const progress = (now - p.dodge.start) / DODGE.duration;
-      const speed = Phaser.Math.Linear(DODGE.speed, RUN_SPEED, progress ** 2);
+      const speed = dodgeSpeed(progress);
       body.setVelocity(p.dodge.x * speed, p.dodge.y * speed);
       return;
     }
 
-    const targetSpeed = input * RUN_SPEED * (p.attack ? .56 : p.toss ? .68 : 1);
-    const acceleration = input ? RUN_ACCELERATION : RUN_BRAKING;
+    body.setGravityY(playerGravity(body.velocity.y));
+    const targetSpeed = input * RUN_SPEED * (p.attack ? .74 : 1);
+    const reversing=input*body.velocity.x<0;
+    const acceleration = input ? RUN_ACCELERATION*(reversing?1.35:1) : RUN_BRAKING;
     if (onFloor && p.stride > 0 && Math.abs(body.velocity.x) > RUN_SPEED * .6 && input * body.velocity.x <= 0) {
-      this.effects.dust(p.x, p.y, Math.sign(body.velocity.x), this.reducedMotion ? 2 : 6);
+      this.effects.playerBrake(p.x,p.y,Math.sign(body.velocity.x));
       p.stride = 0;
     }
     body.setVelocityX(approach(body.velocity.x, targetSpeed, acceleration * delta / 1000));
@@ -775,7 +819,7 @@ export class Arena extends Phaser.Scene {
   private endDodge() {
     const { body } = this.player;
     this.player.dodge = null;
-    body.setAllowGravity(true).setMaxVelocity(ACTOR_MAX_SPEED, ACTOR_MAX_FALL_SPEED);
+    body.setAllowGravity(true).setMaxVelocity(ACTOR_MAX_SPEED, PLAYER_MAX_FALL_SPEED);
     body.setVelocity(Phaser.Math.Clamp(body.velocity.x, -RUN_SPEED, RUN_SPEED),
       Phaser.Math.Clamp(body.velocity.y, -JUMP_CUT_SPEED, JUMP_CUT_SPEED));
   }
@@ -809,19 +853,29 @@ export class Arena extends Phaser.Scene {
     const toss = p.toss;
     if (!toss || toss.released) return;
     const x = p.x;
-    const y = p.y - 32;
+    const y = p.y - 42;
     const cursor = toss.aimed ? this.cursorWorldPoint() : undefined;
     const dx = (cursor?.x ?? x) - x;
     const dy = (cursor?.y ?? y) - y;
     const distance = Math.hypot(dx, dy);
     const aimed = distance > 1;
-    const angle = aimed ? Math.atan2(dy, dx) : p.direction < 0 ? Math.PI : 0;
-    const horizontal = Math.cos(angle);
+    let angle = aimed ? Math.atan2(dy, dx) : p.direction < 0 ? Math.PI : 0;
+    let horizontal = Math.cos(angle);
     if (Math.abs(horizontal) > .001) p.direction = Math.sign(horizontal);
+    const handX = Phaser.Math.Clamp(x + p.direction * 36, 0, this.level.width);
+    if (aimed && cursor && Math.hypot(cursor.x - handX, cursor.y - y) > 1) {
+      angle = Math.atan2(cursor.y - y, cursor.x - handX);
+      horizontal = Math.cos(angle);
+    }
+    const age = this.sim - toss.start;
+    if (age < TOSS.wind) {
+      this.talismans.charge(x + p.direction * 18, y, angle, age / TOSS.wind);
+      return;
+    }
     toss.released = true;
-    p.body.setVelocityX(p.body.velocity.x - horizontal * 102);
-    this.talismans.launch(x, y, angle, p.direction, aimed ? Math.min(61, distance * .7) : 61);
-    this.audio?.play('talisman', { pan: this.panAt(x) });
+    if(!this.controls.held('left')&&!this.controls.held('right'))p.body.setVelocityX(p.body.velocity.x-horizontal*48);
+    this.talismans.launch(handX, y, angle, Math.sign(horizontal) || p.direction, 10, this.sim);
+    this.audio?.play('moonSealCast', { pan: this.panAt(x) });
   }
 
   private cursorWorldPoint() {
@@ -830,10 +884,20 @@ export class Arena extends Phaser.Scene {
     const bounds = this.game.canvas.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     const { width, height } = this.scale.baseSize;
-    return this.cameras.main.getWorldPoint(
-      (pointer.x - bounds.left) * width / bounds.width,
-      (pointer.y - bounds.top) * height / bounds.height,
-    );
+    const pixel={x:(pointer.x-bounds.left)*width/bounds.width,y:(pointer.y-bounds.top)*height/bounds.height};
+    const source=this.swordSaintRoom?.iai.vfx.unproject(pixel)??pixel;
+    return this.cameras.main.getWorldPoint(source.x,source.y);
+  }
+
+  /** Actual muzzle position in client pixels for the PC aiming overlay. */
+  aimOrigin(){
+    if(this.status!=='playing'||!this.player?.hp)return;
+    const cursor=this.cursorWorldPoint();if(!cursor)return;
+    const p=this.player,direction=Math.sign(cursor.x-p.x)||p.direction;
+    const muzzle=this.cameras.main.matrixCombined.transformPoint(Phaser.Math.Clamp(p.x+direction*36,0,this.level.width),p.y-42);
+    const screen=this.swordSaintRoom?.iai.vfx.project(muzzle)??muzzle;
+    const bounds=this.game.canvas.getBoundingClientRect(),size=this.scale.baseSize;
+    return {x:bounds.left+screen.x*bounds.width/size.width,y:bounds.top+screen.y*bounds.height/size.height};
   }
 
   private hitEnemy(
@@ -841,9 +905,11 @@ export class Arena extends Phaser.Scene {
     { style, push, lift }: { style: ImpactMotion; push: number; lift: number },
     contact = { x: e.x, y: e.y - e.body.height * .72 },
   ) {
+    if(this.swordSaintRoom&&e===this.swordSaintRoom.actor&&!this.swordSaintRoom.vulnerable)return;
     if (this.dragonRoom && e === this.dragonRoom.actor && !this.dragonRoom.vulnerable) return;
     if (this.eliseRoom && e === this.eliseRoom.actor && !this.eliseRoom.vulnerable) return;
-    e.hp--;
+    const damage=this.swordSaintRoom?.actor===e?SWORD_SAINT_DAMAGE[style]:1;
+    e.hp=Math.max(0,e.hp-damage);
     const defeated = e.hp === 0;
     const finisher = style === 'chop';
     const heavy = defeated || finisher;
@@ -863,6 +929,13 @@ export class Arena extends Phaser.Scene {
       if (this.dragonRoom.activate(this.sim)) this.beginDragonFight();
       this.dragonRoom.reactToHit(this.sim);
       this.ui.bossHealth(e.hp, this.dragonRoom.maxHP);
+    } else if(this.swordSaintRoom?.actor===e) {
+      const saint=this.swordSaintRoom;
+      this.ui.bossHealth(e.hp,saint.maxHP);
+      if(saint.reactToHit(this.sim)) {
+        this.ui.bossAppeared(saint.title,saint.maxHP,saint.phase===3?1800:850,saint.phase,'black-thunder');
+        this.audio?.play('blackThunderCharge',{pan:this.panAt(e.x),heavy:true});
+      }
     } else if (this.eliseRoom?.actor === e) {
       const elise = this.eliseRoom;
       if (elise.activate(this.sim)) this.beginEliseFight();
@@ -878,9 +951,12 @@ export class Arena extends Phaser.Scene {
         this.ui.cleared();
       }
     }
-    this.effects.impact(contact.x, contact.y, direction, heavy, style);
-    this.audio?.play(this.eliseRoom?.actor === e && this.eliseRoom.phase === 3 ? 'iceRise' : 'hit', { pan: this.panAt(e.x), heavy });
-    this.freeze(realTime, defeated ? 94 : finisher ? 82 : style === 'talisman' ? 47 : 58);
+    if (style === 'talisman') {
+      if (!this.reducedMotion) this.cameras.main.shake(heavy ? 110 : 58, heavy ? .003 : .0009, true);
+    } else this.effects.impact(contact.x, contact.y, direction, heavy, style);
+    this.audio?.play(this.eliseRoom?.actor === e && this.eliseRoom.phase === 3 ? 'iceRise'
+      : style === 'talisman' ? 'moonSealHit' : 'hit', { pan: this.panAt(e.x), heavy });
+    this.freeze(realTime, defeated ? 94 : finisher ? 82 : style === 'talisman' ? 24 : 58);
   }
 
   private clearBossHazards() {
@@ -987,7 +1063,7 @@ export class Arena extends Phaser.Scene {
     if (!this.boss || this.bossCleared) return;
     const e = this.boss.actor;
     const cue = this.boss.update(this.sim, this.player, this.playerVulnerable);
-    if (cue === 'arrived') {
+    if (cue === 'arrived' && !this.challengeMode) {
       this.ui.dialogue(NEKOTAMA_DIALOGUE);
     } else if (cue === 'wind' || cue === 'dashWind' || cue === 'fishWind' || cue === 'scratchWind' ||
       cue === 'spearVolleyWind' || cue === 'chainWind' || cue === 'bloodVolleyWind') {
@@ -1182,7 +1258,7 @@ export class Arena extends Phaser.Scene {
     }
     if (!this.bossCleared && elise.defeatFinished(this.sim)) {
       this.bossCleared = true; this.unlockRoom('elise-battle');
-      this.ui.bossCleared(); this.audio?.play('clear');
+      this.completeBossFight();
     }
   }
 
@@ -1195,7 +1271,7 @@ export class Arena extends Phaser.Scene {
   private updateDragon(realTime: number) {
     const dragon = this.dragonRoom;
     if (!dragon || this.bossCleared) return;
-    const cue = dragon.update(this.sim, this.player);
+    const cue = dragon.update(this.sim, this.player, this.playerVulnerable);
     if (cue === 'start') this.beginDragonFight();
     if (cue === 'inkCharge') {
       this.ui.bossAppeared(dragon.title, dragon.maxHP, INK_DRAGON.rise, 2, 'ink-dragon');
@@ -1211,6 +1287,16 @@ export class Arena extends Phaser.Scene {
       this.freeze(realTime, 58);
     }
     if (cue === 'wind') this.audio?.play('dragonInhale', { pan: this.panAt(dragon.actor.x) });
+    if (cue === 'knifeWind') this.audio?.play('blackKnifeWind', { pan: this.panAt(dragon.actor.x) });
+    if (cue === 'knifeFire') {
+      this.audio?.play('blackKnifeThrow', { pan: this.panAt(dragon.actor.x), heavy: true });
+      this.effects.dust(dragon.actor.x, dragon.actor.y, -dragon.actor.direction, this.reducedMotion ? 3 : 7);
+    }
+    if (cue === 'knifeImpact') {
+      this.audio?.play('blackKnifeBlast', { pan: this.panAt(dragon.knifeImpact?.x ?? dragon.actor.x), heavy: true });
+      if (!this.reducedMotion) this.cameras.main.shake(155, .0034);
+      this.freeze(realTime, 34);
+    }
     if (cue === 'mukhwaWind') this.audio?.play('mukhwaGather', { pan: this.panAt(dragon.actor.x), heavy: true });
     if (cue === 'mukhwaRush') {
       this.audio?.play('mukhwaRush', { pan: this.panAt(this.player.x), heavy: true });
@@ -1240,8 +1326,57 @@ export class Arena extends Phaser.Scene {
     if (dragon.defeatFinished(this.sim)) {
       this.bossCleared = true;
       this.unlockRoom('dragon-battle');
-      this.ui.bossCleared();
-      this.audio?.play('clear');
+      this.completeBossFight();
+    }
+  }
+
+  private beginSwordSaintFight() {
+    const saint=this.swordSaintRoom!;
+    this.lockRoom('sword-saint-battle');
+    this.ui.bossAppeared(saint.title,saint.maxHP,800,saint.phase,'black-thunder');
+  }
+
+  private updateSwordSaint(realTime:number,delta:number) {
+    const saint=this.swordSaintRoom;
+    if(!saint||this.bossCleared)return;
+    if(!saint.active&&Math.abs(this.player.x-saint.actor.x)<900&&saint.activate(this.sim))this.beginSwordSaintFight();
+    const result=saint.update(this.sim,delta,this.player,this.playerVulnerable);
+    for(const cue of result.cues) {
+      if('power' in cue){
+        const sound=cue.kind==='bladeWind'||cue.kind==='bladeLink'?'swordBladeWind':cue.kind==='bladeLeap'?'swordBladeLeap':cue.kind==='bladeLand'?'swordBladeLand':cue.kind==='bladeRise'?'swordBladeRise':'swordBladeCut';
+        this.audio?.play(sound,{pan:this.panAt(cue.x),strength:cue.power,heavy:cue.power>=1});
+        if(cue.kind==='bladeCut'||cue.kind==='bladeRise'||cue.kind==='bladeLand'){
+          const heavy=cue.kind==='bladeLand',finish=cue.power>=1;
+          if(!this.reducedMotion)this.cameras.main.shake(heavy?125:finish?90:65,heavy?.0027:finish?.0017:.0011,true);
+          this.freeze(realTime,this.reducedMotion?8:heavy?26:finish?20:12);
+        }
+        continue;
+      }
+      if(cue.kind==='rushWind'||cue.kind==='rushLaunch'||cue.kind==='rushBrake'){
+        this.audio?.play(cue.kind==='rushWind'?'swordRushWind':cue.kind==='rushLaunch'?'swordRushCut':'swordRushBrake',
+          {pan:this.panAt(cue.x),heavy:cue.kind==='rushLaunch'});
+        if(cue.kind==='rushLaunch'&&!this.reducedMotion)this.cameras.main.shake(85,.0018,true);
+        continue;
+      }
+      if(cue.kind==='iaiCharge'||cue.kind==='iaiLock'||cue.kind==='iaiCut'||cue.kind==='iaiClose'){
+        this.audio?.play(cue.kind==='iaiCharge'?'iaiFocus':cue.kind==='iaiLock'?'iaiLock':cue.kind==='iaiCut'?'iaiCut':'iaiClose',
+          {pan:this.panAt(cue.x),heavy:cue.kind==='iaiCut'});
+        if(cue.kind==='iaiCut'){
+          if(!this.reducedMotion)this.cameras.main.shake(170,.0042,true);
+          this.freeze(realTime,this.reducedMotion?20:44);
+        }
+        continue;
+      }
+      this.audio?.play(cue.kind==='lock'?'blackThunderLock':'blackThunderStrike',
+        {pan:this.panAt(cue.x),heavy:cue.kind==='strike',strength:cue.index===4?1:.85});
+      if(cue.kind==='strike'&&!this.reducedMotion) {
+        this.cameras.main.shake(cue.index===4?180:125,cue.index===4?.0058:.0037,true);
+        if(cue.index===4)this.cameras.main.flash(42,195,184,219);
+      }
+    }
+    if(result.hit)this.hurtPlayer(result.hitDirection??(Math.sign(this.player.x-saint.actor.x)||1),realTime);
+    if(saint.defeatFinished(this.sim)) {
+      this.bossCleared=true;saint.cancel();this.unlockRoom('sword-saint-battle');this.completeBossFight();
     }
   }
 
@@ -1263,11 +1398,28 @@ export class Arena extends Phaser.Scene {
     this.audio?.play('hurt', { pan: this.panAt(p.x), heavy: p.hp === 0 });
     this.freeze(realTime, p.hp ? 68 : 104);
     if (p.hp === 0) {
+      this.talismans.clear();
       this.eliseRoom?.cancel(this.sim);
+      this.swordSaintRoom?.cancel();
       this.clearBossHazards();
       this.status = 'dying';
       this.resultAt = this.sim + 690;
     }
+  }
+
+  private completeBossFight() {
+    this.ui.bossCleared();
+    this.audio?.play('clear');
+    if (!this.challengeMode) return;
+    this.status = 'won';
+    this.resultAt = Infinity;
+    this.clearBossHazards();
+    this.talismans.clear();
+    if (this.player.dodge) this.endDodge();
+    this.player.attack = this.player.toss = null;
+    this.player.body.stop();
+    this.physics.world.pause();
+    this.ui.result(true, this.player.direction);
   }
 
   freeze(realTime: number, duration: number) {
@@ -1291,9 +1443,8 @@ export class Arena extends Phaser.Scene {
       this.clearBossHazards();
       this.boss.actor.body.setVelocityX(0);
       this.unlockRoom('nekotama-battle');
-      this.ui.bossCleared();
-      this.audio?.play('clear');
-      // Continue exploration after the fight; the old modal would prevent exiting.
+      this.completeBossFight();
+      // Exploration resumes in legacy world mode; challenges show their result.
       return;
     }
     this.status = this.player.hp ? 'won' : 'lost';
@@ -1385,8 +1536,11 @@ export class Arena extends Phaser.Scene {
   drawActors() {
     const p = this.player;
     const now = this.sim;
+    if (!p.toss || p.toss.released || this.status !== 'playing') this.talismans.charge();
     this.dragonRoom?.draw(now, this.reducedMotion, this.status === 'playing');
     this.eliseRoom?.draw(now, this.reducedMotion);
+    this.swordSaintRoom?.draw(now);
+    if(this.swordSaintRoom)this.drawShadow(this.swordSaintRoom.actor);
     if (this.dragonRoom) this.drawShadow(this.dragonRoom.actor);
     const pVy = p.body.velocity.y;
     const hurtAge = now - p.hurtAt;
@@ -1401,7 +1555,7 @@ export class Arena extends Phaser.Scene {
     } else if (p.dodge) {
       const progress = (now - p.dodge.start) / DODGE.duration;
       frame = progress < .62 ? FOX.runA : FOX.runB;
-      if (!this.reducedMotion) dodgeStretch = .23 * (1 - progress);
+      if (!this.reducedMotion) dodgeStretch = .3 * (1 - progress);
     } else if (p.attack) {
       const attackAge = now - p.attack.start;
       const { motion } = p.attack;
@@ -1412,9 +1566,10 @@ export class Arena extends Phaser.Scene {
       attackStretch = phase === 0 ? -.05 * attackAge / motion.wind : phase === 1 ? releasing * .09 : 0;
     } else if (p.toss) {
       const elapsed = now - p.toss.start;
-      sheet = 'fox-combo';
-      frame = elapsed < 65 ? 1 : 2;
-      attackStretch = Math.max(0, 1 - elapsed / 82) * .085;
+      sheet = MOON_CAST_TEXTURE;
+      frame = elapsed < TOSS.wind ? 0 : elapsed < TOSS.wind + 58 ? 1 : 2;
+      attackStretch = elapsed < TOSS.wind ? -.04 * elapsed / TOSS.wind
+        : Math.max(0, 1 - (elapsed - TOSS.wind) / 75) * .1;
     } else if (!p.body.blocked.down && Math.abs(pVy) > 24) {
       frame = pVy < 0 ? FOX.rise : FOX.fall;
     } else if (p.stride && this.status === 'playing') {
@@ -1423,32 +1578,36 @@ export class Arena extends Phaser.Scene {
       frame = FOX.blink;
     }
 
-    const landingAge = Math.min(235, now - p.landedAt);
+    const landingAge = Math.min(155, now - p.landedAt);
     const landing = this.reducedMotion ? 0 :
-      Math.max(0, 1 - landingAge / 235) ** 2 * Math.cos(landingAge * Math.PI / 120);
+      Math.max(0, 1 - landingAge / 155) ** 2 * Math.cos(landingAge * Math.PI / 86);
     const breathing = sheet === 'fox' && frame === FOX.idle ? Math.sin(now / 230) * .013 : 0;
-    const rebound = this.reducedMotion ? 0 : Math.max(0, 1 - (now - p.jumpedAt) / 158) ** 2;
+    const rebound = this.reducedMotion ? 0 : Math.max(0, 1 - (now - p.jumpedAt) / 112) ** 2;
     const running = p.stride > 0 && !p.attack && !p.toss && !p.dodge && hurtAge >= 175 && p.hp > 0;
     const strideWave = running && !this.reducedMotion ? Math.sin(p.stride / STRIDE_MS * Math.PI) : 0;
-    const hop = Math.abs(strideWave) * 5.5;
+    const hop = Math.abs(strideWave) * 4.2;
     const runStretch = Math.abs(strideWave) * .042;
     const upright = p.hp > 0 && hurtAge >= 175 && !p.dodge && !p.attack && !p.toss;
-    const jumpStretch = upright && !p.grounded && !this.reducedMotion ? Math.min(.065, Math.abs(pVy) / 9500) : 0;
+    const jumpStretch = upright && !p.grounded && !this.reducedMotion ? Math.min(.09, Math.abs(pVy) / 10500) : 0;
     if (p.image.texture.key !== sheet) p.image.setTexture(sheet, frame);
     else p.image.setFrame(frame);
     p.image.setPosition(p.x, p.y - hop).setFlipX(p.direction < 0)
-      .setRotation(this.reducedMotion ? 0 : running ? p.direction * (.035 + strideWave * .024) : 0)
+      .setRotation(this.reducedMotion ? 0 : running ? p.direction * (.047 + strideWave * .022) : 0)
       .setScale(p.scale * (1 + landing * .19 - breathing - attackStretch * .55 - rebound * .14 + dodgeStretch - runStretch - jumpStretch),
         p.scale * (1 - landing * .23 + breathing + attackStretch + rebound * .21 - dodgeStretch * .68 + runStretch + jumpStretch));
     p.image.setAlpha(p.hp > 0 && hurtAge > 136 && now < p.invulnerableUntil && Math.floor(hurtAge / 70) % 2 ? .43 : 1);
     this.drawShadow(p);
     this.drawSlime();
+    if(running&&!this.reducedMotion&&Math.abs(p.body.velocity.x)>RUN_SPEED*.85&&now>=this.nextRunEchoAt&&!this.isStopped){
+      this.effects.afterimage(p.x,p.y-hop,p.image,-Math.sign(p.body.velocity.x)*12,0,.14,100);
+      this.nextRunEchoAt=now+95;
+    }
     if (p.dodge && !this.reducedMotion) {
       this.effects.playerDashWake(this.telegraph, p.x, p.y - 42, p.dodge.x, p.dodge.y,
         (now - p.dodge.start) / DODGE.duration);
       if (now >= p.dodge.nextEchoAt && !this.isStopped) {
-        this.effects.afterimage(p.x, p.y, p.image, -p.dodge.x * 22, -p.dodge.y * 22, .32, 132);
-        p.dodge.nextEchoAt = now + 30;
+        this.effects.afterimage(p.x, p.y, p.image, -p.dodge.x * 28, -p.dodge.y * 28, .36, 108);
+        p.dodge.nextEchoAt = now + 22;
       }
     }
     if (this.boss) {
@@ -1543,7 +1702,8 @@ export class Arena extends Phaser.Scene {
   }
 
   drawShadow(actor: Actor) {
-    const surface = this.dragonRoom?.surfaceY(actor.x, actor.y, this.floorY) ?? this.floorY;
+    const surface = this.swordSaintRoom?.platforms.surfaceY(actor.x,actor.y)
+      ?? this.dragonRoom?.surfaceY(actor.x, actor.y, this.floorY) ?? this.floorY;
     const airtime = Math.max(0, surface - actor.y);
     actor.shadow.y = surface + 1;
     actor.shadow.x = actor.x;

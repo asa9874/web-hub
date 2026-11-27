@@ -47,7 +47,9 @@ export function mapRoom(region: WorldRegion, index: number) {
       ? { file: 'dragon-maiden-idle-v2.png', x: 56, y: 25, width: 88, height: 88, imageWidth: 192, imageHeight: 156 }
       : region.boss === 'elise'
         ? { file: 'elise-marionette.png', x: 56, y: 24, width: 84, height: 84, imageWidth: 192, imageHeight: 156 }
-        : undefined;
+        : region.boss === 'sword-saint'
+          ? {file:'sword-saint-idle.png',x:65,y:25,width:75,height:85,imageWidth:192,imageHeight:156}
+          : undefined;
   return `<path class="wm-room-fill" d="${floor}"/>
     <path class="wm-room-wash" d="${floor}"/>
     <path class="wm-room-grid" d="${floor}"/>

@@ -1,0 +1,15 @@
+#sprite-game { position: absolute; inset: 0; }
+#sprite-game canvas { display: block; }
+.sprite-heading { position: absolute; top: 38px; left: 42px; color: #38332e; font-family: "Nanum Myeongjo",serif; }
+.sprite-heading p { font-size: 12px; color: #8a7b68; letter-spacing: .2em; margin: 0 0 12px; }
+.sprite-heading h1 { font-size: 40px; letter-spacing: .3em; font-weight: 400; margin: 0; }
+.sprite-forms { display: flex; gap: 22px; margin-top: 20px; }
+.sprite-form { padding: 6px 0; border: 0; background: transparent; color: #9b8b78; font: 14px "Nanum Myeongjo",serif; cursor: pointer; }
+.sprite-form[aria-pressed="true"], .sprite-form:hover, .sprite-form:focus-visible { color: #802f32; outline: none; text-decoration: underline; text-underline-offset: 6px; }
+.sprite-return { position: absolute; top: 38px; right: 42px; padding: 8px 0; color: #6c5e4e; text-decoration: none; font-size: 13px; }
+.sprite-return:hover, .sprite-return:focus-visible { color: #8d2924; text-decoration: underline; text-underline-offset: 6px; }
+.sprite-phase { position: absolute; bottom: 40px; left: 42px; margin: 0; font: 16px "Nanum Myeongjo",serif; letter-spacing: .2em; color: #786a58; }
+.thunder-world .sprite-heading { color: #ece8df; text-shadow: 0 1px 5px #080c18; }
+.thunder-world .sprite-heading p, .thunder-world .sprite-return, .thunder-world .sprite-phase { color: #c4c8cf; text-shadow: 0 1px 4px #080c18; }
+.thunder-world .sprite-form { color: #aeb2bb; text-shadow: 0 1px 4px #080c18; }
+.thunder-world .sprite-form[aria-pressed="true"], .thunder-world .sprite-form:hover, .thunder-world .sprite-form:focus-visible { color: #f1d9db; }

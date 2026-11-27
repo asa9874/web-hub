@@ -8,12 +8,13 @@ export const START_REGION_ID = 'start-west';
 export const NEKOTAMA_REGION_ID = 'nekotama-room';
 export const DRAGON_REGION_ID = 'dragon-room';
 export const ELISE_REGION_ID = 'elise-room';
+export const SWORD_SAINT_REGION_ID = 'sword-saint-room';
 // Keep existing physical door spans while compressing diagram height to 16:9.
 export const MAP_EXIT_HALF_SIZE = { x: 17, y: 17 * MAP_CELL_SIZE.height / MAP_CELL_SIZE.width } as const;
 // A camera view is separate from map size: wide rooms scroll at the usual actor scale.
 export const GAME_VIEW = GAME_CELL_SIZE;
 export type WorldRegion = {
-  id: string; name: string; description: string; grid: MapRect; ground?: boolean; boss?: 'nekotama' | 'dragon-maiden' | 'elise';
+  id: string; name: string; description: string; grid: MapRect; ground?: boolean; boss?: 'nekotama' | 'dragon-maiden' | 'elise' | 'sword-saint';
   links: Partial<Record<Direction, string>>;
 };
 
@@ -55,6 +56,10 @@ export const WORLD_REGIONS: readonly WorldRegion[] = [
   {
     id: 'moonrise', name: '달오름', description: '안개 낀 산 사이로 높이 이어지는 등반 구역.',
     grid: { x: 4, y: 0, width: 1, height: 5 }, links: { south: 'shrine' },
+  },
+  {
+    id:SWORD_SAINT_REGION_ID,name:'검성',description:'',ground:true,boss:'sword-saint',
+    grid:{x:9,y:6,width:2,height:2},links:{},
   },
 ];
 

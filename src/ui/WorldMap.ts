@@ -18,6 +18,7 @@ export class WorldMap {
   private previousFocus: HTMLElement | SVGElement | null = null;
   private background: { element: HTMLElement; inert: boolean }[] = [];
   private closing?: Animation;
+  private enabled = true;
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   constructor(private readonly parent: HTMLElement, current: string, private readonly hooks: Hooks) {
@@ -65,6 +66,12 @@ export class WorldMap {
 
   get active() { return !this.root.hidden; }
 
+  setEnabled(enabled: boolean) {
+    this.enabled = enabled;
+    this.trigger.hidden = !enabled;
+    if (!enabled) this.close(true);
+  }
+
   setLocation(id: string) {
     regionById(id);
     this.current = this.selected = id;
@@ -74,7 +81,7 @@ export class WorldMap {
 
   open() {
     if (this.closing) { this.closing.cancel(); this.closing = undefined; return; }
-    if (this.active || !this.hooks.canOpen()) return;
+    if (!this.enabled || this.active || !this.hooks.canOpen()) return;
     this.selected = this.current;
     this.refresh();
     this.previousFocus = document.activeElement instanceof HTMLElement || document.activeElement instanceof SVGElement
@@ -113,6 +120,7 @@ export class WorldMap {
   }
 
   private readonly keydown = (event: KeyboardEvent) => {
+    if (!this.enabled) return;
     if (event.ctrlKey || event.altKey || event.metaKey || event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLElement && event.target.isContentEditable) return;
     if (event.code === 'KeyM') {

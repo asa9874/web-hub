@@ -10,11 +10,14 @@ import { DRAGON_INK_BREATH_TEXTURE, DRAGON_INK_TAIL_TEXTURE, DRAGON_INK_TEXTURE,
 import { DRAGON_HP } from './DragonBreath';
 import { MUKHWA, MUKHWA_CAST_TEXTURE, Mukhwa, mukhwaHits, planMukhwa } from './Mukhwa';
 import type { MukhwaPlan, MukhwaView } from './Mukhwa';
+import { DRAGON_KNIFE_THROW_TEXTURE } from './BlackFlameKnife';
+import { BlackFlameKnifeVolley } from './BlackFlameKnifeVolley';
+import type { KnifeCue } from './BlackFlameKnife';
 
 type State = 'idle' | 'wind' | 'fire' | 'recover' | 'tailWind' | 'tailAir' | 'tailLand' | 'fallen' | 'awakening' | 'dead'
-  | 'sumiWind' | 'sumiRush' | 'sumiRecover';
+  | 'sumiWind' | 'sumiRush' | 'sumiRecover' | 'knife';
 export type DragonCue = 'start' | 'wind' | 'fire' | 'tailWind' | 'tailLaunch' | 'tailLand' | 'inkCharge' | 'inkBurst' | 'inkReady'
-  | 'mukhwaWind' | 'mukhwaRush';
+  | 'mukhwaWind' | 'mukhwaRush' | KnifeCue;
 
 /** The dragon maiden and a climbable return route to the courtyard above. */
 export class DragonRoom {
@@ -24,6 +27,7 @@ export class DragonRoom {
   private readonly tail: DragonTail;
   private readonly awakening: DragonAwakening;
   private readonly mukhwa: Mukhwa;
+  private readonly knife: BlackFlameKnifeVolley;
   private readonly width: number;
   private readonly floor: number;
   private state: State = 'idle';
@@ -31,7 +35,7 @@ export class DragonRoom {
   private nextAttackAt = Infinity;
   private hurtAt = -Infinity;
   private spentHit = false;
-  private nextPattern: 'breath' | 'tail' | 'mukhwa' = 'breath';
+  private nextPattern: 'breath' | 'tail' | 'knife' | 'mukhwa' = 'breath';
   private tailPlan?: TailPlan;
   private tailHitFrom = 0;
   private tailHitTo = 0;
@@ -43,7 +47,7 @@ export class DragonRoom {
   active = false;
 
   constructor(scene: Phaser.Scene, regionId: string, floor: number, player: Phaser.GameObjects.Zone, readonly actor: Actor,
-    reducedMotion: boolean) {
+    reducedMotion: boolean, returnRoute = true) {
     const level = levelForRegion(regionId);
     this.width = level.width;
     this.floor = floor;
@@ -51,12 +55,13 @@ export class DragonRoom {
     this.tail = new DragonTail(scene, reducedMotion);
     this.awakening = new DragonAwakening(scene, level.width, level.height, reducedMotion);
     this.mukhwa = new Mukhwa(scene, level.width, level.height, floor, reducedMotion);
+    this.knife = new BlackFlameKnifeVolley(scene, level.width, floor, this.platforms, reducedMotion);
     const port = regionPort(regionById(regionId), 'north');
     const entranceX = port.x * GAME_CELL_SIZE.width / MAP_CELL_SIZE.width - level.worldX;
     const stone = scene.add.graphics().setDepth(3);
     // One-way ledges leave a clear shaft for the initial descent. Nine 120-unit
     // steps are within the normal jump; the last jump reaches the north edge.
-    for (let step = 1; step <= 9; step++) {
+    for (let step = 1; step <= (returnRoute ? 9 : 0); step++) {
       const x = entranceX + (step % 2 ? -120 : 120), y = floor - step * 120;
       const ledge = scene.add.zone(x, y + 10, 190, 20);
       scene.physics.add.existing(ledge, true);
@@ -88,6 +93,7 @@ export class DragonRoom {
 
   get maxHP() { return this.phase === 2 ? INK_DRAGON.hp : DRAGON_HP; }
   get title() { return this.phase === 2 ? '용소녀 · 묵용진심' : '용소녀'; }
+  get knifeImpact() { return this.knife.impact; }
   get vulnerable() { return this.actor.hp > 0 && this.state !== 'awakening'; }
   private get baseTexture() { return this.phase === 2 ? DRAGON_INK_TEXTURE : DRAGON_TEXTURE; }
   private get animations() { return this.phase === 2 ? DRAGON_INK_ANIMATION : DRAGON_ANIMATION; }
@@ -98,7 +104,7 @@ export class DragonRoom {
     return (now - this.since) * (this.phase === 2 && combat ? INK_DRAGON.speed : 1);
   }
 
-  update(now: number, player: Actor): DragonCue | undefined {
+  update(now: number, player: Actor, playerVulnerable = true): DragonCue | undefined {
     if (this.state === 'fallen') {
       if (this.actor.body.blocked.down) this.actor.body.setVelocityX(0);
       if (now - this.since >= INK_DRAGON.fallen && this.actor.y >= this.floor - 1) {
@@ -126,6 +132,12 @@ export class DragonRoom {
       if (this.actor.body.blocked.down) this.actor.body.setVelocityX(0);
       return;
     }
+    if (this.state === 'knife') {
+      const cue = this.knife.update(now, this.actor, player.body.center, playerVulnerable ? player.body : undefined);
+      this.actor.direction = this.knife.direction;
+      if (!this.knife.attacking) this.rest(now, this.phase === 2 ? 'mukhwa' : 'breath');
+      return cue;
+    }
     const dx = player.x - this.actor.x;
     if (!this.active && Math.abs(dx) < 940 && Math.abs(player.y - this.actor.y) < 170) {
       if (this.activate(now)) return 'start';
@@ -133,9 +145,13 @@ export class DragonRoom {
     const age = this.age(now);
     if (this.state === 'idle') {
       if (Math.abs(dx) > 24) this.actor.direction = Math.sign(dx);
-      if (this.active && now >= this.nextAttackAt && Math.abs(player.y - this.actor.y) < 250) {
+      if (this.active && now >= this.nextAttackAt && (Math.abs(player.y - this.actor.y) < 250 || this.nextPattern === 'knife')) {
         this.since = now; this.spentHit = false;
         this.maiden.stop();
+        if (this.nextPattern === 'knife') {
+          this.state = 'knife'; this.knife.start(now, this.actor, player.body.center, this.phase === 2);
+          return 'knifeWind';
+        }
         if (this.nextPattern === 'mukhwa' && this.phase === 2) {
           this.state = 'sumiWind';
           this.mukhwaPlan = planMukhwa(this.width, this.floor, player.body.center, this.actor);
@@ -178,7 +194,7 @@ export class DragonRoom {
       const margin = this.phase === 2 ? 220 : 200;
       this.moveTo(Phaser.Math.Clamp(this.tailPlan.toX + this.tailPlan.direction * 28 * (1 - (1 - slide) ** 3),
         margin, this.width - margin), this.floor);
-      if (age >= TAIL.recover) this.rest(now, this.phase === 2 ? 'mukhwa' : 'breath');
+      if (age >= TAIL.recover) this.rest(now, 'knife');
     } else if (this.state === 'sumiWind' && age >= MUKHWA.wind) {
       this.state = 'sumiRush'; this.since = now;
       this.mukhwaHitFrom = this.mukhwaHitTo = 0;
@@ -197,7 +213,7 @@ export class DragonRoom {
     this.actor.body.stop(); this.actor.x = x; this.actor.y = y;
   }
 
-  private rest(now: number, next: 'breath' | 'tail' | 'mukhwa') {
+  private rest(now: number, next: 'breath' | 'tail' | 'knife' | 'mukhwa') {
     this.state = 'idle'; this.since = now; this.nextAttackAt = now + (this.phase === 2 ? INK_DRAGON.rest : TAIL.rest); this.nextPattern = next;
     this.maiden.setTexture(this.baseTexture).play(this.animations.idle);
   }
@@ -210,6 +226,7 @@ export class DragonRoom {
       this.breath.draw(undefined, now);
       this.tail.clear();
       this.mukhwa.clear();
+      this.knife.clear();
       if (this.actor.y < this.floor - 1) {
         this.actor.body.setImmovable(false).setAllowGravity(true).setGravityY(240).setVelocity(this.actor.direction * 80, -100);
       }
@@ -228,6 +245,7 @@ export class DragonRoom {
   }
 
   hits(player: Actor, now: number) {
+    if (this.state === 'knife') return this.knife.hits(now, player.body);
     if (this.spentHit) return false;
     if ((this.state === 'sumiRush' || this.state === 'sumiRecover' && now === this.since) && this.mukhwaPlan &&
       mukhwaHits(this.mukhwaPlan, this.mukhwaHitFrom, this.mukhwaHitTo, player.body)) {
@@ -246,6 +264,7 @@ export class DragonRoom {
   }
 
   hitDirection(player: Actor) {
+    if (this.state === 'knife') return Math.sign(player.x - (this.knife.impact?.x ?? this.actor.x)) || this.actor.direction;
     if ((this.state === 'sumiRush' || this.state === 'sumiRecover') && this.mukhwaPlan) return this.mukhwaPlan.direction;
     return this.state === 'tailAir' || this.state === 'tailLand'
       ? Math.sign(player.x - this.actor.x) || this.actor.direction : this.actor.direction;
@@ -254,7 +273,11 @@ export class DragonRoom {
   draw(now: number, reducedMotion: boolean, playing = true) {
     const age = this.age(now), e = this.actor;
     let sx = 1, sy = 1, lean = 0;
-    if (this.state === 'sumiWind' || this.state === 'sumiRush' || this.state === 'sumiRecover') {
+    if (this.state === 'knife') {
+      const pose = this.knife.pose(now);
+      this.maiden.setTexture(DRAGON_KNIFE_THROW_TEXTURE, (this.phase === 2 ? 3 : 0) + pose.frame);
+      sx = pose.sx; sy = pose.sy;
+    } else if (this.state === 'sumiWind' || this.state === 'sumiRush' || this.state === 'sumiRecover') {
       this.maiden.setTexture(MUKHWA_CAST_TEXTURE, this.state === 'sumiWind' ? 0 : this.state === 'sumiRush' ? 1 : 2);
       sx += this.state === 'sumiRush' ? .025 : 0;
       sy += this.state === 'sumiWind' ? Math.min(1, age / MUKHWA.wind) * .025 : 0;
@@ -308,6 +331,8 @@ export class DragonRoom {
       mukhwaView = { phase: this.state, age, plan: this.mukhwaPlan };
     }
     this.mukhwa.draw(mukhwaView, now);
+    if (!playing || this.state === 'dead' || this.state === 'fallen' || this.state === 'awakening') this.knife.clear();
+    this.knife.draw(now, this.actor, playing);
   }
 
   surfaceY(x: number, feet: number, floor: number) {

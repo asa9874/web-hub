@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { DragonBreathVFX } from './vfx/DragonBreathVFX';
+import { dragonFlameHits, dragonFlamePuffs } from './vfx/DragonFlameFlow';
 
 export const DRAGON_BREATH_TEXTURE = 'dragon-maiden-breath';
 export const DRAGON_HP = 12;
@@ -9,38 +11,34 @@ export type BreathView = {
 type Bounds = { left: number; right: number; top: number; bottom: number };
 
 export function breathLength(age: number, maximum: number) {
-  const grow = 1 - (1 - Phaser.Math.Clamp(age / BREATH.grow, 0, 1)) ** 3;
-  const fade = Phaser.Math.Clamp((BREATH.fire - age) / BREATH.fade, 0, 1);
-  return maximum * grow * fade;
-}
-
-function halfWidth(t: number) {
-  // Wide flame body, rounded tip. The damage envelope stays inside its ink contour.
-  return (10 + 35 * Math.sin(Math.min(1, t / .8) * Math.PI / 2)) *
-    (t > .8 ? Math.sqrt(Math.max(0, 1 - ((t - .8) / .2) ** 2)) : 1);
+  return Math.min(maximum, Math.max(0, ...dragonFlamePuffs(age, maximum, false, BREATH.fire)
+    .filter(p => p.hot > .25).map(p => p.x + p.radius * .65)));
 }
 
 export function breathHits(view: BreathView, body: Bounds) {
   if (view.phase !== 'fire' || view.age < 55 || view.age >= BREATH.fire - 80) return false;
-  const length = breathLength(view.age, view.length);
-  const near = view.direction > 0 ? body.left - view.x : view.x - body.right;
-  const far = view.direction > 0 ? body.right - view.x : view.x - body.left;
-  if (far < 0 || near > length || length < 1) return false;
-  const t = Phaser.Math.Clamp(.8, Math.max(0, near) / length, Math.min(length, far) / length);
-  const height = Math.max(0, halfWidth(t) * (view.ink ? 1.12 : 1) - 4);
-  return body.bottom >= view.y - height && body.top <= view.y + height;
+  const local = { left: view.direction > 0 ? body.left - view.x : view.x - body.right,
+    right: view.direction > 0 ? body.right - view.x : view.x - body.left,
+    top: body.top - view.y, bottom: body.bottom - view.y };
+  return dragonFlameHits(dragonFlamePuffs(view.age, view.length, Boolean(view.ink), BREATH.fire), view.length, local);
 }
 
-/** Hand-inked fire, drawn from the same finite envelope used by the hit test. */
+/** Finite attack geometry with procedural GPU fire and a hand-inked Canvas fallback. */
 export class DragonBreath {
   private readonly ink: Phaser.GameObjects.Graphics;
+  private readonly vfx?: DragonBreathVFX;
 
   constructor(scene: Phaser.Scene, private readonly floor: number, private readonly reducedMotion: boolean) {
     this.ink = scene.add.graphics().setDepth(10);
+    if (scene.game.renderer.type === Phaser.WEBGL) this.vfx = new DragonBreathVFX(scene, floor, reducedMotion, BREATH);
   }
 
   draw(view: BreathView | undefined, now: number) {
     const g = this.ink.clear();
+    if (this.vfx) {
+      this.vfx.draw(view, now);
+      return;
+    }
     if (!view) return;
     const { x, y, direction, age } = view;
     g.setPosition(x, y).setScale(direction, 1);
@@ -60,41 +58,16 @@ export class DragonBreath {
       g.lineStyle(2, 0xd19950, charge * .8).strokeCircle(-19, -15, 5 + Math.sin(age / 45) * 1.5);
       return;
     }
-    if (view.phase === 'recover') {
-      const alpha = Math.max(0, 1 - age / 300);
-      for (let i = 0; i < 6; i++) {
-        g.fillStyle(0xae7441, alpha * .65).fillEllipse(14 + i * 17 + age * .1, -i * 6 - age * .025, 6, 3);
-      }
-      return;
+    const puffs = dragonFlamePuffs(view.phase === 'fire' ? age : BREATH.fire + age, view.length, Boolean(view.ink), BREATH.fire);
+    // Canvas uses the same moving parcels and hot geometry, without a GPU shader.
+    for (const p of puffs.reverse()) for (const [scale, color] of [[1, view.ink ? 0x354454 : 0xc64a17],
+      [.72, view.ink ? 0xa6965c : 0xf18c20], [.38, 0xffd16b]]) {
+      const points = Array.from({ length: 20 }, (_, i) => {
+        const a = i * Math.PI / 10, ripple = 1 + Math.sin(a * 4 + p.born + now / 65) * .12;
+        return new Phaser.Math.Vector2(p.x + Math.cos(a) * p.radius * scale * ripple,
+          Math.min(this.floor - y, p.y + Math.sin(a) * p.radius * scale * ripple * .8));
+      });
+      g.fillStyle(color, Math.max(0, 1 - p.life) * .6).fillPoints(points, true);
     }
-    const length = breathLength(age, view.length), fade = Math.min(1, (BREATH.fire - age) / BREATH.fade);
-    if (length <= 0) return;
-    const clock = this.reducedMotion ? age * .012 : now * .028;
-    g.fillStyle(0xe6a051, .11 * fade).fillEllipse(length * .5, this.floor - y - 3, length, 24);
-    const ribbon = (scale: number, color: number, alpha: number, inset = 0) => {
-      const points: Phaser.Math.Vector2[] = [];
-      for (const side of [-1, 1]) {
-        for (let n = 0; n <= 36; n++) {
-          const t = (side < 0 ? n : 36 - n) / 36;
-          const ripple = 1 + .075 * Math.sin(t * 43 - clock + side) + .035 * Math.sin(t * 89 - clock * 1.6);
-          points.push(new Phaser.Math.Vector2(t * (length - inset), side * halfWidth(t) * scale * ripple * (view.ink ? 1.12 : 1)));
-        }
-      }
-      g.fillStyle(color, alpha * fade).fillPoints(points, true);
-    };
-    ribbon(1.09, view.ink ? 0x191f29 : 0x49302b, .9);
-    ribbon(1, view.ink ? 0x303b49 : 0xb65a32, 1);
-    ribbon(.81, view.ink ? 0x596777 : 0xe99a45, 1, 5);
-    ribbon(.51, view.ink ? 0xbca575 : 0xffcf75, 1, 18);
-    ribbon(.23, view.ink ? 0xf2e3bc : 0xfff8d6, .96, 42);
-    // Moving pointed tongues and embers make flow readable without extending the range.
-    for (let i = 0; i < (this.reducedMotion ? 7 : 17); i++) {
-      const t = (i * .137 + age / 330) % 1, px = t * length;
-      const py = Math.sin(i * 4.3 + clock * .28) * halfWidth(t) * .73;
-      const tail = Math.max(0, px - 18 - i % 4 * 5), tip = Math.min(length, px + 15);
-      g.fillStyle(i % 3 ? 0xffedac : view.ink ? 0x202a37 : 0x9e4931, (1 - t * .6) * fade)
-        .fillTriangle(tail, py - 2, tip, py, tail + 6, py + 3);
-    }
-    g.fillStyle(0xfff9dd, .9 * fade).fillEllipse(4, 0, 23, 21);
   }
 }

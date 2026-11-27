@@ -12,6 +12,15 @@
 | `art-source/fox-combo.png` | `public/art/fox-combo.png` | 3×2 공격 아틀라스, 발과 몸통 중심 정렬 |
 | `art-source/nekotama.png` | `public/art/nekotama.png` | 4×3 아틀라스, 192×156px 셀, 발과 몸통 중심 정렬 |
 | `art-source/dragon-maiden-idle-v2.png` | `public/art/dragon-maiden-idle-v2.png` | 용소녀 기본 대기 1프레임, SD 비율 보정, 192×156px, 발 기준선 151px |
+| `art-source/sword-saint-idle.png` | `public/art/sword-saint-idle.png` | 검성 기본 디자인·대기, 192×156 RGBA·캐릭터 높이 122px·발 기준선 151px |
+| `art-source/sword-saint-motion.png` | `public/art/sword-saint-motion.png` | 검성 이동 전용 16프레임, 4×4 배열·192×156 셀·768×624 RGBA |
+| `art-source/sword-saint-oni-idle.png` | `public/art/sword-saint-oni-idle.png` | 검성 오니화 대기, 192×156 RGBA·기존 몸 크기·발 기준선 151px 유지 |
+| `art-source/sword-saint-oni-motion.png` | `public/art/sword-saint-oni-motion.png` | 오니화 이동 전용 16프레임, 4×4 배열·192×156 셀·768×624 RGBA |
+| `art-source/sword-saint-iai.png` | `public/art/sword-saint-iai.png` | 발도 준비·최대 집중·발도·잔심 4프레임, 288×192 셀·발 185px·공통 배율 |
+| `art-source/sword-saint-rush.png` | `public/art/sword-saint-rush.png` | 기본형 돌진 전조·출발·관통 베기·제동 4프레임, 288×192 셀·발 185px·공통 배율 |
+| `art-source/sword-saint-kenjutsu.png` | `public/art/sword-saint-kenjutsu.png` | 기본형 검술 8자세, 4×2·288×240 셀·발 217px·공통 얼굴 배율 |
+| `art-source/sword-saint-thunder-world.png` | `public/art/sword-saint-thunder-world.webp` | 흑뢰 전용 폭풍·깨진 달·훼손된 신사 배경, 원본 종횡비 유지·WebP |
+| `art-source/sword-saint-thunder-ground.png` | `public/art/sword-saint-thunder-ground.webp` | 은빛 지면선의 흑요석/셰일 단면, 투명 내보내기 여백 정리·무손실 WebP |
 | `art-source/elise-idle.png` | `public/art/elise-idle.png` | 엘리스 기본 디자인·대기 1프레임, 192×156px 셀, 122px 높이·발 기준선 151px |
 | `art-source/elise-marionette.png` | `public/art/elise-marionette.png` | 십자 마리오네트 조종대를 양손으로 든 엘리스, 192×156px 대기 1장 |
 | `art-source/elise-marionette-walk.png` | `public/art/elise-marionette-walk.png` | 조종대를 든 느린 걸음 2자세, 2×1 배열·192×156px 셀·122px 높이·발 기준선 151px |
@@ -168,7 +177,7 @@ python tools/prepare_art.py --dragon-maiden art-source/dragon-maiden.png
 
 ### 용소녀 브레스
 
-내장 ImageGen으로 기존 용소녀 디자인을 유지한 숨 모으기·입을 벌려 분출·회수 자세 3장을 생성했습니다. [생성 프롬프트](art-source/dragon-maiden-breath.prompt.txt)를 보존했습니다. 발 기준선은 151px이고 세 자세에 한 배율을 적용합니다. 입의 기준점은 분출 자세에서 몸통 중심 앞으로 42px, 발보다 55px 위입니다. 불꽃은 스프라이트에 그리지 않고 `DragonBreath.ts`의 먹선·적갈색 외곽, 황금색 흐름, 옅은 중심과 불티를 겹쳐 그립니다. 전조의 바닥선과 최대 620px 판정이 같은 입 기준점을 사용합니다.
+내장 ImageGen으로 기존 용소녀 디자인을 유지한 숨 모으기·입을 벌려 분출·회수 자세 3장을 생성했습니다. [생성 프롬프트](art-source/dragon-maiden-breath.prompt.txt)를 보존했습니다. 발 기준선은 151px이고 세 자세에 한 배율을 적용합니다. 입의 기준점은 분출 자세에서 몸통 중심 앞으로 42px, 발보다 55px 위입니다. 불꽃은 스프라이트에 그리지 않고 아래 GLSL 셰이더로 난류·발광·열왜곡과 불티를 합성합니다. Canvas 대체 경로는 `DragonBreath.ts`의 기존 먹선 표현을 사용합니다. 전조의 바닥선과 최대 620px 판정이 같은 입 기준점을 사용합니다.
 
 ```sh
 python tools/prepare_art.py --dragon-maiden-breath art-source/dragon-maiden-breath.png
@@ -408,3 +417,221 @@ Use case: stylized-concept. Generate a NEW background illustration for the exist
 내장 ImageGen으로 `elise-human-knight-seed.png`의 승인된 인간 전사를 참조해 3×2 전체 공격 시트를 한 번에 생성했습니다. 은발 청년·작은 왕관·실제 금속 갑옷·자주색 망토·검과 방패를 보존하고 지상 준비/응축/내려베기/올려베기/수평베기/회수 6자세를 만듭니다. 원본은 `art-source/elise-human-knight-flurry.png`, 배포용은 `public/art/elise-human-knight-flurry.png`입니다. 알파 투명도를 보존하며 `tools/prepare_elise_flurry.py`가 288×192 셀·발 187px로 맞춥니다. 한 공통 배율을 사용하며, 첫 자세의 검 끝이 몸체 위로 14px 더 올라오는 만큼 146px 높이로 측정해 기존 인간형 몸체 132px와 크기를 맞춥니다. 발목 기준으로 정렬해 무기를 뻗어도 몸이 이동하거나 떠오르지 않습니다.
 
 `EliseHumanKnight.ts`는 붉은 실선 → 먹빛/적갈색 외곽과 밝은 칼날 → 가는 균열과 파편의 효과를 직접 그립니다. 24개 예고선이 3개씩 빠르게 칼날로 바뀌며, 전사에게는 같은 프레임을 쓴 짧은 잔상과 국소 검 궤적을 더합니다. 생성한 시트에는 선·궤적·배경·실을 굽지 않았습니다. 기존 얼음 속 엘리스·과거 풍경·인간 마법사/성녀를 유지합니다. 제작 도구는 내장 ImageGen이며 [최종 프롬프트](art-source/elise-human-knight-flurry.prompt.txt)를 보존했습니다. 재가공은 `python tools/prepare_elise_flurry.py`입니다. PC 미리보기는 워크스페이스 `outputs/moon-ink-human-flurry.gif`, 전조와 발동 화면은 `outputs/moon-ink-human-flurry-warning-pc.png` / `outputs/moon-ink-human-flurry-cut-pc.png`입니다.
+
+### 용소녀 브레스 · 방출·확산·상승하는 화염
+
+고정 사거리의 긴 리본 안에서 노이즈만 움직이던 표현을 제거했습니다. `DragonFlameFlow.ts`가 입에서 태어나는 화염 덩어리를 생성하고, 각각 초기 압력·항력·확산·부력을 계산합니다. 좁은 입의 분사부에서 전진하고, 앞쪽에서 커져 부풀며 위로 휘어지고, 식으면 밀도가 무너져 연기와 잔열로 흩어집니다. 분출이 끝난 뒤에도 방출된 덩어리는 후퇴하거나 잘리지 않고 계속 이동합니다.
+
+- `src/game/vfx/DragonFlameFlow.ts`: 32ms 방출·최대 28개 덩어리의 결정적 운동 및 동일 데이터의 뜨거운 내부 피해 판정.
+- `src/game/vfx/shaders/dragonFlameFlow.frag`: 28개 덩어리의 밀도장, 난류에 찢기는 윤곽, 불규칙한 연소 포켓의 적색/주황/금빛, 국소 발광, 식으며 떠오르는 그을음. 전 범위를 채우는 흰 중심선이나 고정된 캡슐 외곽을 사용하지 않습니다.
+- `src/game/vfx/shaders/flowNoise.glsl`: 직접 작성한 결정적 value noise와 4옥타브 FBM.
+- `src/game/vfx/shaders/dragonHeat.frag`: 이동하는 화염의 앞/뒤 경계와 상승량을 따라가는 국소 굴절.
+- `src/game/vfx/DragonBreathVFX.ts`: 고정 uniform 배열 업로드, 입에서 방출하는 불티 풀, 덩어리 아래의 지면 반사광, GPU 효과와 필터 수명 관리.
+
+Phaser 4.2.1의 Shader GameObject / Filter Controller / BaseFilterShader 경로를 사용하며 [공식 Shader Guide](https://phaser.io/tutorials/phaser-4-shader-guide)와 설치된 엔진 소스로 API를 확인했습니다. 기존 브레스 스프라이트·동작·입 위치를 사용하고 새 이미지나 외부 의존성은 추가하지 않았습니다. Canvas 대체 경로도 같은 화염 덩어리의 위치·확장을 사용합니다. PC 검토에서는 한 덩어리의 전진·성장·상승과 분사 종료 후 계속 떠오르는 움직임, 불꽃 도달 전/후의 피해, 좌우·먹빛 버전, 시간 정지·사망 시 정리를 확인했습니다. 미리보기는 워크스페이스 `outputs/moon-ink-dragon-flow-breath.gif`입니다.
+
+
+### 용소녀 · 흑염칼 투척
+
+내장 ImageGen으로 기존 일반형·묵용형을 참조해 전조·손을 뻗는 투척·빈손 회수의 3자세를 각각 생성했습니다. 칼은 별도의 흑요석 실물 스프라이트로 생성하고, 불꽃은 런타임 GLSL로 붙입니다. 원본·프롬프트와 게임용 결과를 모두 저장했습니다.
+
+| 원본 / 생성 프롬프트 | 게임용 결과 |
+|---|---|
+| [투척 6자세 원본](art-source/dragon-maiden-knife-throw.png) · [프롬프트](art-source/dragon-maiden-knife-throw.prompt.txt) | `public/art/dragon-maiden-knife-throw.png`, 576×312 RGBA, 3×2 배열·192×156 셀 |
+| [흑염칼 원본](art-source/black-flame-knife.png) · [프롬프트](art-source/black-flame-knife.prompt.txt) | `public/art/black-flame-knife.png`, 가로 180px·실제 알파 외곽 크롭 |
+
+`tools/prepare_dragon_knife.py`가 두 형태의 공통 122px 비율과 발 기준선 151px를 유지하며 자세를 정렬합니다. 칼끝 원점은 `(1, 0.21831)`이며, `BlackFlameKnife.ts`가 실제 손의 기준점에 손잡이를 붙이고 발사 후 손을 비웁니다. `vfx/shaders/blackFlameKnife.frag`는 칼을 따라 흐르는 먹빛 화염·보랏빛 윤곽·불규칙하게 부푸는 흑염 폭발·초기 섬광·충격파를 합성합니다. 바닥 아래는 잘라내고 위로 열기가 흩어집니다. 원본 `flowNoise.glsl`을 공유하며 외부 셰이더 소스나 의존성을 추가하지 않았습니다. Canvas 경로는 같은 위치·시간·피해 판정에 먹빛 잔상과 폭발을 그립니다. 모든 시간은 게임 시뮬레이션을 사용합니다.
+
+```sh
+python tools/prepare_dragon_knife.py
+```
+
+PC 1280×720에서 일반/묵용·좌/우 투척, 근거리 즉시 충돌, 플레이어·벽·바닥·천장 충돌, 조준 고정, 프레임 사이 연속 충돌, 폭발의 한 번 피해, 지도 시간 정지, 사망·각성 정리를 검증했습니다. 검토 GIF는 워크스페이스 `outputs/moon-ink-black-flame-knife.gif`입니다.
+
+흑염칼 5연속은 `BlackFlameKnifeVolley.ts`가 고정된 5개 투척 객체를 재사용합니다. 매회 조준·손의 자세는 새로 갱신하고 앞선 칼의 비행·폭발·잔상은 독립적으로 유지합니다. 각 칼당 한 번의 피해, 마지막 잔향 후 패턴 종료, 지도 정지와 보스 사망 시 전체 정리를 공유합니다. PC에서 일반형·묵용형의 정확한 5회 발사, 재조준, 폭발과 다음 전조의 겹침, 일반 피격 후 연계 지속을 확인했습니다.
+
+
+### 플레이어 · 월광부 시전과 GLSL 원거리 VFX
+
+내장 ImageGen으로 승인된 `public/art/fox.png`를 참조해 같은 귀·흰 머리·의상·꼬리·SD 비율의 응축/손바닥 발사/회수 3자세를 한 번에 생성했습니다. 마법을 그림에 굽지 않고 손과 몸의 동작만 생성했습니다.
+
+- [원본](art-source/fox-moon-cast.png) · [최종 생성 프롬프트](art-source/fox-moon-cast.prompt.txt)
+- 게임용: `public/art/fox-moon-cast.png`, 576×156 RGBA, 3×1 배열·192×156 셀, 공통 캐릭터 높이 122px·발 기준선 151px.
+- `tools/prepare_moon_cast.py`는 전 프레임에 한 배율을 쓰고 실제 발 중심을 정렬합니다. 원래 무녀 0.88 배율과 발 원점 `(0.5,151/156)`을 사용합니다.
+
+```sh
+python tools/prepare_moon_cast.py
+```
+
+`src/game/vfx/shaders/moonSeal.frag`는 손끝 응축·발사 파동·뾰족한 월광 탄체·회전하는 초승 문양·봉인 파열/짧은 방사광을 한 원본 셰이더로 그립니다. `MoonSealVFX.ts`가 국소 기본/가산 발광 패스, 두 겹 먹선/아이보리/옅은 청록 필라멘트와 봉인 기호 파편을 관리합니다. 비행 14개와 펄스 16개를 상한으로 둔 풀을 재사용합니다. 크기 변경 뒤 원점을 재설정해 실제 접촉점과 폭발 중심을 맞추고, 지면 아래의 봉인 효과는 잘라냅니다. Canvas 대체 경로도 같은 위치·시간을 사용하며 동작 줄이기는 화면 떨림을 끄고 파편과 셰이더 움직임을 줄입니다. 외부 이미지나 셰이더 라이브러리는 추가하지 않았습니다.
+
+PC 1280×720 검토와 자동 플레이에서 보스 명중, 연사, 커서 방향, 지면·벽·천장 충돌, 일시 정지·사망·효과 수명과 Canvas를 확인했습니다. 검토 GIF는 워크스페이스 `outputs/moon-ink-moon-seal-remake.gif`입니다.
+
+
+### 검성 · 기본 디자인과 이동 전용 16프레임
+
+발끝 가까이 내려오는 긴 먹빛 생머리의 인간 사무라이 소녀입니다. 아이보리 기모노·짧은 먹색 하오리·주름 하카마에 짙은 붉은 허리끈과 작은 청동 장식을 사용했습니다. 은빛 날과 검은 손잡이, 작은 둥근 코등이의 카타나 한 자루를 한 손으로 낮게 들고 이동합니다. 기존 용소녀·엘리스의 SD 비율과 먹선·따뜻한 회색 음영을 스타일 기준으로 삼았습니다.
+
+내장 ImageGen으로 기본 디자인을 생성하고, 이 디자인과 첫 칸에 대기를 배치한 4×4 투명 레이아웃을 참조해 이동 시트 전체를 한 번에 생성했습니다. 모든 자세의 얼굴·의상·방향·머리 길이를 공통으로 유지했습니다.
+
+- [기본 디자인 원본](art-source/sword-saint-idle.png) · [기본 디자인 생성 프롬프트](art-source/sword-saint-idle.prompt.txt)
+- [이동 시트 원본](art-source/sword-saint-motion.png) · [이동 시트 생성 프롬프트](art-source/sword-saint-motion.prompt.txt)
+- 게임용 대기: `public/art/sword-saint-idle.png`, 192×156 RGBA.
+- 게임용 이동: `public/art/sword-saint-motion.png`, 768×624 RGBA·4×4 배열·셀 192×156.
+- 공통 캐릭터 높이 122px, 발 기준선 151px, 원점 `(0.5,151/156)`, 보스 기본 배율 1.17.
+
+| 프레임 | 동작 |
+|---|---|
+| 0–1 | 대기·눈 깜빡임 |
+| 2–5 | 걷기 4자세: 접지·통과·반대 발 접지·통과 |
+| 6–9 | 달리기 4자세: 보폭·통과·반대 보폭·통과 |
+| 10 | 점프 준비 |
+| 11–13 | 상승·정점·낙하 |
+| 14–15 | 착지 압축·회복 |
+
+`tools/prepare_sword_saint.py`가 연결된 캐릭터를 기준으로 분리된 내보내기 잡점을 정리하고, 시트 전체에 한 배율을 적용합니다. 발 하나가 앞으로 나갔다고 몸통이 좌우로 튀지 않도록 얼굴로 몸통 기준을 잡으며, 달리기의 약간 전방 기울임은 유지합니다. 각 프레임의 발 기준선을 정렬하고, 0번은 정규화한 기본 대기와 동일한 픽셀로 고정합니다. 생성 원본과 정리본(`art-source/sword-saint-motion-clean.png`)을 함께 보존합니다.
+
+```sh
+python tools/prepare_sword_saint.py
+```
+
+`src/game/SwordSaintSprites.ts`에 프레임 번호·규격·프리로드 함수와 대기/걷기/달리기/점프 준비/상승/정점/낙하/착지의 8개 애니메이션을 정의했습니다. `/sword-saint.html`은 별도의 이동 아트 미리보기입니다. 보스 선택의 검성 전투는 이 이동 에셋을 공유하며 흑뢰 5연타를 사용합니다.
+
+PC 1280×720에서 실제 Phaser 애니메이션의 16프레임 재생, 좌우 반전, 점프·착지, 투명 여백과 칼/머리카락의 셀 내부 배치, 기본 대기와 첫 프레임의 일치를 확인했습니다. 1600×900 창 크기도 확인했고 메인 보스 선택의 세 항목을 유지합니다. 검토 GIF는 워크스페이스 `outputs/moon-ink-sword-saint-movement.gif`입니다.
+
+
+### 검성 · 2페이즈 오니화 외형과 검은 오오라
+
+기본 검성의 얼굴·긴 생머리·의상·카타나를 유지하고 도깨비 뿔 한 쌍, 붉은 눈, 볼의 작은 붉은 문양을 더했습니다. 뿔은 검은색/적갈색 뿌리와 옅은 상아색 끝으로 구분합니다. 내장 ImageGen으로 기본 대기 원본을 편집하고, 기존 이동 시트의 자세·배열을 그대로 편집해 오니화 16프레임을 한 번에 생성했습니다. 검은 오오라는 PNG에 굽지 않고 별도의 움직이는 효과로 분리했습니다.
+
+- [오니화 대기 원본](art-source/sword-saint-oni-idle.png) · [대기 생성 프롬프트](art-source/sword-saint-oni-idle.prompt.txt)
+- [오니화 이동 원본](art-source/sword-saint-oni-motion.png) · [이동 생성 프롬프트](art-source/sword-saint-oni-motion.prompt.txt)
+- 배포 대기: `public/art/sword-saint-oni-idle.png`, 192×156 RGBA.
+- 배포 이동: `public/art/sword-saint-oni-motion.png`, 768×624 RGBA·16프레임. 프레임 번호는 기본형과 같습니다.
+
+`tools/prepare_sword_saint_oni.py`는 뿔까지 포함한 전체 높이로 축소하지 않고, 기본 검성 원본의 몸 배율을 그대로 사용합니다. 기본형의 얼굴 중심에 각 자세를 맞추고 발 기준선 151px를 유지해 형태 전환 때 몸이 줄거나 좌우로 튀지 않게 했습니다. 뿔은 기존 셀의 위쪽 여백을 사용합니다. 정리본은 `art-source/sword-saint-oni-motion-clean.png`에 보존합니다.
+
+```sh
+python tools/prepare_sword_saint.py
+python tools/prepare_sword_saint_oni.py
+```
+
+`src/game/SwordSaintOniAura.ts`와 `vfx/shaders/swordSaintOniAura.frag`가 캐릭터 뒤에서 위로 흐르는 검은 먹기운·흩어지는 검은 조각을 그립니다. 오오라는 캐릭터보다 낮은 깊이에서 얼굴과 검을 가리지 않고, 좌우 방향에 맞춰 조금 뒤로 흐르며 몸 위치와 배율을 따라갑니다. 점프 시 바닥에 남지 않고 함께 올라갑니다. 크기가 제한된 셰이더 하나와 그래픽 조각을 재사용하며, 시간은 시뮬레이션을 따릅니다. Canvas 대체 경로와 동작 줄이기를 지원합니다.
+
+`SwordSaintSprites.ts`는 기본/오니화의 프리로드와 각각 8개 이동 애니메이션을 등록합니다. `/sword-saint.html`의 **기본 / 오니화** 버튼으로 비교하며, `/sword-saint.html?form=oni`로 오니화를 바로 볼 수 있습니다. 전환 시 240ms에 걸쳐 오오라가 피어나거나 사라집니다. 이 절은 외형·이동 아트·오오라를 기록합니다. 실제 전투 연결은 아래 흑뢰 5연속 낙하 절을 참고합니다.
+
+PC 1280×720에서 오니화 16프레임, 좌우 이동과 점프 중 오오라 추종(위치 오차 0), 뒤쪽 레이어, 형태 전환의 효과 정리, 일시 정지, 투명 여백·발 기준선·첫 프레임 고정을 검증했습니다. PC 1600×900 배율과 Canvas/동작 줄이기도 확인했습니다. 검토 GIF는 워크스페이스 `outputs/moon-ink-sword-saint-oni.gif`입니다.
+
+
+### 검성 · 3페이즈 흑뢰
+
+3페이즈는 오니화의 뿔·붉은 눈·문양과 기존 16프레임을 유지하고, 2페이즈의 검은 오오라를 완전히 제거합니다. 별도 PNG에 전기를 굽지 않고 `src/game/SwordSaintBlackLightning.ts`와 `vfx/shaders/swordSaintBlackLightning.frag`에서 전신과 카타나에 실시간 흑뢰를 그립니다.
+
+각 이동 프레임에 뿔·어깨·손바닥·허리·양발·칼끝의 픽셀 앵커를 정의했습니다. 앵커 사이에서 번개 경로를 38ms 간격으로 새로 만들고, 양옆으로 번갈아 꺾인 선과 끝으로 갈수록 가늘어지는 폭을 사용합니다. 검은 중심과 얇은 은회색 가장자리를 겹쳐 검은 머리와 흰 소매 양쪽에서 선이 보이게 했습니다. 셰이더는 최대 32개 선분과 각 선분의 시작/끝 굵기를 받아 국소 전기만 그리고 나머지는 투명하게 둡니다. 안개나 전신 뒤를 채우는 오오라 패스는 사용하지 않습니다.
+
+방전은 620ms 주기의 짧은 첫 균열과 두 번째 균열로 강조하고, 방전 때 머리와 칼 옆으로 가는 가지 전기가 튑니다. 손 부근의 국소 섬광과 짧은 스파크를 추가하며, 이동 중에는 과거 위치에 최대 6개의 얇은 전기 잔흔이 145ms 동안 남습니다. 모든 시간과 경로는 게임 시뮬레이션을 따르며, 전체 화면 섬광을 추가하지 않았습니다. 동작 줄이기는 경로 갱신을 늦추고 섬광·잔흔을 줄이며, Canvas 대체 경로도 같은 앵커와 선분을 사용합니다.
+
+`/sword-saint.html?form=thunder`에서 3페이즈를 바로 볼 수 있습니다. **오니화 → 흑뢰** 전환은 오오라를 즉시 지우고, 흑뢰에서 다른 모습으로 바꾸면 전기·스파크·잔흔을 즉시 정리합니다. 본체 이미지·애니메이션은 오니화 자산을 재사용하므로 이번 추가에는 새 이미지 생성이 없습니다. 외형/이동 미리보기와 실제 3페이즈 전투가 같은 본체 흑뢰 효과를 사용합니다.
+
+PC 1280×720에서 16프레임·좌우 반전·점프 추종, 오오라 제거, 머리/몸/다리/칼 영역의 실제 전기 픽셀, 정지 시 경로 고정, 반복 전환 시 객체 수 유지와 효과 정리를 확인했습니다. 1600×900 배율과 동작 줄이기·Canvas도 검증했습니다. 검토 GIF는 워크스페이스 `outputs/moon-ink-sword-saint-black-lightning.gif`입니다.
+
+
+### 검성 · 흑뢰 전장과 균열 전환
+
+3페이즈에 들어가면 배경과 지면을 새로 제작한 흑뢰 전장으로 교체합니다. 기존 신사의 도리이·나무·먼 산과 절을 알아볼 수 있게 남기면서, 검은 폭풍과 파편이 떠 있는 깨진 달, 뒤틀린 앙상한 나무와 부서진 건축물로 바꿨습니다. 전투 공간 뒤는 은회색 안개로 비워 검은 머리와 흑뢰를 읽을 수 있게 했습니다. 지면은 은회색 가장자리와 자연스럽게 갈라진 흑요석·셰일 재질을 사용합니다.
+
+내장 ImageGen으로 기존 배경/지면을 스타일·장소 기준으로 각각 새 이미지를 생성했습니다.
+
+- [흑뢰 배경 원본](art-source/sword-saint-thunder-world.png) · [배경 생성 프롬프트](art-source/sword-saint-thunder-world.prompt.txt)
+- [흑뢰 지면 원본](art-source/sword-saint-thunder-ground.png) · [지면 생성 프롬프트](art-source/sword-saint-thunder-ground.prompt.txt)
+- 배포 배경: `public/art/sword-saint-thunder-world.webp`.
+- 배포 지면: `public/art/sword-saint-thunder-ground.webp`.
+
+```sh
+python tools/prepare_sword_saint_thunder_world.py
+```
+
+배경은 종횡비를 유지해 WebP로 저장합니다. 지면은 원본의 연속된 불투명 표면을 찾아 위아래 투명 여백을 정리하고, 표면이 실제 발밑 높이에 오도록 배치합니다. 현재 원본에서 지면 크롭은 세로 266~495px입니다. 기존 공간 크기와 지면 높이를 유지하는 시각적 전장 교체이며 월드맵 격자나 이동 구조는 수정하지 않습니다.
+
+`src/game/SwordSaintThunderWorld.ts`의 `THUNDER_WORLD`가 연출 시간을 관리합니다. 시뮬레이션 기준 360ms 응축/균열 후 충격을 주고, 380~1420ms에는 검성 주변에서 울퉁불퉁한 균열 전선이 퍼지며 새 배경과 지면을 공개합니다. 동작은 처음 920ms 붙잡고 1800ms에 전환 연출을 정리합니다. 검은 균열·밝은 전선·지면 충격파·돌 파편과 55ms 섬광·화면 떨림을 연결합니다. 이후 새 전장은 유지하고, 지면 전류·드문 하늘 방전·떠오르는 작은 파편만 남깁니다.
+
+WebGL은 Phaser 4의 `filters.external.addMask`를 전장 컨테이너에 적용해 균열 안쪽만 표시합니다. 전장 공개가 끝나면 마스크 필터를 비활성화합니다. Canvas는 같은 균열 도형의 GeometryMask를 사용합니다. `vfx/shaders/swordSaintThunderWorld.frag`가 노이즈로 갈라지는 전선과 지면 전류를 그립니다. 모든 시간은 시뮬레이션을 따르며 동작 줄이기에서는 섬광과 흔들림을 끄고 파편을 줄입니다.
+
+미리보기의 **흑뢰** 버튼으로 전환하며 같은 버튼을 다시 누르면 연출을 재생합니다. **기본 / 오니화**로 돌아갈 때는 배경·지면·마스크·균열·파편·카메라 효과를 정리해 기존 전장을 복원합니다. `/sword-saint.html?form=thunder`로 바로 시작할 수도 있습니다. 외형 미리보기와 실제 검성 3페이즈 전투에서 함께 사용합니다.
+
+PC 1280×720에서 균열 바깥이 원래 풍경을 유지하는 실제 픽셀 비교, 배경/지면 교체, 동작 정지와 재개, 점프·흑뢰 유지, 반복 재생과 중간 복원, 일시 정지 및 객체 수 유지를 확인했습니다. 1600×900에서 빈 여백 없이 채우며, Canvas/동작 줄이기도 검증했습니다. 검토 GIF는 워크스페이스 `outputs/moon-ink-sword-saint-thunder-world.gif`입니다.
+
+### 검성 · 흑뢰 5연속 낙하
+
+`SwordSaintThunder.ts`와 `vfx/shaders/swordSaintThunder.frag`가 코드로 만드는 효과입니다. 새 이미지 자산은 추가하지 않았습니다. 매회 바닥의 적색 봉인과 가는 수직 전조가 320ms 동안 좁혀지고, 상공의 찢어진 먹구름에서 검은 중심·은보라색 가장자리의 가지친 낙뢰가 35ms 동안 땅까지 내려옵니다. 60ms 주방전 뒤 약한 틈과 두 번째 방전을 연결하고, 착탄에는 압력 고리·먹 파편·전기 잔불·지면 균열을 남깁니다. 마지막 타격은 조금 더 강한 흔들림과 42ms 섬광으로 마감합니다. 동작 줄이기에서는 흔들림/섬광을 끄고 입자 수와 전기 변화를 줄입니다. Canvas에서는 같은 경로를 먹선으로 그립니다.
+
+`BLACK_THUNDER`가 5회, 전조 320ms, 전조 시작 간격 660ms, 활성 판정 100ms, 타격 후 회복 570ms와 패턴 휴식 1350ms를 관리합니다. 한 번 경고한 위치는 타격까지 고정하고 다음 경고에서만 플레이어 X를 다시 읽습니다. 가지는 장식이며 실제 수직 판정은 좌우 24px, 낮은 지면 충격은 좌우 62px·높이 24px입니다. 타격마다 1회만 피격하며 대시/무적은 판정을 막되 남은 연타를 취소하지 않습니다. 씬의 시뮬레이션 시간을 써서 일시정지·히트스톱과 맞추며, 프레임 지연 때 예고 없이 남은 공격을 몰아치지 않습니다. 전체 시각 객체는 Graphics 2개·WebGL Shader 1개와 최대 5개 타격 기록을 재사용합니다.
+
+`SwordSaintRoom.ts`에서 세 형태의 HP와 각성, 이동, 공격, 처치를 연결했습니다. 1·2페이즈 공격은 아직 설계하지 않았으므로 접근 이동만 합니다. 3페이즈의 흑뢰 전장이 완성된 뒤 첫 공격을 시작합니다. 기본 게임의 보스 선택에 검성을 추가했으며, 중간 형태 처치는 전투를 끝내지 않고 최종 처치만 승리합니다. 사망·최종 처치는 남은 낙뢰를 정리하며, 재도전은 기본 모습과 원래 전장으로 초기화합니다. 검토 GIF: `outputs/moon-ink-black-thunder-five.gif`.
+
+
+### 검성 · 2×2 전장과 강화된 흑뢰
+
+검성의 방은 `world.ts` 격자에서 2×2로 확장하여 실제 2560×1440 공간과 전체 방 카메라를 사용합니다. 흑뢰의 검은 중심 줄기 반경을 4.5에서 16(시야 기준)으로 약 3.5배 두껍게 만들고, 전체 이펙트 가로 영역은 360에서 560으로 늘렸습니다. 가지 번개는 6개로 늘리고 길이와 굵기를 키웠으며, 은보라색 가장자리와 블룸·이중 방전의 강도와 지속을 높였습니다. 착탄 압력파는 반경 170에서 260, 파편은 42에서 54개, 상향 파열은 13줄과 150ms로 강화했습니다. Canvas 대체 경로도 같은 두꺼운 먹선과 밝은 테두리를 사용합니다.
+
+방이 커져도 플레이어의 이동·대시 거리와 피해 판정은 같은 물리 단위를 사용합니다. 전조의 좌우 선과 바닥 고리는 실제 판정을 표시하며, 거대한 분기와 압력파는 시각 효과입니다. 5연타·320ms 전조·660ms 간격은 유지합니다. PC 검토 스크린샷은 워크스페이스 `outputs/moon-ink-thunder-heavy-2x2-pc.png`입니다.
+
+
+### 검성 · 날카롭게 내리꽂는 흑뢰
+
+기존 굵은 선분의 캡슐 거리/둥근 연결부를 폐기했습니다. 현재는 굵기가 불규칙한 34개 본줄기 구간과 9개 가지(총 61구간)를 끝이 0으로 좁아지는 각진 면으로 구성합니다. 상하 간격·드리프트·미세 꺾임·폭과 가지의 각도를 불규칙하게 만들며, 프래그먼트 셰이더는 Y별 단면을 교차해 찢어진 가장자리와 끊기는 내부 방전 실선을 그립니다. 균일한 외곽선과 둥근 끝은 사용하지 않습니다. 가지가 지면 아래로 길게 새거나 셰이더 경계에 잘려 납작해지지 않도록 지면 근처에서 뾰족하게 끝냅니다. Canvas도 같은 단면의 각진 다각형을 채웁니다.
+
+하늘에서 지면까지 내려오는 시간은 12ms이며, 첫 방전 뒤 잠깐 끊기고 두 번째 방전과 가는 잔류 전기로 사라집니다. 본줄기 끝은 땅을 조금 관통하며, 착탄에는 뾰족한 상향 파열·바닥을 가르는 불규칙한 섬광·파편·균열을 남깁니다. 큰 타원형 고리와 둥근 바닥 얼룩·수평 막대는 제거했습니다. 2×2 방·5연타·전조 시간·피해 판정은 유지합니다. PC 스크린샷은 `outputs/moon-ink-thunder-razor-pc.png`, 짧은 GIF는 `outputs/moon-ink-razor-thunder.gif`입니다.
+
+
+### 검성 · 단천 발도와 실제 화면 이격
+
+내장 ImageGen과 sprite-pipeline 방식으로 오니화 대기 자산을 기준 삼아 네 동작을 한 번에 생성했습니다. [참조 캔버스](art-source/sword-saint-iai-edit-canvas.png), [생성 원본](art-source/sword-saint-iai.png), [최종 생성 프롬프트](art-source/sword-saint-iai.prompt.txt)를 보존합니다. 발도 준비·최대 집중·뽑아 베기·잔심 순서이며, 칼집을 잡은 왼손과 칼자루를 잡은 오른손이 구분됩니다. `tools/prepare_sword_saint_iai.py`가 같은 얼굴 비율에서 얻은 공통 배율로 4×288×192 RGBA에 정렬하며, 모든 발 기준선은 185px입니다. 기존 스프라이트는 덮어쓰지 않았습니다.
+
+`SwordSaintIai.ts`의 `WORLD_CUT`가 집중 2800ms, 마지막 방향 고정 420ms, 타격 24~124ms, 베기 후 복원 종료 1460ms, 다음 패턴까지 휴식 1450ms를 관리합니다. 전조는 고정 전 플레이어를 따라가며, 마지막 420ms에는 위치와 방향이 고정됩니다. 방 중앙을 가로지르도록 플레이어를 지나는 대각 참격을 투사합니다. 판정은 그 선에서 좌우 18 물리 단위이며, 이동·대시로 피할 수 있고 한 번만 피해를 줍니다. 일반 피격은 발도를 끊지 않습니다. 흑뢰 5연타 뒤 발도를 사용하고, 끝나면 흑뢰로 돌아갑니다.
+
+`vfx/WorldCutVFX.ts`와 `swordSaintWorldCut.frag`는 카메라가 실제로 그린 게임 영상을 샘플링합니다. 집중 중에는 검성 주위의 공기를 굴절시키고 얇은 압력 선과 칼집의 빛을 더합니다. 발도 때 44ms 타격 정지와 함께 약 1px의 참격선을 32ms 동안 긋습니다. 36ms부터 양쪽 영상을 선에 **평행하게** 반대 방향으로 각각 36px(1280 폭 기준) 이동시켜, 얇은 절단면을 따라 영상이 어긋나도록 했습니다. 126ms에 최대 이격, 420ms까지 유지, 1140ms에 원위치 복원 후 1350ms까지 선의 잔광을 정리합니다. 법선 방향 벌어짐·넓은 검은 틈·카메라 확대·전체 화면 섬광·절단면 파편은 사용하지 않습니다. 바깥 가장자리는 반사 샘플로 채웁니다. 배경·지면·발판·캐릭터·이펙트가 함께 미끄러지고 DOM 체력 HUD는 고정됩니다. 동작 줄이기에서는 각 면의 이동을 10px로 낮춥니다.
+
+WebGL에서는 해당 카메라 전용 필터 하나를 사용하고, Canvas에서는 현재 프레임을 복사해 같은 두 반평면으로 잘라 평행 이동합니다. 한 줄의 절단면은 합성 뒤에 그립니다. 종료·플레이어 사망·최종 처치·씬 재시작 때 자기 필터와 참격 이펙트만 정리합니다. 외형 자세가 달라지는 동안 기존 이동용 본체 흑뢰 앵커는 끄고, 칼집과 집중 효과를 사용합니다. 검토 GIF: `outputs/moon-ink-sword-saint-thin-shear.gif`.
+
+PC 검증에서 순수 평행 이동한 원본과 실제 이격 영상을 비교하여 WebGL 평균 픽셀 오차 0.23/255, Canvas 0.21/255를 확인했습니다. 법선 방향 이동과 확대 오차는 수치상 0에 가깝고, 조준 좌표 왕복 오차는 1.2e-13px 이하였습니다. 얇은 선 밖에 넓은 틈이 생기지 않는지, 화면 가장자리 채움·원위치 복원·고정 조준·단일 타격·비치명 피격 유지·필터 활성 상태 재시작을 통과했습니다. 1600×900 동작 줄이기도 검증했습니다. 씬 종료 시 카메라 매니저가 먼저 비워지는 순서를 고려해 소유한 필터의 카메라 참조로 정리합니다.
+
+
+### 플레이어 · 빠른 이동과 짧은 반동
+
+새 이미지 생성 없이 기존 무녀 스프라이트와 코드 기반 먹선 효과를 사용합니다. 달리기 발 디딤 간격은 120→90ms, 잔상은 고속 주행 중 95ms 간격·100ms 수명으로 제한합니다. 도약할 때 짧은 뾰족한 먼지 파열, 제동/반전 때 낮은 흙먼지와 긁힌 속도선을 더합니다. 돌진은 출발 충격과 22ms 간격·108ms 수명의 잔상, 더 길어진 먹선 궤적을 사용합니다. 화면 전체 흔들림은 추가하지 않았습니다.
+
+점프 반동은 112ms, 착지 반동은 155ms로 줄이고 빠른 상승/하강의 세로 늘어남과 돌진의 가로 늘어남을 맞췄습니다. 동작 줄이기에서는 잔상·큰 늘어남·속도선을 끄고 작은 먼지만 사용합니다. 물리 수치는 `PlayerMotion.ts`, 적용은 `Arena.updatePlayer`, 표현은 `InkEffects`와 `Arena.drawActors`가 담당합니다. 검토 GIF: `outputs/moon-ink-player-fast-combat.gif`.
+
+
+### 플레이어 · 옅은 점선과 먹선 조준점
+
+`ui/AimGuide.ts`와 `ui/aim-guide.css`가 코드 기반 SVG로 그립니다. 새 이미지 생성은 없습니다. 캐릭터의 실제 부적 발사점에서 커서까지 1px 점·10px 간격의 옅은 먹색 점선(29% 불투명도)을 연결하고, 얇은 종이색 바탕으로 어두운 전장에서도 읽히게 했습니다. 커서는 작은 붉은 중심점, 끊어진 먹선 원호와 네 갈래 붓선으로 구성하며 테두리 상자·텍스트·큰 배경판은 사용하지 않습니다. 발사점에서 4px, 조준점에서 15px의 여백을 둡니다. 왼쪽 클릭을 누르면 조준점이 90%로 살짝 좁혀지고 동작 줄이기에서는 전환을 끕니다.
+
+SVG는 입력을 가로채지 않으며 화면 좌표로 그려 2×2 배율과 창 크기 변경에도 동일한 두께·크기를 유지합니다. 마우스 이벤트에서 즉시 갱신하고, 게임 렌더 뒤에도 캐릭터 위치를 따라 갱신합니다. 전투 화면 밖·버튼·메뉴·대화·사망·포커스 해제에서는 가이드와 커서 교체를 정리합니다. 단천 발도의 실제 화면 이격은 `WorldCutVFX.project/unproject`로 보정하여 표시된 손에서 선이 시작하고 실제 마우스 위치로 투사체·회피를 조준합니다.
+
+PC 1280×720·1600×900에서 시작점/종점 여백, 고정 크기 커서, 달리기·누른 채 발사, 메뉴와 사망 정리, 화면 이격 중 좌표 왕복 오차를 확인했습니다. 검토 스크린샷은 `outputs/moon-ink-aim-guide-paper-pc.png`와 `outputs/moon-ink-aim-guide-storm-pc.png`입니다.
+
+### 검성 · 기본형 돌진 베기
+
+내장 ImageGen으로 기본형 대기를 참조해 발도 전조·낮게 파고드는 출발·관통 베기·제동 네 자세를 생성했습니다. [참조 캔버스](art-source/sword-saint-rush-edit-canvas.png), [생성 원본](art-source/sword-saint-rush.png), [생성 프롬프트](art-source/sword-saint-rush.prompt.txt)를 보존합니다. 긴 생머리·짙은 눈·카타나 한 자루를 유지합니다.
+
+`tools/prepare_sword_saint_rush.py`가 알파 연결 영역으로 네 자세를 분리하여 긴 칼과 머리카락이 칸 경계에서 잘리지 않도록 했습니다. 같은 얼굴 비율에서 구한 공통 배율을 사용하고 발 중심과 185px 기준선을 맞춰 1152×192 RGBA 아틀라스로 저장합니다. 본체는 돌진 중 가로 1.08배·세로 0.97배만 늘립니다.
+
+`SwordSaintRush.ts`는 이전 위치의 자세를 22ms 간격·145ms 수명으로 최대 일곱 개 표시합니다. 가늘어지는 먹빛/종이색 참격과 뒤로 빠지는 속도선, 제동 때 바닥 긁힘과 작은 파편을 더했습니다. 전조 때는 고정 방향을 옅은 선과 칼집의 빛으로 예고합니다. 동작 줄이기에서는 잔상을 끄고 속도선·파편을 줄이며 카메라 떨림을 끕니다. 재사용하는 Sprite 일곱 개와 Graphics 두 개만 유지하며 취소·전환 때 모두 지웁니다. 검토 GIF: `outputs/moon-ink-sword-saint-rush.gif`.
+
+대각 돌진은 본체를 몸통 중심에 맞춰 회전시키고 잔상도 당시의 회전과 위치를 복사합니다. 전조선·참격·속도선은 고정된 2차원 진행 방향을 따릅니다. 공중 제동에서는 발을 딛는 자세와 지상 먼지를 사용하지 않고 낮게 몸을 모은 자세에서 낙하 자세로 이어집니다.
+
+### 검성 전장 · 가로 발판 세 개
+
+새 이미지 생성 없이 `SwordSaintPlatforms.ts`의 Graphics로 만듭니다. 얇은 종이빛 석판, 불규칙한 아래 실루엣·짙은 윗면 먹선·작은 돌결을 사용하며 좌우 낮은 두 개와 중앙 높은 하나를 배치합니다. 윗면의 먹선이 실제 착지 높이와 일치합니다. `SwordSaintMotion.ts`는 기존 이동 시트의 상승·정점·낙하·착지 자세를 사용합니다. 캐릭터 그림자는 지면 대신 바로 아래 발판 높이를 따릅니다. 검토 GIF: `outputs/moon-ink-sword-platform-dash.gif`.
+
+### 검성 1페이즈 · 연풍·승월·낙엽
+
+내장 ImageGen으로 승인된 기본형 대기를 기준 삼아 검술 8자세를 한 번에 생성했습니다. [참조 캔버스](art-source/sword-saint-kenjutsu-edit-canvas.png), [생성 원본](art-source/sword-saint-kenjutsu.png), [최종 생성 프롬프트](art-source/sword-saint-kenjutsu.prompt.txt), [런타임 아틀라스](public/art/sword-saint-kenjutsu.png)를 보존합니다. 자세 순서는 낮은 준비·횡베기·역베기·상승 준비·공중 상승 베기·공중 머리 위 준비·낙하 베기·착검 잔심입니다. 기본형의 긴 생머리·정상 눈·의상과 한 자루의 카타나를 유지하며 뿔·오오라·흑뢰는 붙이지 않습니다.
+
+`tools/prepare_sword_saint_kenjutsu.py`가1774×887 원본의4×2 자세를 공통 얼굴 배율0.403으로 정규화합니다. 부츠 중심을 직접 확인해 앵커를 지정하여 낙하 자세의 낮은 칼끝이 발로 잘못 인식되지 않도록 했습니다. 런타임은1152×480 RGBA, 셀288×240, 공통 발 기준217px입니다. 칼끝 아래에도23px의 공간을 두어 검이 잘리지 않습니다. 빠른 동작에서만 가로1.035·세로0.98의 작은 늘어남을 더합니다.
+
+`vfx/KenjutsuVFX.ts`는 검의 실제 이동과 같은 가속 곡선을 따라 가늘어지는 먹빛·상아색 검 궤적을 그립니다. 연풍의 첫 횡베기와 역베기, 승월의 아래에서 위로 긋는 궤적, 낙엽의 아래로 긋는 궤적을 구분합니다. 준비에는 가는 검 범위와 손의 강철 빛, 낙하에는 점선 경로와 착지 위치를 표시합니다. 몸의 이전 자세를22ms 간격·170ms 수명으로 남기고, 뒤쪽 속도선과 착검 때 바닥을 타고 퍼지는 작은 쐐기·먹 파편을 더했습니다. 전체 화면을 가리지 않고 실제 캐릭터 주위에 집중합니다.
+
+잔상 Sprite8개, Graphics2개와 파편48개의 고정 풀을 사용합니다. 동작 줄이기는 잔상을 끄고 파편·속도선을 줄이며 카메라 떨림을 생략합니다. 검격의12/20ms 타격 정지, 착검26ms 정지와 짧은 화면 떨림·소리는 `Arena`에서 같은 시뮬레이션 이벤트로 연결합니다. 사망·중간 페이즈 전환·재시작 때 모든 자세 잔상과 예정 효과를 정리합니다. 실제 조작 검토 GIF: `outputs/moon-ink-sword-saint-kenjutsu.gif`.

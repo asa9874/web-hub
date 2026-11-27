@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#eeeae3" />
-    <meta name="description" content="달빛 아래 신사를 지키는 흑백 2D 액션 플랫포머." />
+    <meta name="description" content="달빛 아래 마주하는 세 보스. 먹빛 2D 보스전 액션 게임." />
     <title>달그늘 · MOON INK</title>
   </head>
   <body>
@@ -49,7 +49,8 @@
           <span id="boss-count" aria-hidden="true"></span>
         </div>
       </div>
-      <div id="loading" class="overlay loading" role="status">신사로 가는 중…</div>
+      <button id="boss-menu" class="boss-menu" type="button" hidden>보스 선택</button>
+      <div id="loading" class="overlay loading" role="status">달그늘을 여는 중…</div>
       <section id="dialogue" class="dialogue" role="dialog" aria-modal="true"
         aria-labelledby="dialogue-speaker" aria-describedby="dialogue-readable" tabindex="-1" hidden>
         <div class="dialogue-shade" aria-hidden="true"></div>
@@ -69,8 +70,11 @@
       </section>
       <div id="result" class="overlay" hidden>
         <div class="result-panel">
-          <h1 id="result-title" aria-live="polite">신사를 지켰어요</h1>
-          <button type="button" id="replay">다시 시작</button>
+          <h1 id="result-title" aria-live="polite">승리</h1>
+          <div class="result-actions">
+            <button type="button" id="replay">다시 도전</button>
+            <button type="button" id="result-boss-select" class="death-option secondary" hidden>보스 선택</button>
+          </div>
         </div>
       </div>
       <div id="death-screen" class="overlay death-screen" role="dialog" aria-modal="true" aria-label="플레이어 사망" hidden>
@@ -86,10 +90,14 @@
           </div>
         </div>
       </div>
-      <div id="title-screen" class="overlay title-screen" role="dialog" aria-modal="true" aria-labelledby="game-title" hidden>
-        <div class="title-content">
-          <h1 id="game-title">달그늘</h1>
-          <button type="button" class="death-option" id="start">시작</button>
+      <div id="title-screen" class="overlay title-screen boss-select" role="dialog" aria-modal="true" aria-labelledby="game-title" hidden>
+        <div class="boss-select-content">
+          <header class="boss-select-heading">
+            <h1 id="game-title">달그늘</h1>
+            <p>결투</p>
+          </header>
+          <div id="boss-choices" class="boss-choices" role="group" aria-label="대결할 보스"></div>
+          <button type="button" class="death-option boss-select-start" id="start">대결하기</button>
         </div>
       </div>
     </main>

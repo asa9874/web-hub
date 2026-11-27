@@ -462,6 +462,13 @@ body { overflow: hidden; }
   --boss-bone: #dbccaa;
 }
 .boss-hud.paper-realm { --boss-accent: #e3c58d; }
+.boss-hud.black-thunder { --boss-ink:#ded6ee; --boss-bone:#a89abd; color:#e9e2f0; text-shadow:0 1px 5px #0b0812; }
+.boss-hud.black-thunder .boss-fill {
+  background:repeating-linear-gradient(115deg,#f5ebff30 0 1px,transparent 1px 13px),
+    linear-gradient(#d5c9e5,#8c7fa6 25%,#44374f 55%,#14121e);
+  box-shadow:inset 0 1px #eee3ff,inset -1px 0 #ba9cdb;
+}
+.boss-hud.black-thunder .boss-crescent { background:linear-gradient(125deg,#e5d7f5,#6a587a 52%,#12101c); }
 .boss-hud.paper-realm .boss-fill {
   background: repeating-linear-gradient(123deg, #fff5dc38 0 1px, transparent 1px 9px),
     linear-gradient(#f0d7a0, #b79255 30%, #745535 65%, #46352b);

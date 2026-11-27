@@ -6,11 +6,16 @@ import type { MapTravel } from './game/MapTravel';
 import { Dialogue } from './ui/Dialogue';
 import { WorldMap } from './ui/WorldMap';
 import { RoomSlide } from './ui/RoomSlide';
+import { BossSelect } from './ui/BossSelect';
+import { AimGuide } from './ui/AimGuide';
+import { BOSS_BATTLE_MODE, bossChallenge } from './game/bossChallenges';
+import type { BossChallengeId } from './game/bossChallenges';
 import './style.css';
 
 const element = (id: string) => document.getElementById(id)!;
 const stage = element('stage');
 const game = element('game');
+const aimGuide=new AimGuide(game);
 const roomSlide = new RoomSlide(stage);
 let traveling = false;
 const hearts = element('hearts');
@@ -33,7 +38,13 @@ const deathFigure = element('death-figure');
 const rewind = document.querySelector<HTMLButtonElement>('#rewind')!;
 const giveUp = document.querySelector<HTMLButtonElement>('#give-up')!;
 const titleScreen = element('title-screen');
-const start = element('start');
+const start = document.querySelector<HTMLButtonElement>('#start')!;
+const bossMenu = element('boss-menu');
+const resultBossSelect = element('result-boss-select');
+const bossSelect = new BossSelect(titleScreen, start);
+let selectedBoss: BossChallengeId = 'nekotama';
+let startingBattle = false;
+stage.classList.toggle('boss-battle-mode', BOSS_BATTLE_MODE);
 
 let bossHitAnimations: Animation[] = [];
 let portraitHit: Animation | undefined;
@@ -49,7 +60,7 @@ const hideBossHealth = () => {
   for (const animation of bossHitAnimations) animation.cancel();
   bossHitAnimations = [];
   bossHud.hidden = true;
-  bossHud.classList.remove('arriving', 'awakened', 'spear-form', 'blood-winged', 'ink-dragon', 'paper-realm', 'memory-realm');
+  bossHud.classList.remove('arriving', 'awakened', 'spear-form', 'blood-winged', 'ink-dragon', 'paper-realm', 'memory-realm','black-thunder');
 };
 
 const ui: ArenaUI = {
@@ -67,7 +78,9 @@ const ui: ArenaUI = {
     deathScreen.hidden = titleScreen.hidden = true;
     loading.hidden = true;
     hud.hidden = false;
-    objective.hidden = arena.regionId !== 'shrine';
+    objective.hidden = BOSS_BATTLE_MODE || arena.regionId !== 'shrine';
+    bossMenu.hidden = !BOSS_BATTLE_MODE;
+    game.inert = false;
     score.textContent = '0 / 1';
     objective.classList.remove('cleared');
     hearts.replaceChildren(...Array.from({ length: max }, (_, index) => {
@@ -106,7 +119,8 @@ const ui: ArenaUI = {
     bossHud.classList.toggle('ink-dragon', theme === 'ink-dragon');
     bossHud.classList.toggle('paper-realm', theme === 'paper');
     bossHud.classList.toggle('memory-realm', theme === 'memory');
-    bossHud.classList.toggle('spear-form', phase === 3 && theme !== 'memory');
+    bossHud.classList.toggle('spear-form', phase === 3 && theme !== 'memory' && theme !== 'black-thunder');
+    bossHud.classList.toggle('black-thunder',theme==='black-thunder'&&phase===3);
     bossHud.classList.add('arriving');
     bossHud.hidden = false;
   },
@@ -153,8 +167,12 @@ const ui: ArenaUI = {
   },
   result(won, direction) {
     hideBossHealth();
+    bossMenu.hidden = true;
+    resetInput();
     if (won) {
+      if (BOSS_BATTLE_MODE) element('result-title').textContent = `${bossChallenge(selectedBoss).name} 격파`;
       result.hidden = false;
+      resultBossSelect.hidden = !BOSS_BATTLE_MODE;
       replay.focus({ preventScroll: true });
     } else {
       hud.hidden = true;
@@ -164,6 +182,8 @@ const ui: ArenaUI = {
     }
   },
   error() {
+    startingBattle = false;
+    bossMenu.hidden = !BOSS_BATTLE_MODE;
     loading.textContent = '게임 그림을 불러오지 못했습니다. 페이지를 새로고침해 주세요.';
   },
 };
@@ -174,9 +194,11 @@ const physicalKeys = new Set<string>();
 const mouseLeft = 'MouseLeft';
 const mouseRight = 'MouseRight';
 let pointer: { x: number; y: number } | undefined;
+let pointerOverCanvas=false;
 const moveKeys: Partial<Record<string, Action>> = {
   KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right',
+  ArrowDown: 'down', KeyS: 'down',
   KeyW: 'jump', ArrowUp: 'jump', Space: 'jump',
   KeyJ: 'attack', KeyX: 'attack',
   KeyK: 'throw',
@@ -201,11 +223,13 @@ const resetInput = (clearPhysical = true) => {
   held.clear();
   pressed.clear();
   pointer = undefined;
+  pointerOverCanvas=false;
+  aimGuide.clear();
   if (clearPhysical) physicalKeys.clear();
 };
 
 const areas: Record<string, Arena> = Object.fromEntries(WORLD_REGIONS.map(region =>
-  [region.id, new Arena(input, ui, region.id)]));
+  [region.id, new Arena(input, ui, region.id, BOSS_BATTLE_MODE)]));
 let arena = areas[START_REGION_ID];
 const dialogueBand = document.querySelector<HTMLElement>('.dialogue-band')!;
 const dialogue = new Dialogue({
@@ -235,7 +259,7 @@ const dialogue = new Dialogue({
 let mapPausedScene = false;
 const worldMap = new WorldMap(stage, START_REGION_ID, {
   position: () => arena.mapPosition(),
-  canOpen: () => !traveling && (arena.status === 'playing' || arena.status === 'won'),
+  canOpen: () => !BOSS_BATTLE_MODE && !traveling && (arena.status === 'playing' || arena.status === 'won'),
   open() {
     resetInput();
     dialogue.pause();
@@ -252,7 +276,9 @@ const worldMap = new WorldMap(stage, START_REGION_ID, {
     void arena.activateAudio().then(() => arena.audio?.play('click', { strength: .45 }));
   },
 });
+worldMap.setEnabled(!BOSS_BATTLE_MODE);
 async function travelTo(request: MapTravel) {
+  if (BOSS_BATTLE_MODE) return;
   const destination = Object.values(areas).find(area => area.regionId === request.to);
   if (traveling || !destination || arena.regionId !== request.from || !arena.canExitRoom(request.direction)) return;
   const source = arena;
@@ -301,6 +327,7 @@ async function travelTo(request: MapTravel) {
 }
 
 function updateDialogueLayout() {
+  if (!arena.sys.isActive() && !arena.sys.isPaused()) return;
   if (arena.status === 'loading' || arena.status === 'error') return;
   // Reserve the dialogue's space so the speaker remains visible above it.
   game.style.bottom = dialogue.active ? `${dialogueBand.offsetHeight}px` : '0px';
@@ -312,6 +339,7 @@ dialogueLayout.observe(stage);
 dialogueLayout.observe(dialogueBand);
 
 const restart = () => {
+  if (BOSS_BATTLE_MODE) { startBossBattle(selectedBoss); return; }
   if (traveling) return;
   dialogue.cancel();
   resetInput();
@@ -324,6 +352,48 @@ const restart = () => {
   arena = areas[START_REGION_ID];
   control.start(arena.sys.settings.key);
 };
+
+function showBossSelection() {
+  if (startingBattle) return;
+  resetInput();
+  worldMap.close(true);
+  dialogue.cancel();
+  arena.audio?.stopAll();
+  for (const area of Object.values(areas)) engine.scene.stop(area.sys.settings.key);
+  portraitHit?.cancel(); rewindAnimation?.cancel(); rewindAnimation = undefined;
+  rewind.disabled = giveUp.disabled = false;
+  hideBossHealth();
+  stage.classList.remove('life-ended', 'blood-realm');
+  loading.hidden = result.hidden = deathScreen.hidden = hud.hidden = bossMenu.hidden = true;
+  game.inert = true;
+  bossSelect.open(selectedBoss);
+}
+
+function startBossBattle(id: BossChallengeId) {
+  if (startingBattle || traveling) return;
+  startingBattle = true; selectedBoss = id;
+  resetInput(); dialogue.cancel(); worldMap.close(true);
+  const audio = arena.audio;
+  audio?.stopEffects();
+  // Unlock from the button/key gesture, including the first load before Arena exists.
+  if (engine.sound instanceof Phaser.Sound.WebAudioSoundManager) void engine.sound.context.resume();
+  for (const area of Object.values(areas)) engine.scene.stop(area.sys.settings.key);
+  engine.scene.stop('boss-lobby');
+  arena = areas[bossChallenge(id).regionId];
+  if (audio) arena.audio = audio;
+  bossSelect.close();
+  result.hidden = deathScreen.hidden = hud.hidden = bossMenu.hidden = true;
+  loading.textContent = `${bossChallenge(id).name}에게 향하는 중…`;
+  loading.hidden = false;
+  game.inert = false;
+  arena.events.once(Phaser.Scenes.Events.CREATE, () => {
+    startingBattle = false;
+    if (arena.status === 'error') return;
+    void arena.activateAudio();
+    stage.focus({ preventScroll: true });
+  });
+  engine.scene.start(arena.sys.settings.key);
+}
 
 const rewindRound = () => {
   if (rewindAnimation) return;
@@ -343,7 +413,11 @@ const rewindRound = () => {
 window.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   physicalKeys.add(event.code);
+  if (BOSS_BATTLE_MODE && (!titleScreen.hidden || startingBattle)) return;
   if (traveling) return;
+  if (BOSS_BATTLE_MODE && event.code === 'Escape' && !event.repeat && !dialogue.active) {
+    event.preventDefault(); showBossSelection(); return;
+  }
   if (event.code === 'KeyR' && !event.repeat) {
     event.preventDefault();
     if (deathScreen.hidden) restart();
@@ -375,27 +449,33 @@ window.addEventListener('keydown', event => {
 });
 window.addEventListener('keyup', event => { held.delete(event.code); physicalKeys.delete(event.code); });
 game.addEventListener('mousedown', event => {
-  if ((event.button !== 0 && event.button !== 2) || traveling || dialogue.active || worldMap.active || arena.status !== 'playing' ||
+  if ((event.button !== 0 && event.button !== 2) || !titleScreen.hidden || startingBattle || traveling || dialogue.active || worldMap.active || arena.status !== 'playing' ||
       !(event.target instanceof HTMLCanvasElement)) return;
   event.preventDefault();
   pointer = { x: event.clientX, y: event.clientY };
+  pointerOverCanvas=true;
   press(event.button === 2 ? mouseRight : mouseLeft, event.button === 2 ? 'dodge' : 'aimThrow');
+  updateAimGuide();
 });
 game.addEventListener('contextmenu', event => {
   if (event.target instanceof HTMLCanvasElement) event.preventDefault();
 });
 window.addEventListener('mousemove', event => {
-  if (!dialogue.active && !worldMap.active && arena.status === 'playing' &&
+  pointerOverCanvas=event.target instanceof HTMLCanvasElement&&game.contains(event.target);
+  if (titleScreen.hidden && !startingBattle && !dialogue.active && !worldMap.active && arena.status === 'playing' &&
       (event.target instanceof HTMLCanvasElement || held.has(mouseLeft) || held.has(mouseRight))) {
     pointer = { x: event.clientX, y: event.clientY };
   }
   if (!(event.buttons & 1)) held.delete(mouseLeft);
   if (!(event.buttons & 2)) held.delete(mouseRight);
+  updateAimGuide();
 });
+game.addEventListener('mouseleave',()=>{pointerOverCanvas=false;aimGuide.clear();});
 window.addEventListener('mouseup', event => {
   if (event.button !== 0 && event.button !== 2) return;
   if (!held.delete(event.button === 2 ? mouseRight : mouseLeft)) return;
   pointer = { x: event.clientX, y: event.clientY };
+  updateAimGuide();
 });
 window.addEventListener('blur', () => resetInput());
 document.addEventListener('visibilitychange', () => {
@@ -405,15 +485,23 @@ document.addEventListener('visibilitychange', () => {
 replay.addEventListener('click', restart);
 rewind.addEventListener('click', rewindRound);
 giveUp.addEventListener('click', () => {
+  if (BOSS_BATTLE_MODE) { showBossSelection(); return; }
   resetInput();
   arena.audio?.stopAll();
   deathScreen.hidden = true;
   titleScreen.hidden = false;
   start.focus({ preventScroll: true });
 });
-start.addEventListener('click', restart);
+start.addEventListener('click', () => BOSS_BATTLE_MODE ? startBossBattle(bossSelect.selected) : restart());
+bossMenu.addEventListener('click', showBossSelection);
+resultBossSelect.addEventListener('click', showBossSelection);
 
-new Phaser.Game({
+class BossLobby extends Phaser.Scene {
+  constructor() { super('boss-lobby'); }
+  create() { showBossSelection(); }
+}
+const lobby = new BossLobby();
+const engine = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: GAME_VIEW.width,
@@ -426,5 +514,10 @@ new Phaser.Game({
     arcade: { gravity: { x: 0, y: 1510 }, fps: 60, fixedStep: true, debug: false },
   },
   input: { keyboard: false, mouse: false, touch: false },
-  scene: Object.values(areas),
+  scene: BOSS_BATTLE_MODE ? [lobby, ...Object.values(areas)] : Object.values(areas),
 });
+function updateAimGuide(){
+  const active=pointerOverCanvas&&titleScreen.hidden&&!startingBattle&&!traveling&&!dialogue.active&&!worldMap.active&&arena.status==='playing'&&!document.hidden;
+  aimGuide.draw(active?pointer:undefined,active?arena.aimOrigin():undefined,held.has(mouseLeft));
+}
+engine.events.on(Phaser.Core.Events.POST_RENDER,updateAimGuide);
