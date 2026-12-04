@@ -6,6 +6,10 @@ import { execFileSync } from 'node:child_process';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const projects = JSON.parse(await readFile(path.join(root, 'src/projects/projects.json'), 'utf8'));
+const selected = new Set(process.argv.slice(2));
+for (const id of selected) {
+  if (!projects.some(project => project.type === 'static' && project.id === id)) throw new Error('Unknown static project: ' + id);
+}
 const registered = new Set(projects.filter(p => p.type === 'static').map(p => p.source));
 for (const entry of await readdir(path.join(root, 'legacy-games'), { withFileTypes:true })) {
   if (entry.isDirectory() && !registered.has(entry.name)) throw new Error('Unregistered legacy project: ' + entry.name);
@@ -24,7 +28,7 @@ async function files(dir) {
   }
   return result;
 }
-for (const project of projects.filter(p => p.type === 'static')) {
+for (const project of projects.filter(p => p.type === 'static' && (!selected.size || selected.has(p.id)))) {
   if (!/^[\w-]+$/.test(project.source) || !/^\/(games|tools|experiments)\/[\w-]+\/$/.test(project.path)) {
     throw new Error('Unsafe project path: ' + project.id);
   }
@@ -54,7 +58,15 @@ for (const project of projects.filter(p => p.type === 'static')) {
       }
       await writeFile(file, html);
     }
-    const input = (await files(workspace)).filter(file => file.endsWith('.html'));
+    // Explicit runtime entries keep vendor galleries and authored art previews
+    // out of production without removing any of their source or Git history.
+    const input = project.htmlEntries
+      ? project.htmlEntries.map(entry => {
+          if (typeof entry !== 'string' || !/^(?:[\w-]+\/)*[\w-]+\.html$/.test(entry)) throw new Error('Unsafe HTML entry: ' + entry);
+          return path.join(workspace, entry);
+        })
+      : (await files(workspace)).filter(file => file.endsWith('.html'));
+    for (const entry of input) if (!await exists(entry)) throw new Error('Missing HTML entry: ' + entry);
     await build({
       configFile: false, root: workspace, base: '/web-hub' + project.path,
       resolve: { alias },
@@ -62,6 +74,11 @@ for (const project of projects.filter(p => p.type === 'static')) {
     });
   } else {
     await cp(workspace, destination, { recursive: true });
+  }
+  for (const notice of project.notices ?? []) {
+    if (typeof notice !== 'string' || !/^(?:[\w-]+\/)*[\w.-]+$/.test(notice) || notice.split('/').some(part => part === '.' || part === '..')) throw new Error('Unsafe notice path');
+    await mkdir(path.join(destination, 'licenses'), {recursive:true});
+    await cp(path.join(source, notice), path.join(destination, 'licenses', path.basename(notice)));
   }
   // An old audio preload points to the root although its files are in effect/.
   if (project.source === 'Rhythm-Game') {

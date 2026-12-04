@@ -1,0 +1,4 @@
+.room-slide { position: absolute; z-index: 0; inset: 0; overflow: hidden; background: #f2eee8; pointer-events: auto; }
+.room-slide-track { position: absolute; inset: 0; will-change: transform; }
+.room-slide-frame { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; user-select: none; }
+.room-slide-actor { position: absolute; display: block; max-width: none; pointer-events: none; will-change: transform; }

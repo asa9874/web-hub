@@ -1,0 +1,20 @@
+.aim-guide {
+  --aim-ink:#352e2b;
+  --aim-paper:#fff7e8;
+  --aim-seal:#a4494e;
+  position:absolute;inset:0;width:100%;height:100%;z-index:2;overflow:hidden;
+  pointer-events:none;
+}
+#game.has-aim-guide canvas { cursor:none; }
+.aim-ray,.aim-ray-paper { fill:none;stroke-linecap:round;stroke-dasharray:1 10; }
+.aim-ray { stroke:var(--aim-ink);stroke-width:1.15;opacity:.29; }
+.aim-ray-paper { stroke:var(--aim-paper);stroke-width:2.3;opacity:.25; }
+.aim-mark-paper,.aim-mark-ink { fill:none;stroke-linecap:round;stroke-linejoin:round; }
+.aim-mark-paper { stroke:var(--aim-paper);stroke-width:2.8;opacity:.85; }
+.aim-mark-ink { stroke:var(--aim-ink);stroke-width:1.1;opacity:.92; }
+.aim-center-paper { fill:var(--aim-paper);opacity:.9; }
+.aim-center { fill:var(--aim-seal); }
+.aim-mark { transition:transform 85ms ease-out; }
+.aim-cursor.firing .aim-mark { transform:scale(.9); }
+.aim-cursor.firing .aim-mark-ink { stroke:#7c373c; }
+@media(prefers-reduced-motion:reduce){.aim-mark{transition:none;}}

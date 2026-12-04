@@ -1,0 +1,259 @@
+{
+ "frames": [
+  {
+   "filename": "kohaku-blue-bolt 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 24
+   },
+   "duration": 50
+  },
+  {
+   "filename": "kohaku-blue-bolt 1",
+   "frame": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 24
+   },
+   "duration": 50
+  },
+  {
+   "filename": "kohaku-blue-bolt 2",
+   "frame": {
+    "x": 0,
+    "y": 24,
+    "w": 64,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 24
+   },
+   "duration": 50
+  },
+  {
+   "filename": "kohaku-blue-bolt 3",
+   "frame": {
+    "x": 64,
+    "y": 24,
+    "w": 64,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 24
+   },
+   "duration": 50
+  },
+  {
+   "filename": "kohaku-blue-bolt 4",
+   "frame": {
+    "x": 0,
+    "y": 48,
+    "w": 64,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 24
+   },
+   "duration": 50
+  },
+  {
+   "filename": "kohaku-blue-bolt 5",
+   "frame": {
+    "x": 64,
+    "y": 48,
+    "w": 64,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 24
+   },
+   "duration": 50
+  },
+  {
+   "filename": "kohaku-blue-bolt 6",
+   "frame": {
+    "x": 0,
+    "y": 72,
+    "w": 64,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 24
+   },
+   "duration": 50
+  },
+  {
+   "filename": "kohaku-blue-bolt 7",
+   "frame": {
+    "x": 64,
+    "y": 72,
+    "w": 64,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 24
+   },
+   "duration": 50
+  },
+  {
+   "filename": "kohaku-blue-bolt 8",
+   "frame": {
+    "x": 0,
+    "y": 96,
+    "w": 64,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 24
+   },
+   "duration": 50
+  },
+  {
+   "filename": "kohaku-blue-bolt 9",
+   "frame": {
+    "x": 64,
+    "y": 96,
+    "w": 64,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 24
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "kohaku-blue-bolt.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 128,
+   "h": 120
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "kohaku-blue-bolt",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "fire/kohaku-blue-bolt",
+   "name": "Kohaku blue fox fire bolt",
+   "fps": 20,
+   "loop": true,
+   "frames": 10,
+   "frameSize": [
+    64,
+    24
+   ],
+   "pivot": [
+    47,
+    12
+   ],
+   "columns": 2
+  }
+ }
+}

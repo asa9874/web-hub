@@ -1,0 +1,347 @@
+{
+ "frames": [
+  {
+   "filename": "seolwol-air-step 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  },
+  {
+   "filename": "seolwol-air-step 1",
+   "frame": {
+    "x": 68,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  },
+  {
+   "filename": "seolwol-air-step 2",
+   "frame": {
+    "x": 136,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  },
+  {
+   "filename": "seolwol-air-step 3",
+   "frame": {
+    "x": 0,
+    "y": 36,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  },
+  {
+   "filename": "seolwol-air-step 4",
+   "frame": {
+    "x": 68,
+    "y": 36,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  },
+  {
+   "filename": "seolwol-air-step 5",
+   "frame": {
+    "x": 136,
+    "y": 36,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  },
+  {
+   "filename": "seolwol-air-step 6",
+   "frame": {
+    "x": 0,
+    "y": 72,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  },
+  {
+   "filename": "seolwol-air-step 7",
+   "frame": {
+    "x": 68,
+    "y": 72,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  },
+  {
+   "filename": "seolwol-air-step 8",
+   "frame": {
+    "x": 136,
+    "y": 72,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  },
+  {
+   "filename": "seolwol-air-step 9",
+   "frame": {
+    "x": 0,
+    "y": 108,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  },
+  {
+   "filename": "seolwol-air-step 10",
+   "frame": {
+    "x": 68,
+    "y": 108,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  },
+  {
+   "filename": "seolwol-air-step 11",
+   "frame": {
+    "x": 136,
+    "y": 108,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  },
+  {
+   "filename": "seolwol-air-step 12",
+   "frame": {
+    "x": 0,
+    "y": 144,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  },
+  {
+   "filename": "seolwol-air-step 13",
+   "frame": {
+    "x": 68,
+    "y": 144,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 36
+   },
+   "duration": 17
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "seolwol-air-step.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 204,
+   "h": 180
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "seolwol-air-step",
+    "from": 0,
+    "to": 13,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "impacts/seolwol-air-step",
+   "name": "Seolwol Air Step",
+   "fps": 60,
+   "loop": false,
+   "frames": 14,
+   "frameSize": [
+    68,
+    36
+   ],
+   "pivot": [
+    34,
+    8
+   ],
+   "columns": 3
+  }
+ }
+}

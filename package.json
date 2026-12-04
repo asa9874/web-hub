@@ -133,7 +133,8 @@
     "test:academy-ux-browser": "node scripts/test-academy-ux-browser.mjs",
     "diagnose:academy-ux": "node scripts/diagnose-academy-ux-performance.mjs",
     "test:academy-rift-chronology": "node scripts/test-academy-rift-chronology.mjs",
-    "test:academy-rift-chronology-lesson": "node scripts/test-academy-rift-chronology-lesson.mjs"
+    "test:academy-rift-chronology-lesson": "node scripts/test-academy-rift-chronology-lesson.mjs",
+    "test:integrated-games": "node scripts/test-integrated-games.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.17",
@@ -141,16 +142,19 @@
     "jquery": "^3.7.1",
     "lucide-react": "^0.556.0",
     "matter-js": "^0.20.0",
+    "phaser3": "npm:phaser@3.88.2",
+    "phaser390": "npm:phaser@3.90.0",
+    "phaser4": "npm:phaser@4.1.0",
+    "phaser421": "npm:phaser@4.2.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.10.1",
     "tailwindcss": "^4.1.17",
-    "three": "^0.181.2",
-    "phaser3": "npm:phaser@3.88.2",
-    "phaser4": "npm:phaser@4.1.0"
+    "three": "^0.181.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@playwright/test": "1.56.1",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
@@ -164,8 +168,9 @@
     "sharp": "^0.35.5",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
+    "typescript6": "npm:typescript@~6.0.2",
     "vite": "^7.2.4",
-    "typescript6": "npm:typescript@~6.0.2"
+    "vitest": "3.2.4"
   },
   "homepage": "https://asa9874.github.io/web-hub/"
 }

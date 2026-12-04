@@ -1,0 +1,26 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+
+# Local history, generated verification media and machine-specific agent state
+archive/
+artifacts/
+.agents/
+.codex/
+*.log
+*.pid
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Keep vendored runtime/tools, not its checkout metadata or preview outputs
+vendor/pixelfx/.git/
+vendor/pixelfx/records/
+vendor/pixelfx/sheets/
+vendor/pixelfx/gallery/fonts/
+vendor/pixelfx/vendor/

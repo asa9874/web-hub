@@ -1,0 +1,44 @@
+{
+  "image": "idle-right-64x96.png",
+  "frameSize": [
+    64,
+    96
+  ],
+  "anchor": [
+    32,
+    92
+  ],
+  "facing": "right",
+  "frames": 1,
+  "silhouetteHeight": 68,
+  "paletteColors": 32,
+  "source": "generated-source.png",
+  "sourceLayout": {
+    "frameWidth": 1024,
+    "frameHeight": 1536,
+    "anchor": [500, 1499],
+    "silhouetteHeight": 1338
+  },
+  "normalization": {
+    "logicalSize": [
+      64,
+      96
+    ],
+    "alphaThreshold": 128,
+    "crop": [
+      10,
+      10,
+      52,
+      94
+    ],
+    "croppedSize": [
+      34,
+      68
+    ],
+    "offset": [
+      15,
+      24
+    ],
+    "paletteMethod": "median-cut, 32 visible colors, no dithering"
+  }
+}

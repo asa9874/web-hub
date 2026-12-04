@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f2eee8" />
+    <title>달오름 · MOON INK</title>
+  </head>
+  <body>
+    <main class="stage climb-preview" aria-label="달오름 등반 맵 미리보기">
+      <div id="map"></div>
+      <div class="map-heading"><p>등반 구역 · 미리보기</p><h1>달오름</h1></div>
+      <a class="map-return" href="./">게임으로 돌아가기</a>
+      <p class="map-hint">휠 · 드래그 · ↑ ↓ 로 둘러보기</p>
+      <div id="map-progress" class="map-progress" aria-hidden="true"></div>
+      <div id="map-loading" role="status">안개 너머로…</div>
+    </main>
+    <script type="module" src="/src/climb.ts"></script>
+  </body>
+</html>

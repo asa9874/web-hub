@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f2eee8" />
+    <title>검성 · 이동 스프라이트 · MOON INK</title>
+  </head>
+  <body>
+    <main id="sword-saint-preview" class="stage" aria-label="검성 이동 스프라이트 미리보기">
+      <div id="sprite-game"></div>
+      <header class="sprite-heading">
+        <p id="sprite-form-name">이동 스프라이트</p><h1>검성</h1>
+        <nav class="sprite-forms" aria-label="검성 형태">
+          <button type="button" class="sprite-form" data-form="normal" aria-pressed="true">기본</button>
+          <button type="button" class="sprite-form" data-form="oni" aria-pressed="false">오니화</button>
+          <button type="button" class="sprite-form" data-form="thunder" aria-pressed="false">흑뢰</button>
+        </nav>
+      </header>
+      <a class="sprite-return" href="./">게임으로</a>
+      <p id="sprite-phase" class="sprite-phase" aria-live="off">대기</p>
+      <div id="sprite-loading" class="overlay loading" role="status">검성을 그리는 중…</div>
+    </main>
+    <script type="module" src="/src/sword-saint.ts"></script>
+  </body>
+</html>

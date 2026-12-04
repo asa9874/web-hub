@@ -21,5 +21,18 @@
     "main": "e391a938259ac8f30fc4077856b048805d0656c9",
     "feature": "a5d850ef98fd65df82d4c0bdf30caa84683b2253",
     "gh-pages": "e717e92a768bea7f922cb2c492c7cb733ff35232"
+  },
+  "moon-ink": {
+    "master": "2fbe11c859cc4466c7fc949e82b4a0079cb0915e"
+  },
+  "seolwol-game": {
+    "codex/features": "d1f2f4138ea5299e4be199c6b3e3f76ec523a1f0",
+    "main": "18b82e92dff4f50fdbbc3bb5d08c4b866cd9262b"
+  },
+  "bullet-hell-boss": {
+    "main": "516127340a2daf47c9d7720bb06b1dec120a3c77"
+  },
+  "null-vector": {
+    "main": "b95259e5820cfc97bd4cb3b024e22e2c311df0d5"
   }
 }
