@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    # Playwright 1.56.1 supports 24.04; the moving latest image is now 26.04.
+    # Keep browser CI on a supported, stable image rather than a moving OS alias.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
