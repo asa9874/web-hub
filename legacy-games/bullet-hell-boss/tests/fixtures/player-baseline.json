@@ -1,0 +1,22 @@
+[
+  {
+    "Algorithm": "SHA256",
+    "Hash": "BCB5F7CA5E1828A4E8A413D67250062A9CA5708EDD7D3B4086CA277ED82F8BA1",
+    "Path": "src/core/player.ts"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "F6F211A62B62D3C0E706BA221934664611FF19FD14337E095B72C2A5E2FAA1EC",
+    "Path": "src/core/config.ts"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "ECC65F1688D23BC2793DE19ADFE4CDD43A2BE7031E655678B91A18ECBACB29EC",
+    "Path": "src/input.ts"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "0A4BA7D11EB50A04A978B347BCF1F7DD17CE6839666C404BE619C293580C6119",
+    "Path": "assets/pixel-source/actors.mjs"
+  }
+]
