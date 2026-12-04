@@ -12,6 +12,8 @@ export interface Project {
   source?: string;
   typecheck?: boolean;
   dependencyAliases?: Record<string, string>;
+  htmlEntries?: string[];
+  notices?: string[];
   ogSource?: string;
   ogPublicSource?: string;
 }

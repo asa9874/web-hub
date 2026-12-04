@@ -9,7 +9,7 @@ const scene = new ClimbMap(value => {
   progress.style.setProperty('--ascent', String(value));
 });
 new WorldMap(document.querySelector<HTMLElement>('.stage')!, 'moonrise', {
-  canOpen: () => document.getElementById('map-loading')!.hidden,
+  canOpen: () => Boolean(document.getElementById('map-loading')!.hidden),
   open() { scene.clearInput(); scene.scene.pause(); },
   close() { scene.clearInput(); scene.scene.resume(); },
 });

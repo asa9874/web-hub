@@ -21,6 +21,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
       - run: npm run test:history
       - run: npm run build
+      - run: npm run test:integrated-games
       - run: npm run test:neon
       - run: npm run test:academy
       - run: npm run test:academy-knowledge

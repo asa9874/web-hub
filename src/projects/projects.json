@@ -417,5 +417,82 @@
     "ogImage": "og/neon-trader.png",
     "ogPublicSource": "neon-trader/character-sheet.png",
     "type": "react"
+  },
+  {
+    "id": "moon-ink",
+    "title": "달그늘 · MOON INK",
+    "description": "먹빛 세계에서 네 보스에게 도전하는 횡스크롤 액션 게임입니다.",
+    "category": "game",
+    "path": "/games/moon-ink/",
+    "thumbnail": "/web-hub/og/moon-ink.png",
+    "ogImage": "og/moon-ink.png",
+    "type": "static",
+    "source": "moon-ink",
+    "htmlEntries": [
+      "index.html",
+      "climb.html",
+      "soundboard.html",
+      "sword-saint.html"
+    ],
+    "typecheck": true,
+    "dependencyAliases": {
+      "phaser": "phaser421"
+    },
+    "ogSource": "public/art/shrine.webp"
+  },
+  {
+    "id": "seolwol-game",
+    "title": "설월 — 달빛의 연무장",
+    "description": "설월과 모모가 살아가는 달맞이 마을과 연무장을 탐험하는 픽셀 액션 게임입니다.",
+    "category": "game",
+    "path": "/games/seolwol-game/",
+    "thumbnail": "/web-hub/og/seolwol-game.png",
+    "ogImage": "og/seolwol-game.png",
+    "type": "static",
+    "source": "seolwol-game",
+    "htmlEntries": [
+      "index.html"
+    ],
+    "typecheck": true,
+    "dependencyAliases": {
+      "phaser": "phaser390"
+    },
+    "ogSource": "assets/characters/rabbit-samurai-design-sheet.png"
+  },
+  {
+    "id": "bullet-hell-boss",
+    "title": "MINT & MOON · 탄막 보스전",
+    "description": "PixelFX로 구현한 탄막을 피하고 패링하며 보스전과 패턴 실험실을 즐기는 게임입니다.",
+    "category": "game",
+    "path": "/games/bullet-hell-boss/",
+    "thumbnail": "/web-hub/og/bullet-hell-boss.png",
+    "ogImage": "og/bullet-hell-boss.png",
+    "type": "static",
+    "source": "bullet-hell-boss",
+    "htmlEntries": [
+      "index.html"
+    ],
+    "typecheck": true,
+    "dependencyAliases": {
+      "phaser": "phaser390"
+    },
+    "notices": [
+      "vendor/pixelfx/LICENSE",
+      "vendor/pixelfx/NOTICE.md"
+    ]
+  },
+  {
+    "id": "null-vector",
+    "title": "NULL VECTOR · 아스트라 루체",
+    "description": "아스트라 루체의 일곱 탄막 패턴을 이동과 대시로 돌파하는 회피 액션 게임입니다.",
+    "category": "game",
+    "path": "/games/null-vector/",
+    "thumbnail": "/web-hub/og/null-vector.png",
+    "ogImage": "og/null-vector.png",
+    "type": "static",
+    "source": "null-vector",
+    "htmlEntries": [
+      "index.html"
+    ]
   }
 ]

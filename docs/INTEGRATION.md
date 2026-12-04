@@ -1,5 +1,7 @@
 # Web Hub 통합 완료 보고
 
+2026-12-05 추가: [Moon Ink·설월·MINT & MOON·NULL VECTOR 통합](INTEGRATION_FOUR_GAMES.md). 원본119개 커밋을 유지하며 각 게임을 별도 페이지로 제공한다. `htmlEntries`는 실제 배포 진입점, `notices`는 함께 배포할 라이선스 파일이다.
+
 ## 사전 분석
 
 작업 전 트리는 깨끗했으며 main은 790c7cd94e61a86a426cfb30a566fad5621c43ec였다. Web Hub는 React 19, React Router 7 HashRouter, Vite 7, Tailwind 4를 사용했고 base는 /web-hub/였다. GitHub Actions는 없었으며 npm run deploy의 gh-pages 방식으로 배포했다.
