@@ -1,0 +1,69 @@
+:root{color-scheme:dark;font-family:"Lucida Console","Cascadia Mono",Consolas,monospace;color:#d6e8e8;background:#080b10;font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;justify-items:center;align-items:start;background:radial-gradient(ellipse at 50% 35%,#101b24,transparent 68%)}
+main{width:min(calc(100% - 16px),calc((100dvh - 138px)*16/9 + 76px));padding:4px 0;display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:12px}
+.strip{display:flex;align-items:center;justify-content:space-between;font-size:10px;letter-spacing:.16em}
+.arena-tag{font-size:10px;letter-spacing:.16em}
+.frame{border:1px solid #28404a;background:#0d151c;box-shadow:0 20px 70px #0008}
+.strip{min-height:36px;padding:0 14px;color:#96aeb8}
+.strip b{color:#81ffe4}
+.strip span:last-child{display:flex;align-items:center;gap:9px}
+.arena{position:relative;aspect-ratio:16/9;overflow:hidden;border-block:1px solid #263d46;background:#080e14}
+canvas{width:100%;height:100%;display:block}
+.marker{position:absolute;width:15px;height:15px;border:solid #70dcc7;pointer-events:none}
+.nw{left:0;top:0;border-width:1px 0 0 1px}.ne{right:0;top:0;border-width:1px 1px 0 0}
+.sw{left:0;bottom:0;border-width:0 0 1px 1px}.se{right:0;bottom:0;border-width:0 1px 1px 0}
+.arena-tag{position:absolute;top:12px;left:13px;color:#506974;pointer-events:none}
+.meter{display:block;width:48px;height:3px;background:#2a414a}
+#charge{display:block;width:100%;height:100%;background:#65fadc;transform-origin:left}
+@media(max-width:680px){.strip{font-size:9px}}
+#offline{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;pointer-events:none;color:#ff9f94}
+#offline[hidden]{display:none}
+#offline strong{font-size:clamp(16px,3vw,38px);letter-spacing:.2em}
+#offline small{font-size:10px;letter-spacing:.2em;color:#c4a8ac}
+#pattern-fill{display:block;width:100%;height:100%;transform-origin:left;background:#65f585}
+#pattern-prompt{position:absolute;left:50%;top:35%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:10px;white-space:nowrap;color:#b8d5d9;font-size:clamp(11px,1.5vw,20px);letter-spacing:.12em}
+#pattern-prompt[hidden]{display:none}
+#pattern-prompt button{border:1px solid #41686c;background:#11252c;color:#82ffe2;padding:6px 12px;font:inherit;font-size:10px;cursor:pointer}
+
+.game-hud{position:relative;grid-column:2;display:grid;gap:7px;padding:5px 2px 10px}
+.frame{grid-column:2}
+.life{grid-column:1;grid-row:2;align-self:start;flex-direction:column;padding-top:4px}
+.life,#life{display:inline-flex;align-items:center;gap:9px}
+.life,#mode,.pattern-clock{font-size:11px;letter-spacing:.12em;color:#98afb9}
+#mode{position:absolute;right:2px;top:6px;color:#81ffe4}
+#life{flex-direction:column}
+#life i{position:relative;width:17px;height:17px;border:1px solid #62f4d6;background:#62f4d6;box-shadow:0 0 9px #62f4d655}
+#life i.spent{background:transparent;border-color:#465a63;border-style:dashed;box-shadow:none}
+.pattern-name{font:900 clamp(21px,3vw,34px)/1 "Lucida Console","Cascadia Mono",Consolas,monospace;letter-spacing:.06em;color:#effcff;text-shadow:0 0 18px #59eac04d}
+.pattern-clock{display:grid;grid-template-columns:auto minmax(0,1fr) 6ch;align-items:center;gap:10px;white-space:nowrap}
+#pattern-time{font-size:14px;letter-spacing:0;text-align:right;color:#eefafa;font-variant-numeric:tabular-nums}
+.pattern-meter{height:12px;border:1px solid #37535b;background:#18272e;overflow:hidden}
+
+@media(max-width:480px){main{grid-template-columns:36px minmax(0,1fr);column-gap:6px}#mode{font-size:8px}.pattern-name{padding-right:60px}}
+.life-shard,.life-spark{position:absolute;left:50%;top:50%;z-index:2;pointer-events:none}
+.life-shard{background:#ff9a83;clip-path:polygon(12% 0,100% 23%,64% 100%,0 76%);filter:brightness(1.2)}
+.life-spark{background:#fff1ca;box-shadow:0 0 8px #ff8b6f}
+.pattern-name,#offline strong,#pattern-prompt strong{text-transform:uppercase}
+.life-wave{position:absolute;inset:-1px;z-index:1;pointer-events:none;border:1px solid #ffb28d;box-shadow:0 0 8px #ff806e,inset 0 0 7px #ffb28d}
+#boss-title{position:absolute;top:24%;left:0;right:0;text-align:center;pointer-events:none;color:#ffd4ed;font-size:clamp(14px,2.8vw,34px);font-weight:bold;letter-spacing:.22em;text-shadow:0 0 18px #f282bfaa;animation:boss-title 2.2s both}
+#boss-title[hidden]{display:none}
+@keyframes boss-title{0%,100%{opacity:0}20%,66%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#boss-title{animation-timing-function:steps(1,end)}}
+.game-hud[data-pattern-visible="false"] :is(.pattern-name,.pattern-clock){visibility:hidden}
+.game-hud{grid-template-columns:1fr minmax(0,auto) 1fr;align-items:center}
+.hud-boss-name{grid-column:1;grid-row:1;color:#ffd4ed;font-size:clamp(8px,1.15vw,13px);font-weight:bold;letter-spacing:.06em}
+.game-hud[data-pattern-visible="false"] .hud-boss-name{visibility:hidden}
+.game-hud .pattern-name{grid-column:2;grid-row:1;text-align:center;padding:0;font-size:clamp(13px,3vw,34px)}
+.game-hud #mode{position:static;grid-column:3;grid-row:1;justify-self:end}
+.pattern-clock{grid-column:1/-1;grid-row:2}
+.audio-controls button{font:inherit;color:#98afb9;letter-spacing:.08em;background:transparent;border:1px solid #37535b;padding:3px 6px;cursor:pointer;white-space:nowrap}
+.audio-controls button[aria-pressed="true"]{color:#81ffe4}
+.audio-controls{display:flex;gap:4px}
+@media(max-width:480px){.telemetry{flex-wrap:wrap;gap:5px;padding-block:5px}}
+#pattern-prompt{grid-template-columns:repeat(2,auto);gap:6px 8px}
+#pattern-prompt strong{grid-column:1/-1;margin-bottom:3px}
+#pattern-prompt button{width:100%}
+#boss-title{top:37%;color:#ffe4fa;text-shadow:0 0 14px #ee89d9,0 0 32px #ad80ff;animation-duration:3.5s}
+#boss-title small{display:block;margin-top:6px;color:#ffe3a5;font:600 clamp(9px,1.4vw,15px) system-ui,sans-serif;letter-spacing:.16em}
+#boss-dialogue{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;padding:8px 16px;border:1px solid #cfa4d5;background:#1c1230ed;color:#fff0f9;text-align:center;font:600 clamp(11px,1.6vw,18px) system-ui,sans-serif;pointer-events:none}
