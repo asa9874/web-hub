@@ -1,0 +1,66 @@
+.world-map-trigger {
+  position: absolute; z-index: 2; right: 28px; bottom: 22px; width: 32px; height: 30px;
+  padding: 3px; border: 0; background: none; color: #51473d; cursor: pointer;
+}
+.world-map-trigger svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.25; }
+.world-map-trigger:hover, .world-map-trigger:focus-visible { color: #933f35; }
+.stage.life-ended .world-map-trigger { visibility: hidden; }
+.world-map {
+  --wm-ink: #393530; --wm-paper: #eeebe5; --wm-red: #a33e32;
+  position: absolute; z-index: 30; inset: 0; display: grid; place-items: center;
+  overflow: hidden; color: var(--wm-ink); font-family: "Nanum Myeongjo", "Batang", serif;
+  background: var(--wm-paper); animation: wm-appear 230ms ease-out both;
+}
+.world-map:focus { outline: none; }
+.world-map::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07; mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.38' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.world-map::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 40%, #554b3d0a); }
+.wm-close {
+  position: absolute; z-index: 2; top: 30px; right: 38px; width: 40px; height: 40px;
+  padding: 0; border: 0; background: none; color: #6b6358; font: 300 31px/1 "Nanum Myeongjo", serif; cursor: pointer;
+}
+.wm-close:hover, .wm-close:focus-visible { color: var(--wm-red); }
+.wm-chart { position: relative; z-index: 1; display: block; width: min(80vw, 1000px); height: calc(100vh - 96px); overflow: visible; }
+.wm-connection path { fill: none; stroke-linecap: butt; stroke-linejoin: bevel; }
+.wm-corridor-wall { stroke: var(--wm-ink); stroke-width: var(--corridor-wall, 32); opacity: .65; }
+.wm-corridor-floor { stroke: var(--wm-paper); stroke-width: var(--corridor-floor, 24); }
+.wm-region { cursor: pointer; outline: none; }
+.wm-room-fill { fill: var(--wm-paper); stroke: none; }
+.wm-room-wash { fill: none; pointer-events: none; }
+.wm-room-grid { fill: url('#wm-cell-grid'); pointer-events: none; }
+.wm-cell-line { fill: none; stroke: #71695f; stroke-width: 1; opacity: .18; }
+.wm-wall-bleed { fill: none; stroke: var(--wm-ink); stroke-width: 7; stroke-linecap: round; opacity: .08; }
+.wm-room-outline { fill: none; stroke: #8d877e; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1100; animation: wm-draw 620ms var(--room-delay) cubic-bezier(.3,.1,.3,1) both; }
+.wm-cut-face { fill: none; stroke: #9b958c; stroke-width: 1.3; stroke-linecap: round; opacity: .7; }
+.wm-room-name { fill: #777067; font: 12px "Nanum Myeongjo", serif; text-anchor: start; letter-spacing: .04em; pointer-events: none; }
+.wm-region.is-visited .wm-room-outline { stroke: var(--wm-ink); stroke-width: 3.6; }
+.wm-region.is-visited .wm-cut-face { stroke: #5c554d; opacity: .75; }
+.wm-region.is-visited .wm-room-name { fill: #48413a; }
+.wm-region.is-current .wm-room-wash { fill: url('#wm-ink-wash'); }
+.wm-region.is-current .wm-room-outline { stroke: #292621; stroke-width: 3.9; }
+.wm-region:hover .wm-wall-bleed, .wm-region:focus-visible .wm-wall-bleed { opacity: .2; }
+.wm-region:hover .wm-room-name, .wm-region:focus-visible .wm-room-name { fill: #2a2520; }
+.wm-you { display: none; fill: var(--wm-red); stroke: #82382e; stroke-width: 1; }
+.wm-you-core { fill: #f5ede2; stroke: none; }
+.wm-you-ripple { fill: none; stroke: var(--wm-red); stroke-width: 1.2; transform-origin: 0 0;
+  animation: wm-presence 1100ms 150ms ease-out 2 both; }
+.wm-region.is-current .wm-you { display: block; }
+.wm-region.is-boss .wm-room-fill { fill: #ab5d58; }
+.wm-region.is-boss .wm-room-outline { stroke: #682d31; stroke-width: 3.6; }
+.wm-region.is-boss .wm-cut-face { stroke: #7c3638; opacity: .85; }
+.wm-region.is-boss .wm-room-name { fill: #fff3df; }
+.wm-boss-face { pointer-events: none; filter: drop-shadow(0 1px 1.3px #5b252566); }
+.wm-region.is-boss .wm-you { fill: #fff0d6; stroke: #682d31; }
+.wm-region.is-boss .wm-you-core { fill: #ab5d58; }
+.wm-region.is-boss .wm-you-ripple { stroke: #fff0d6; }
+@keyframes wm-appear { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes wm-draw { from { stroke-dashoffset: 1100; } to { stroke-dashoffset: 0; } }
+@keyframes wm-presence { from { opacity: .65; transform: scale(.55); } to { opacity: 0; transform: scale(1.65); } }
+@media (prefers-reduced-motion: reduce) {
+  .world-map, .wm-room-outline { animation: none; }
+  .wm-you-ripple { display: none; }
+}

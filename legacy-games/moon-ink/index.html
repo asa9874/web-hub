@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#eeeae3" />
+    <meta name="description" content="달빛 아래 마주하는 세 보스. 먹빛 2D 보스전 액션 게임." />
+    <title>달그늘 · MOON INK</title>
+  </head>
+  <body>
+    <main class="stage" id="stage" aria-label="달그늘 게임 화면" tabindex="-1">
+      <div id="game"></div>
+      <div id="hud" class="hud" hidden>
+        <div class="health">
+          <span class="health-portrait" id="health-portrait" aria-hidden="true">
+            <img src="/art/portrait.webp" alt="" draggable="false" />
+          </span>
+          <div class="health-readout">
+            <span class="hud-label">체력</span>
+            <div class="hearts" id="hearts" role="img" aria-label="체력 4 / 4"></div>
+          </div>
+        </div>
+        <div class="objective" id="objective" role="group" aria-labelledby="objective-name">
+          <div class="objective-readout">
+            <span class="objective-name" id="objective-name">슬라임</span>
+            <strong id="score" aria-live="polite">0 / 1</strong>
+          </div>
+          <span class="objective-seal" aria-hidden="true"><i class="objective-mark"></i></span>
+        </div>
+        <div id="boss-hud" class="boss-hud" hidden>
+          <div class="boss-hud-heading">
+            <div class="boss-title">
+              <i class="boss-crescent" aria-hidden="true"></i>
+              <strong id="boss-name"></strong>
+            </div>
+          </div>
+          <div id="boss-meter" class="boss-meter" role="meter" aria-labelledby="boss-name" aria-valuemin="0">
+            <div class="boss-track" aria-hidden="true">
+              <div class="boss-channel">
+                <span class="boss-trail"></span>
+                <span class="boss-fill"></span>
+                <span id="boss-glint" class="boss-glint"></span>
+              </div>
+            </div>
+            <span class="boss-spark-line" aria-hidden="true">
+              <span id="boss-sparks" class="boss-sparks"></span>
+            </span>
+          </div>
+          <span id="boss-count" aria-hidden="true"></span>
+        </div>
+      </div>
+      <button id="boss-menu" class="boss-menu" type="button" hidden>보스 선택</button>
+      <div id="loading" class="overlay loading" role="status">달그늘을 여는 중…</div>
+      <section id="dialogue" class="dialogue" role="dialog" aria-modal="true"
+        aria-labelledby="dialogue-speaker" aria-describedby="dialogue-readable" tabindex="-1" hidden>
+        <div class="dialogue-shade" aria-hidden="true"></div>
+        <div class="dialogue-band">
+          <div class="dialogue-content">
+            <p id="dialogue-speaker" class="dialogue-speaker"></p>
+            <p id="dialogue-text" class="dialogue-text" aria-hidden="true"></p>
+            <p id="dialogue-readable" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
+            <div class="dialogue-footer">
+              <span class="dialogue-help">클릭 · Enter · Space</span>
+              <button id="dialogue-next" class="dialogue-next" type="button" aria-label="다음 대사" hidden>
+                <span aria-hidden="true">▾</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div id="result" class="overlay" hidden>
+        <div class="result-panel">
+          <h1 id="result-title" aria-live="polite">승리</h1>
+          <div class="result-actions">
+            <button type="button" id="replay">다시 도전</button>
+            <button type="button" id="result-boss-select" class="death-option secondary" hidden>보스 선택</button>
+          </div>
+        </div>
+      </div>
+      <div id="death-screen" class="overlay death-screen" role="dialog" aria-modal="true" aria-label="플레이어 사망" hidden>
+        <div class="death-composition">
+          <div class="death-figure" id="death-figure" aria-hidden="true">
+            <span class="death-light"></span>
+            <span class="death-pose"></span>
+            <span class="death-embers"></span>
+          </div>
+          <div class="death-actions">
+            <button type="button" class="death-option" id="rewind">역행</button>
+            <button type="button" class="death-option secondary" id="give-up">포기</button>
+          </div>
+        </div>
+      </div>
+      <div id="title-screen" class="overlay title-screen boss-select" role="dialog" aria-modal="true" aria-labelledby="game-title" hidden>
+        <div class="boss-select-content">
+          <header class="boss-select-heading">
+            <h1 id="game-title">달그늘</h1>
+            <p>결투</p>
+          </header>
+          <div id="boss-choices" class="boss-choices" role="group" aria-label="대결할 보스"></div>
+          <button type="button" class="death-option boss-select-start" id="start">대결하기</button>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
