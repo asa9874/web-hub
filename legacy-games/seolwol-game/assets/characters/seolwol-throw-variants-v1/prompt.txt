@@ -1,0 +1,21 @@
+Edit reference image 1 to create TWO NEW compact shuriken throwing animations for the SAME pixel-art female rabbit-eared swordswoman. This is an exact production sprite sheet edit, not an illustration. Reference 1 is a transparent 1536x1024 canvas with 6 columns x 2 rows, cells 256x512. It currently repeats the original approved 6-frame side-flick throw. Keep her body size, face identity, lilac/silver bob, one drooping ear and one upright ear, calm half-lidded eyes, human face, ivory shoulder cloth with red crescent, dark plum outfit and hakama, red waist bow, tabi feet, and SHEATHED katana unchanged. Same 3/4 RIGHT-facing direction and fixed grounded foot positions in every frame. Keep the same coarse 4x enlarged pixel clusters.
+
+The TWO ROWS must show clearly DISTINCT throwing techniques. Do NOT simply duplicate the original arms, and do not make a baseball pitch, overhead windup, large arm circle or jumping pose. Each is a small fast wrist throw. Every frame is a complete connected full-body drawing, not cut-and-pasted body parts.
+
+ROW 1: compact CROSS-BODY BACKHAND throw.
+Frame 1: original neutral stance.
+Frame 2: throwing forearm crosses in front of chest toward the opposite shoulder, elbow forward, clearly a cross-body setup unlike the original waist retrieval.
+Frame 3: wrist coiled near opposite side of chest, preparing an outward backhand flick, torso subtly rotates without moving feet.
+Frame 4: BACKHAND outward wrist snap toward right, arm extends at chest level with back of hand up. Release hand center at local pixel (220,256), equivalent to (55,48) in the final 64x96 frame. Hand remains small. This is NOT the original palm-down side flick.
+Frame 5: relaxed backhand follow-through crossing slightly down in front of body.
+Frame 6: original neutral stance again.
+
+ROW 2: compact LOW UNDERHAND upward flick.
+Frame 1: original neutral stance.
+Frame 2: throwing hand dips low to the hip/pouch with elbow tucked, upper body makes a tiny controlled dip, feet remain still.
+Frame 3: palm-up hand scoops forward from the low waist, short close-to-body underhand preparation; clearly lower than row 1's crossed chest setup.
+Frame 4: small rising palm-up wrist flick toward right, elbow bent below hand; release hand center at EXACTLY the SAME local point (220,256), final sprite (55,48). Do not throw above shoulder or change projectile launch height.
+Frame 5: arm relaxes downward toward hip, visibly distinct from row 1 recovery.
+Frame 6: original neutral stance again.
+
+There are EXACTLY 12 sprites, one in each current cell. All action progresses LEFT TO RIGHT within each row. Hands and wrists are small, anatomy/waist/sleeves connected, no extra arms. Preserve the original head/hip/foot anchors and character silhouette heights, never resize or recenter individual frames. Each cell's final sprite crop is local (0,64,256,384), final size 64x96, pivot (128,432) before downscale. Keep all drawing inside this crop including extended hand. Nominal release point local y=256 includes crop offset: final y=48. Keep frame 1 and 6 close to the original for a seamless 1->2->3 throw cycle. No shuriken or other projectile drawn in ANY frame, no unsheathed sword, no motion streaks, slash effects, glow, shadows, ground, background, text, grids, labels or extra sprites. True transparent background, no gray matte or haze. Exact canvas 1536x1024.

@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import { chromium } from '@playwright/test';
+import { createServer } from 'vite';
+
+const server=await createServer({server:{host:'127.0.0.1',port:5184,strictPort:true},logLevel:'error'});
+await server.listen();let browser;
+const errors=[];
+await fs.mkdir('test-results',{recursive:true});
+try {
+  browser=await chromium.launch({channel:'chrome',headless:true});
+  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('response',response=>{if(response.status()>=400)errors.push(`${response.status()} ${response.url()}`);});
+  await page.goto('http://127.0.0.1:5184/?map=village&dialogue=bottom',{waitUntil:'networkidle'});
+  await page.waitForFunction(()=>window.__seolwol?.snapshot().ready&&window.__dialogue);
+  const state=()=>page.evaluate(()=>window.__seolwol.snapshot());
+  const dialogue=()=>page.evaluate(()=>window.__dialogue.snapshot());
+  await page.keyboard.press('e');assert.equal((await dialogue()).active,false,'cannot talk from across the street');
+  await page.keyboard.down('d');
+  // Start near Momo's roam center so the short walk stays in range for switching modes.
+  await page.waitForFunction(()=>window.__seolwol.snapshot().x>410);
+  await page.keyboard.up('d');await page.waitForTimeout(250);
+  assert.ok(await page.getByRole('button',{name:'모모와 대화'}).isVisible());
+  await page.keyboard.press('e');
+  await page.waitForFunction(()=>window.__dialogue.snapshot().active);
+  assert.equal((await dialogue()).complete,false);
+  await page.keyboard.press('z');
+  assert.equal((await dialogue()).index,0);assert.equal((await dialogue()).complete,true,'first press reveals the current line');
+  const frozen=await state();
+  await page.keyboard.down('d');await page.keyboard.down('w');
+  await page.waitForTimeout(350);
+  await page.keyboard.up('d');await page.keyboard.up('w');
+  const during=await state();
+  assert.equal(during.x,frozen.x);assert.equal(during.y,304);
+  assert.equal(during.cameraX,frozen.cameraX);assert.equal(during.shurikens.emitted,frozen.shurikens.emitted);
+  assert.ok(during.worldTime>frozen.worldTime,'lanterns and scenery keep updating');
+  assert.equal(during.paused,false);assert.equal(during.dialogueActive,true);
+  const card=page.locator('.dialogue-card');
+  await page.screenshot({path:'test-results/dialogue-bottom.png'});
+  const bottomBox=await card.boundingBox(),canvasBox=await page.locator('#game canvas').boundingBox();
+  assert.equal(bottomBox.x,canvasBox.x);assert.equal(bottomBox.width,canvasBox.width);
+  assert.ok(Math.abs(bottomBox.y+bottomBox.height-canvasBox.y-canvasBox.height)<1,'bottom dialogue fills the full width and touches the bottom');
+  assert.equal(await card.locator('button').count(),0,'dialogue chrome has no button controls');
+  const left=page.locator('[data-participant="seolwol"]'),right=page.locator('[data-participant="child"]');
+  assert.ok(await left.isVisible());assert.ok(await right.isVisible());
+  for(const slot of [left,right]) {
+    const portraitBox=await slot.locator('img').boundingBox();
+    assert.ok(portraitBox.y<bottomBox.y,'both full portraits extend above the text gradient');
+    assert.ok(Math.abs(portraitBox.y+portraitBox.height-canvasBox.y-canvasBox.height)<1,'both portraits share the screen-bottom baseline');
+    const style=await slot.evaluate(element=>({overflow:getComputedStyle(element).overflow,clip:getComputedStyle(element).clipPath,mask:getComputedStyle(element).maskImage}));
+    assert.deepEqual(style,{overflow:'visible',clip:'none',mask:'none'});
+    assert.equal(await slot.locator('img').evaluate(element=>getComputedStyle(element).objectFit),'contain');
+  }
+  assert.ok((await left.boundingBox()).x<150);assert.ok((await right.boundingBox()).x>850);
+  const opacity=slot=>slot.evaluate(element=>Number(getComputedStyle(element).opacity));
+  assert.ok((await opacity(left))<.5);assert.ok((await opacity(right))>.95,'child is clear while speaking');
+  assert.ok((await right.boundingBox()).height>(await left.boundingBox()).height*1.03,'the speaker is slightly larger than the listener');
+  const textBox=await page.locator('.dialogue-text').boundingBox();
+  assert.ok(textBox.width>570,'moving portraits outward increases the central dialogue width');
+  assert.ok(textBox.y>580&&textBox.y+textBox.height<690,'dialogue sits lower while retaining room for the next-line cue');
+  const visibleInk=slot=>slot.locator('img').evaluate(img=>{
+    const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+    const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+    const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    let min=canvas.width,max=0;
+    for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++)if(data[(y*canvas.width+x)*4+3]>=200){min=Math.min(min,x);max=Math.max(max,x+1);}
+    const box=img.getBoundingClientRect(),mirrored=getComputedStyle(img).transform.startsWith('matrix(-1');
+    return{left:box.left+(mirrored?canvas.width-max:min)/canvas.width*box.width,right:box.left+(mirrored?canvas.width-min:max)/canvas.width*box.width};
+  });
+  for(const slot of [left,right]){const ink=await visibleInk(slot);assert.ok(ink.left>=canvasBox.x-.5&&ink.right<=canvasBox.x+canvasBox.width+.5,'outward placement retains the complete visible artwork');}
+  await page.keyboard.press('Tab');
+  assert.equal(await card.evaluate(element=>element===document.activeElement),true);
+  await card.click();
+  assert.equal((await state()).shurikens.emitted,frozen.shurikens.emitted);
+  assert.equal((await state()).throwTime,null);
+  assert.equal((await dialogue()).speaker,'seolwol');
+  assert.match((await dialogue()).portrait,/rabbit-samurai-portrait/);
+  await page.waitForTimeout(270);
+  assert.ok((await opacity(left))>.95);assert.ok((await opacity(right))<.5,'listener fades when Seolwol takes her turn');
+  assert.ok((await left.boundingBox()).height>(await right.boundingBox()).height*1.03,'sizes swap smoothly with the speaking turn');
+  const activeInk=await visibleInk(left);assert.ok(activeInk.left>=canvasBox.x-.5,'enlarged Seolwol remains unclipped');
+  assert.ok(await right.isVisible(),'the listener remains on screen');
+  await page.screenshot({path:'test-results/dialogue-bottom-seolwol.png'});
+  await page.waitForFunction(()=>window.__dialogue.snapshot().complete);
+  await page.mouse.click(1200,250);
+  assert.equal((await dialogue()).speaker,'child');assert.equal((await dialogue()).expression,'happy');
+  assert.match((await dialogue()).portrait,/portrait-v5/);
+  await page.keyboard.press('z');
+  await page.waitForFunction(()=>{const img=document.querySelector('[data-participant="child"] img');return img?.complete&&img.naturalWidth>0&&img.alt.includes('웃는');});
+  await page.waitForTimeout(160);
+  await page.screenshot({path:'test-results/dialogue-happy.png'});
+  await page.keyboard.press('2');assert.equal((await dialogue()).mode,'floating');
+  assert.equal((await dialogue()).index,0);assert.equal((await dialogue()).lineCount,2,'floating mode uses short chatter rather than the story conversation');
+  assert.equal((await dialogue()).blocksGameplay,false);assert.equal((await state()).dialogueActive,false);
+  assert.equal(await page.locator('.dialogue-footer').isVisible(),false);
+  assert.equal(await page.locator('.dialogue-heading').isVisible(),false);
+  assert.equal(await page.getByRole('button',{name:'대화 닫기'}).isVisible(),false);
+  assert.equal(await card.getAttribute('role'),'status');
+  await page.keyboard.press('e');
+  await page.waitForFunction(()=>window.__dialogue.snapshot().complete);
+  await page.screenshot({path:'test-results/dialogue-floating.png'});
+  const floatBox=await card.boundingBox();assert.ok(floatBox.height<110);
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => !window.__seolwol.snapshot().grounded);
+  assert.equal((await dialogue()).index, 0, 'Space jumps during short chatter');
+  await page.waitForFunction(() => window.__seolwol.snapshot().grounded);
+  const walkStart=(await state()).x;
+  await page.keyboard.down('Control');
+  await page.keyboard.down('a');await page.waitForTimeout(180);await page.keyboard.up('a');
+  await page.keyboard.up('Control');
+  await page.waitForTimeout(100);
+  assert.ok((await state()).x<walkStart-8,'short chatter permits normal movement');
+  await page.keyboard.press('e');
+  await page.waitForFunction(()=>window.__dialogue.snapshot().expression==='happy');
+  await page.keyboard.press('e');
+  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(100);
+  await page.screenshot({path:'test-results/dialogue-mobile-floating.png'});
+  for(const mode of ['bottom','floating']) {
+    await page.keyboard.press(mode==='bottom'?'1':'2');
+    const box=await card.boundingBox();assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=390&&box.y+box.height<=844);
+    if(mode==='bottom'){
+      await page.waitForFunction(()=>window.__dialogue.snapshot().complete);
+      await page.screenshot({path:'test-results/dialogue-mobile-bottom.png'});
+    }
+  }
+  await page.waitForFunction(()=>!window.__dialogue.snapshot().active,null,{timeout:10000});
+  assert.equal((await state()).paused,false,'short chatter disappears automatically');
+  await page.keyboard.press('e');await page.waitForFunction(()=>window.__dialogue.snapshot().active);
+  await page.keyboard.press('Escape');
+  assert.equal((await dialogue()).active,false);assert.equal((await state()).paused,false);
+  assert.equal((await state()).dialogueActive,false);
+  await page.setViewportSize({width:1280,height:720});
+  await page.keyboard.down('a');await page.waitForTimeout(250);await page.keyboard.up('a');
+  assert.ok((await state()).x<frozen.x-10,'movement resumes after closing');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'설정집 보기',exact:true}).click();
+  assert.equal((await state()).paused,true);await page.keyboard.press('Escape');
+  await page.locator('#resume-button').click();
+  await page.waitForFunction(()=>!window.__seolwol.snapshot().paused);
+  assert.deepEqual(errors,[]);
+  const result={rangeGate:true,bottomFullWidth:true,bottomGradient:true,twoPortraits:true,speakerOpacitySwaps:true,speakerScaleSwaps:true,widerTextArea:true,lowerTextPosition:true,unclippedBottomPortrait:true,buttonlessClickAdvance:true,bottomMovementLocked:true,shortTalkMovementAllowed:true,shortTalkAutoDismiss:true,minimalFloatingUI:true,sceneryContinues:true,portraitChanges:true,mobileFits:true,errors};
+  await fs.writeFile('test-results/dialogue.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
+}finally{await browser?.close();await server.close();}

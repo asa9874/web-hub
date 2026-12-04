@@ -1,0 +1,91 @@
+{
+  "image": "underhand-right-sheet.png",
+  "frameWidth": 64,
+  "frameHeight": 96,
+  "frameCount": 6,
+  "columns": 6,
+  "anchor": {
+    "x": 32,
+    "y": 92
+  },
+  "origin": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+  },
+  "loop": false,
+  "inPlace": true,
+  "releaseFrame": 3,
+  "releaseTime": 240,
+  "projectileIncluded": false,
+  "phases": {
+    "idle": [
+      0,
+      5
+    ],
+    "retrieve": [
+      1
+    ],
+    "prepare": [
+      2
+    ],
+    "release": [
+      3
+    ],
+    "followThrough": [
+      4
+    ]
+  },
+  "frames": [
+    {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "width": 64,
+      "height": 96,
+      "duration": 60
+    },
+    {
+      "index": 1,
+      "x": 64,
+      "y": 0,
+      "width": 64,
+      "height": 96,
+      "duration": 110
+    },
+    {
+      "index": 2,
+      "x": 128,
+      "y": 0,
+      "width": 64,
+      "height": 96,
+      "duration": 70
+    },
+    {
+      "index": 3,
+      "x": 192,
+      "y": 0,
+      "width": 64,
+      "height": 96,
+      "duration": 65
+    },
+    {
+      "index": 4,
+      "x": 256,
+      "y": 0,
+      "width": 64,
+      "height": 96,
+      "duration": 120
+    },
+    {
+      "index": 5,
+      "x": 320,
+      "y": 0,
+      "width": 64,
+      "height": 96,
+      "duration": 100
+    }
+  ],
+  "variant": 3,
+  "source": "source.png",
+  "sourceRow": 1
+}

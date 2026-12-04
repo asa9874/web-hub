@@ -1,0 +1,79 @@
+{
+  "image": "hurt-right-sheet.png",
+  "frameWidth": 64,
+  "frameHeight": 96,
+  "frameCount": 6,
+  "columns": 6,
+  "anchor": {
+    "x": 32,
+    "y": 92
+  },
+  "origin": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+  },
+  "loop": false,
+  "facing": "right",
+  "phases": {
+    "ground": [
+      0,
+      1,
+      2
+    ],
+    "air": [
+      3,
+      4,
+      5
+    ]
+  },
+  "frames": [
+    {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "width": 64,
+      "height": 96,
+      "duration": 32
+    },
+    {
+      "index": 1,
+      "x": 64,
+      "y": 0,
+      "width": 64,
+      "height": 96,
+      "duration": 80
+    },
+    {
+      "index": 2,
+      "x": 128,
+      "y": 0,
+      "width": 64,
+      "height": 96,
+      "duration": 64
+    },
+    {
+      "index": 3,
+      "x": 192,
+      "y": 0,
+      "width": 64,
+      "height": 96,
+      "duration": 32
+    },
+    {
+      "index": 4,
+      "x": 256,
+      "y": 0,
+      "width": 64,
+      "height": 96,
+      "duration": 80
+    },
+    {
+      "index": 5,
+      "x": 320,
+      "y": 0,
+      "width": 64,
+      "height": 96,
+      "duration": 64
+    }
+  ]
+}

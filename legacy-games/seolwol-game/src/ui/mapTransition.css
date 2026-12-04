@@ -1,0 +1,7 @@
+.map-transition { position: absolute; inset: 0; z-index: 15; background: #080b12; pointer-events: auto; }
+.map-arrival { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); z-index: 16; pointer-events: none; color: #e4dcd9; font-family: 'Batang', serif; font-size: clamp(15px, 2.4vw, 30px); font-weight: 400; letter-spacing: .23em; white-space: nowrap; text-shadow: 0 2px 12px #080b12; }
+@container (max-width: 420px) { .map-arrival { top: 39%; } }
+.map-arrival::after { content: ''; display: block; width: 32px; height: 1px; margin: 16px auto 0; background: #d6bfa578; }
+@media (max-width: 700px) { .map-arrival::after { margin-top: 8px; } }
+.map-exit-hint { position: absolute; z-index: 2; pointer-events: none; transform: translateY(-50%); color: #e0d9d7; font-size: clamp(9px, 1.6vw, 20px); line-height: 1.6; letter-spacing: .03em; white-space: nowrap; text-shadow: 0 1px 6px #080b12, 0 1px 3px #080b12; }
+.map-exit-hint[data-side='right'] { transform: translate(-100%, -50%); }
