@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  
+  <script type="module" crossorigin src="/web-hub/games/null-vector/assets/index-DIVj7TRz.js"></script>
+  <link rel="stylesheet" crossorigin href="/web-hub/games/null-vector/assets/index-BML90ywV.css">
+<title>NULL VECTOR · 아스트라 루체</title>
+<meta name="description" content="아스트라 루체의 일곱 탄막 패턴을 이동과 대시로 돌파하는 회피 액션 게임입니다." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="NULL VECTOR · 아스트라 루체" />
+<meta property="og:description" content="아스트라 루체의 일곱 탄막 패턴을 이동과 대시로 돌파하는 회피 액션 게임입니다." />
+<meta property="og:image" content="https://asa9874.github.io/web-hub/og/null-vector.png" />
+<meta property="og:url" content="https://asa9874.github.io/web-hub/games/null-vector/" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="canonical" href="https://asa9874.github.io/web-hub/games/null-vector/" />
+</head>
+<body>
+  <main>
+    <aside class="life" aria-label="Player life">LIFE <b id="life" role="status" aria-label="3 of 3 lives"><i></i><i></i><i></i></b></aside>
+    <header class="game-hud" data-pattern-visible="false">
+      <span class="hud-boss-name">ASTRA LUCE</span>
+      <span id="mode">STANDBY</span>
+      <div class="pattern-name">STARLIGHT FAN</div>
+      <div class="pattern-clock">
+        <span>TIME LEFT</span>
+        <div class="pattern-meter" aria-hidden="true"><i id="pattern-fill"></i></div>
+        <b id="pattern-time">20.0s</b>
+      </div>
+    </header>
+    <section class="frame" aria-label="Movement lab">
+      <div class="arena">
+        <canvas aria-label="Fixed arena with a teal player"></canvas>
+        <div class="marker nw"></div><div class="marker ne"></div>
+        <div class="marker sw"></div><div class="marker se"></div>
+        <div id="boss-title" hidden>ASTRA LUCE<small>별빛 프리즘 마법소녀</small></div><div id="boss-dialogue" lang="ko" hidden></div><span class="arena-tag">FIELD / 01</span><div id="pattern-prompt"><strong>STARLIGHT FAN</strong><button id="pattern-start" type="button">START / ENTER</button><button id="comet-start" type="button">PRISM COMET</button><button id="laser-start" type="button">CRIMSON RIFT</button><button id="sword-start" type="button">ASTRAL BLADE</button><button id="zone-start" type="button">BLADE SIEGE</button><button id="sigil-start" type="button">PRISM ARRAY</button><button id="constellation-start" type="button">CONSTELLATION CROSS</button></div><div id="offline" hidden><strong>CORE OFFLINE</strong><small>R / RESTART</small></div>
+      </div>
+      <div class="strip telemetry"><span title="H to test a hit / R to restart">VECTOR <b id="position">480 / 270</b></span><div class="audio-controls"><button id="music-toggle" type="button" aria-pressed="false">MUSIC OFF</button><button id="effects-toggle" type="button" aria-pressed="true">SFX ON</button></div><span>DASH <i class="meter"><i id="charge"></i></i><b id="dash-state">READY</b></span></div>
+    </section>
+  </main>
+</body>
+</html>

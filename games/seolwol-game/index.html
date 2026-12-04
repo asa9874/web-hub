@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111520" />
+    
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23e6d8e8' d='M45 7a25 25 0 1 0 12 43A23 23 0 0 1 45 7'/%3E%3Ccircle fill='%23c76879' cx='47' cy='22' r='5'/%3E%3C/svg%3E" />
+    <script type="module" crossorigin src="/web-hub/games/seolwol-game/assets/index-DpdbPMzN.js"></script>
+    <link rel="stylesheet" crossorigin href="/web-hub/games/seolwol-game/assets/index-DFb3Rln1.css">
+  <title>설월 — 달빛의 연무장</title>
+<meta name="description" content="설월과 모모가 살아가는 달맞이 마을과 연무장을 탐험하는 픽셀 액션 게임입니다." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="설월 — 달빛의 연무장" />
+<meta property="og:description" content="설월과 모모가 살아가는 달맞이 마을과 연무장을 탐험하는 픽셀 액션 게임입니다." />
+<meta property="og:image" content="https://asa9874.github.io/web-hub/og/seolwol-game.png" />
+<meta property="og:url" content="https://asa9874.github.io/web-hub/games/seolwol-game/" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="canonical" href="https://asa9874.github.io/web-hub/games/seolwol-game/" />
+</head>
+  <body>
+    <main class="game-shell" aria-label="설월 횡스크롤 연무장">
+      <div id="game" tabindex="0" aria-label="게임 화면. A와 D로 달리기, Ctrl을 누른 채 이동하면 걷기, W 또는 Space 점프, Shift로 WASD 방향 돌진, 마우스 좌클릭 베기, 우클릭 표창"></div>
+      <div class="test-zones" id="test-zones"></div>
+      <div class="loading" id="loading"><span class="moon-mark"></span><p>달빛을 불러오는 중</p></div>
+      <header class="hud">
+        <div class="identity">
+          <span class="identity-portrait"><img src="/web-hub/games/seolwol-game/assets/rabbit-samurai-portrait-mspYi8j8.png" alt="" draggable="false" /></span>
+          <div class="identity-readout">
+            <div class="identity-heading">
+              <h1>설월</h1>
+              <span class="hp-values" aria-hidden="true"><span class="hp-label">HP</span> <span id="hp-current"></span><span class="hp-max"> / <span id="hp-max"></span></span></span>
+            </div>
+            <div id="hp-track" class="hp-track" role="progressbar" aria-label="플레이어 체력">
+              <span class="hp-ghost"></span><span class="hp-fill"></span>
+              <span class="hp-recovery"></span><span class="hp-tip"></span>
+            </div>
+          </div>
+        </div>
+        <button id="pause-button" class="icon-button pause-button" aria-label="일시정지" aria-controls="pause-overlay" title="일시정지 (Esc)"><span class="pause-icon" aria-hidden="true"></span></button>
+        <div id="boss-health" class="boss-health" hidden>
+          <span class="boss-portrait" aria-hidden="true"><img id="boss-portrait" alt="" draggable="false"></span>
+          <span id="boss-name" class="boss-name"></span>
+          <div id="boss-health-track" class="boss-health-track" role="progressbar" aria-labelledby="boss-name">
+            <span id="boss-health-trail" class="boss-health-trail"></span>
+            <span id="boss-health-fill" class="boss-health-fill"></span>
+            <span id="boss-health-value" class="boss-health-value" aria-hidden="true"></span>
+          </div>
+        </div>
+        <aside id="objective-tracker" class="objective-tracker" aria-label="현재 목표" hidden>
+          <ul id="objective-preview" hidden>
+            <li><span>마을 밖으로 이동하기</span><span class="objective-progress">0/1</span></li>
+            <li><span>목인 3마리 처치하기</span><span class="objective-progress">1/3</span></li>
+            <li class="objective-complete"><s>모모와 대화하기</s><span class="objective-progress">1/1</span></li>
+          </ul>
+          <div aria-live="polite">
+            <ul id="objective-live" hidden>
+              <li><span id="objective-name"></span><span id="objective-count" class="objective-progress"></span></li>
+            </ul>
+            <p class="objective-hint" id="objective-hint" hidden>완료 표식으로 이동하기</p>
+          </div>
+        </aside>
+      </header>
+      <div class="controls-hint" id="controls-hint">
+        <span><kbd>A</kbd><kbd>D</kbd> 달리기</span>
+        <span><kbd>Ctrl</kbd> 걷기</span>
+        <span><kbd>W</kbd><kbd>Space</kbd> 점프 · 공중에서 한 번 더</span>
+        <span><kbd>Shift</kbd> 방향 돌진</span>
+        <span><kbd>좌클릭</kbd> 3연격</span>
+        <span><kbd>우클릭</kbd> 표창 · 유지 시 연사</span>
+      </div>
+      <p class="context-hint" id="context-hint">달빛이 닿는 곳까지, 가볍게 발을 옮겨보세요.</p>
+      <section class="pause-overlay" id="pause-overlay" hidden aria-label="일시정지">
+        <div class="pause-place">
+          <span class="pause-eyebrow" id="pause-map-title">달맞이 마을</span>
+          <span id="location-label">등불 골목</span>
+          <span id="hits" class="pause-hits" hidden></span>
+        </div>
+        <h2>잠시 쉬어가기</h2>
+        <p>다시 칼을 들 준비가 되었다면.</p>
+        <fieldset class="pause-volume">
+          <legend>소리</legend>
+          <div class="pause-volume-row">
+            <label for="music-volume">배경음</label>
+            <input id="music-volume" type="range" min="0" max="100" value="18">
+            <output id="music-volume-value" for="music-volume" aria-hidden="true">18%</output>
+          </div>
+          <div class="pause-volume-row">
+            <label for="effects-volume">효과음</label>
+            <input id="effects-volume" type="range" min="0" max="100" value="30">
+            <output id="effects-volume-value" for="effects-volume" aria-hidden="true">30%</output>
+          </div>
+        </fieldset>
+        <button id="resume-button" class="resume-button">이어서 하기 <span>Esc</span></button>
+        <div class="pause-actions">
+          <select id="map-select" class="map-select" aria-label="맵 선택"><option value="village">달맞이 마을</option><option value="village-rain">달맞이 마을 · 비</option><option value="plain">테스트 맵</option><option value="training">연무장</option><option value="boss">테스트보스</option></select>
+          <button id="codex-button" class="reset-button" aria-haspopup="dialog" aria-expanded="false">설정집 보기</button>
+          <button id="help-button" class="reset-button" aria-controls="help-panel" aria-expanded="false">조작 안내</button>
+          <button id="reset-button" class="reset-button">처음 자리로 돌아가기</button>
+        </div>
+        <section class="help-panel" id="help-panel" hidden aria-label="조작 안내">
+          <h2>몸에 익히기</h2>
+          <dl>
+            <div><dt>A / D</dt><dd>좌우 달리기</dd></div>
+            <div><dt>Ctrl + A / D</dt><dd>누르고 있는 동안 걷기</dd></div>
+            <div><dt>W / Space</dt><dd>길게 누르면 높은 점프. 공중에서 다시 누르면 이단점프</dd></div>
+            <div><dt>S / ↓</dt><dd>발판 위에서 아래로 내려가기</dd></div>
+            <div><dt>Shift + W / A / S / D</dt><dd>누르고 있는 방향으로 돌진. 방향 입력이 없으면 바라보는 쪽으로 돌진. 재사용 대기 0.6초</dd></div>
+            <div><dt>좌클릭</dt><dd>베기. 연속으로 누르면 1격 → 2격 → 3격</dd></div>
+            <div><dt>우클릭</dt><dd>조준점 방향으로 표창 투척. 누르고 있으면 연사</dd></div>
+            <div><dt>E</dt><dd>마을 주민과 대화. 긴 대화는 Z·Enter, 짧은 대화는 자동 진행. Esc로 닫기</dd></div>
+            <div><dt>Esc</dt><dd>잠시 쉬기</dd></div>
+            <div><dt>R</dt><dd>처음 자리로</dd></div>
+          </dl>
+          <p>수련목을 베어 타격감을 확인할 수 있어요.</p>
+        </section>
+      </section>
+      <div id="error" class="error" hidden role="alert"></div>
+    </main>
+  </body>
+</html>

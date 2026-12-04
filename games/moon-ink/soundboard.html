@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#eeeae3" />
+    
+    <script type="module" crossorigin src="/web-hub/games/moon-ink/assets/soundboard-CntfewwH.js"></script>
+    <link rel="modulepreload" crossorigin href="/web-hub/games/moon-ink/assets/phaser.esm-BfrqUybL.js">
+    <link rel="modulepreload" crossorigin href="/web-hub/games/moon-ink/assets/SFXManager-r83EvCwk.js">
+    <link rel="stylesheet" crossorigin href="/web-hub/games/moon-ink/assets/soundboard-Dtc4Kc6N.css">
+  <title>달그늘 · MOON INK</title>
+<meta name="description" content="먹빛 세계에서 네 보스에게 도전하는 횡스크롤 액션 게임입니다." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="달그늘 · MOON INK" />
+<meta property="og:description" content="먹빛 세계에서 네 보스에게 도전하는 횡스크롤 액션 게임입니다." />
+<meta property="og:image" content="https://asa9874.github.io/web-hub/og/moon-ink.png" />
+<meta property="og:url" content="https://asa9874.github.io/web-hub/games/moon-ink/soundboard.html" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="canonical" href="https://asa9874.github.io/web-hub/games/moon-ink/soundboard.html" />
+</head>
+  <body>
+    <main class="board">
+      <header class="board-head">
+        <a href="./">← 게임으로</a>
+        <h1>달그늘 사운드보드</h1>
+        <p>효과음 테이크를 들어보고 네 가지 볼륨을 조절하세요.</p>
+      </header>
+      <fieldset id="board-controls" disabled aria-label="재생 및 음량 비교">
+        <section class="mixer" aria-labelledby="mixer-title">
+          <div class="section-head">
+            <h2 id="mixer-title">믹서</h2>
+            <button id="reset-levels" type="button">기본 볼륨</button>
+          </div>
+          <div class="levels" id="levels"></div>
+        </section>
+        <div class="transport">
+          <p id="status" role="status">오디오를 불러오는 중…</p>
+          <output id="voice-count" aria-label="현재 재생 중인 음원">0 / 14</output>
+          <button id="stop" type="button">모두 정지</button>
+        </div>
+        <section aria-labelledby="cue-title">
+          <h2 id="cue-title">효과음</h2>
+          <div class="cards" id="cues"></div>
+        </section>
+        <section aria-labelledby="loop-title">
+          <h2 id="loop-title">배경음</h2>
+          <div class="cards loop-cards" id="loops"></div>
+        </section>
+      </fieldset>
+    </main>
+  </body>
+</html>
